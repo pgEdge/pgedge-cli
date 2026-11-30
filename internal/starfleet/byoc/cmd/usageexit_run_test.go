@@ -75,6 +75,18 @@ func TestByocClientSideRefusalsExitTwo(t *testing.T) {
 				"--db-pool", "0"},
 			want: "--db-pool must be between 1 and 30",
 		},
+		{
+			name: "rag update, --embedding-llm-provider anthropic",
+			args: []string{"database", "rag", "update", usageExitUUID,
+				"--embedding-llm-provider", "anthropic"},
+			want: `unknown --embedding-llm-provider "anthropic"`,
+		},
+		{
+			name: "rag update, --completion-llm-provider voyage",
+			args: []string{"database", "rag", "update", usageExitUUID,
+				"--completion-llm-provider", "voyage"},
+			want: `unknown --completion-llm-provider "voyage"`,
+		},
 	}
 
 	for _, tc := range cases {

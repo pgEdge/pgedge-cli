@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -14,7 +15,8 @@ import (
 
 var (
 	sizeColumns = []string{
-		"NAME", "DISPLAY", "CPU", "MEMORY", "STORAGE", "STATUS"}
+		"NAME", "DISPLAY", "RANK", "CPU", "MEMORY", "STORAGE",
+		"CONNECTIONS", "STATUS"}
 	sizePriceColumns = append(
 		append([]string{}, sizeColumns...), "PRICE")
 )
@@ -29,10 +31,12 @@ func NewSizeCmd(rt *module.Runtime) *cobra.Command {
 
 The NAME column holds the accepted values for 'database create
 --size' and 'database resize --size'. Sizes carry the CPU, memory and
-storage a database gets, and optionally its price.
+storage a database gets, the concurrent connections included with
+it, and optionally its price.
 
-Note that resize is one-way: a database can grow but not shrink,
-because its storage cannot.
+Sizes list smallest first by RANK. Resize is one-way: a database can
+only be resized to a size with a higher rank, so it can grow but not
+shrink, because its storage cannot.
 
 Example:
   pgedge starfleet managed size list
@@ -183,11 +187,13 @@ Example:
 
 type sizeRow struct {
 	name, display, cpu, memory, storage, status, price string
+	rank, connections                                  int
 	withPrice                                          bool
 }
 
 func (r sizeRow) Columns() []string {
-	cols := []string{r.name, r.display, r.cpu, r.memory, r.storage,
+	cols := []string{r.name, r.display, strconv.Itoa(r.rank), r.cpu,
+		r.memory, r.storage, strconv.Itoa(r.connections),
 		output.ColorStatus(r.status)}
 	if r.withPrice {
 		cols = append(cols, r.price)
@@ -197,14 +203,16 @@ func (r sizeRow) Columns() []string {
 
 func sizeRowFrom(s api.Size, withPrice bool) sizeRow {
 	return sizeRow{
-		name:      s.Name,
-		display:   s.DisplayName,
-		cpu:       s.CpuLimit,
-		memory:    s.MemoryLimit,
-		storage:   s.StorageSize,
-		status:    string(s.Status),
-		price:     formatPricing(s.Pricing),
-		withPrice: withPrice,
+		name:        s.Name,
+		display:     s.DisplayName,
+		cpu:         s.CpuLimit,
+		memory:      s.MemoryLimit,
+		storage:     s.StorageSize,
+		connections: s.Connections,
+		rank:        s.Rank,
+		status:      string(s.Status),
+		price:       formatPricing(s.Pricing),
+		withPrice:   withPrice,
 	}
 }
 

@@ -127,7 +127,7 @@ Postgres databases hosted and operated by pgEdge.
 
 Use these commands to list, inspect, create, update, resize and
 delete databases, to rotate their role passwords, and to manage the
-services (MCP, RAG, PostgREST) deployed alongside them.
+services (MCP, RAG) deployed alongside them.
 
 Example:
   pgedge starfleet managed database list
@@ -157,7 +157,6 @@ Example:
 		NewDatabaseAllowlistCmd(rt),
 		NewDatabaseServiceCmd(rt),
 		NewDatabaseMCPCmd(rt),
-		NewDatabasePostgRESTCmd(rt),
 		NewDatabaseRAGCmd(rt),
 	)
 	return cmd
@@ -803,7 +802,7 @@ or deletion protection.
 
 Only the flags you pass are changed. Size is not updatable here —
 use 'pgedge starfleet managed database resize'. Services are managed by the
-mcp, rag, postgrest and service subcommands.
+mcp, rag and service subcommands.
 
 With --deletion-protection, the API refuses to delete the database
 until it is turned off again. That is enforced server-side, so it
@@ -1021,13 +1020,31 @@ func printDatabaseDetail(rt *module.Runtime, d *api.ManagedDatabase) error {
 	if err := rt.Output.Print(rows, databaseColumns); err != nil {
 		return err
 	}
-	// display_name has no column in the shared list/get table, so it
-	// is printed as a line rather than an eighth column, keeping
-	// `database list` its width, and only when set: an absent display
-	// name is the common case and a blank label would be noise.
+	// display_name and the replica fields have no column in the shared
+	// list/get table, so they are printed as lines rather than extra
+	// columns, keeping `database list` its width, and only when set: an
+	// absent display name is the common case and a blank label would be
+	// noise.
+	gap := true
+	line := func() {
+		if gap {
+			fmt.Fprintln(rt.Output.Out)
+			gap = false
+		}
+	}
 	if dn, err := d.DisplayName.Get(); err == nil && dn != "" {
-		fmt.Fprintf(rt.Output.Out, "\nDisplay name: %s\n",
+		line()
+		fmt.Fprintf(rt.Output.Out, "Display name: %s\n",
 			output.Sanitize(dn))
+	}
+	if d.Replicas != nil {
+		line()
+		fmt.Fprintf(rt.Output.Out, "Replicas: %d\n", *d.Replicas)
+	}
+	if d.SynchronousReplication != nil {
+		line()
+		fmt.Fprintf(rt.Output.Out, "Synchronous replication: %t\n",
+			*d.SynchronousReplication)
 	}
 	if d.Services != nil && len(*d.Services) > 0 {
 		svcRows := make([]output.Row, 0, len(*d.Services))

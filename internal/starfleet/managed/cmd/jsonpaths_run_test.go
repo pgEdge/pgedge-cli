@@ -229,61 +229,6 @@ func TestRAGDeployAppliesEveryFlag(t *testing.T) {
 	}
 }
 
-func TestPostgRESTDeployAppliesEveryFlag(t *testing.T) {
-	rec := &captureRequest{}
-	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
-		rec, databaseJSON(testDatabaseID, ""),
-		http.StatusOK, databaseJSON(testDatabaseID, "")))
-
-	rt, out, _ := testsupport.NewRuntime(t, "", "text")
-	err := runAuthed(t, rt, out, url, "database", "postgrest", "deploy",
-		testDatabaseID,
-		"--db-schemas", "public,api",
-		"--db-anon-role", "anon",
-		"--db-pool", "20",
-		"--max-rows", "500",
-		"--cors-origins", "https://example.com",
-		"--jwt-secret", strings.Repeat("s", 32),
-		"--jwt-audience", "aud",
-		"--jwt-role-claim-key", ".role")
-	if err != nil {
-		t.Fatalf("postgrest deploy: %v", err)
-	}
-	for _, want := range []string{
-		`"db_schemas":"public,api"`, `"db_anon_role":"anon"`,
-		`"db_pool":20`, `"max_rows":500`,
-		`"cors_origins":"https://example.com"`,
-		`"jwt_audience":"aud"`, `"jwt_role_claim_key":".role"`,
-	} {
-		if !strings.Contains(rec.Body, want) {
-			t.Errorf("body missing %s:\n%s", want, rec.Body)
-		}
-	}
-}
-
-// TestPostgRESTDeployAcceptsBoundaryValues pins the inclusive edges, so
-// a `<` that should be `<=` is caught.
-func TestPostgRESTDeployAcceptsBoundaryValues(t *testing.T) {
-	for _, extra := range [][]string{
-		{"--db-pool", "1"}, {"--db-pool", "30"},
-		{"--max-rows", "1"}, {"--max-rows", "10000"},
-	} {
-		t.Run(strings.Join(extra, " "), func(t *testing.T) {
-			rec := &captureRequest{}
-			url := testsupport.NewAuthedServer(t, stubGetThenWrite(
-				rec, databaseJSON(testDatabaseID, threeServicesJSON),
-				http.StatusOK, databaseJSON(testDatabaseID, "")))
-
-			rt, out, _ := testsupport.NewRuntime(t, "", "text")
-			args := append([]string{"database", "postgrest", "update",
-				testDatabaseID}, extra...)
-			if err := runAuthed(t, rt, out, url, args...); err != nil {
-				t.Fatalf("boundary value rejected: %v", err)
-			}
-		})
-	}
-}
-
 // --- error paths on the read-modify-write helpers ---
 
 func TestServiceWriteFailsWhenTheGetFails(t *testing.T) {

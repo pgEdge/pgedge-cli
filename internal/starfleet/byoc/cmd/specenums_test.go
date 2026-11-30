@@ -69,3 +69,43 @@ func TestNodeLocationsMatchTheSpecEnum(t *testing.T) {
 			nodeLocations, want)
 	}
 }
+
+// TestRAGProvidersMatchTheSpecEnum pins each RAG side's provider list
+// to its own byoc schema; the two sides differ.
+func TestRAGProvidersMatchTheSpecEnum(t *testing.T) {
+	path := filepath.Join(
+		"..", "..", "..", "..", "openapi", "byoc.yaml")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	var doc struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]struct {
+					Enum []string `yaml:"enum"`
+				} `yaml:"properties"`
+			} `yaml:"schemas"`
+		} `yaml:"components"`
+	}
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("parse %s: %v", path, err)
+	}
+	for schema, got := range map[string][]string{
+		"RAGEmbeddingLLMConfig":  ragEmbeddingProviders,
+		"RAGCompletionLLMConfig": ragCompletionProviders,
+	} {
+		spec := doc.Components.Schemas[schema].Properties["provider"].Enum
+		if len(spec) == 0 {
+			t.Fatalf("%s.provider carries no enum in %s; this test "+
+				"has lost its truth source", schema, path)
+		}
+		spec = append([]string(nil), spec...)
+		sort.Strings(spec)
+		sorted := append([]string(nil), got...)
+		sort.Strings(sorted)
+		if !slices.Equal(spec, sorted) {
+			t.Errorf("%s providers: CLI %v, spec %v", schema, sorted, spec)
+		}
+	}
+}

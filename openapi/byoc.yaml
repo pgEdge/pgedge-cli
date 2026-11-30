@@ -1413,6 +1413,25 @@ components:
         - db_schemas
         - db_anon_role
       type: object
+    RAGCompletionLLMConfig:
+      properties:
+        api_key:
+          description: API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+          type: string
+          writeOnly: true
+        model:
+          description: Model identifier passed to the LLM provider.
+          type: string
+        provider:
+          description: Completion LLM provider.
+          enum:
+            - openai
+            - anthropic
+          type: string
+      required:
+        - provider
+        - model
+      type: object
     RAGCorsConfig:
       properties:
         allowed_origins:
@@ -1425,6 +1444,28 @@ components:
           type: boolean
       required:
         - enabled
+      type: object
+    RAGEmbeddingLLMConfig:
+      properties:
+        api_key:
+          description: API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+          type: string
+          writeOnly: true
+        model:
+          description: Model identifier passed to the LLM provider.
+          type: string
+        provider:
+          description: Embedding provider.
+          enum:
+            - openai
+            - voyage
+          type: string
+          x-enum-varnames:
+            - RAGEmbeddingLLMConfigProviderOpenai
+            - RAGEmbeddingLLMConfigProviderVoyage
+      required:
+        - provider
+        - model
       type: object
     RAGEmbeddingTable:
       properties:
@@ -1448,36 +1489,17 @@ components:
         - text_column
         - vector_column
       type: object
-    RAGLLMConfig:
-      properties:
-        api_key:
-          description: API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
-          type: string
-          writeOnly: true
-        model:
-          description: Model identifier passed to the LLM provider.
-          type: string
-        provider:
-          description: LLM provider.
-          enum:
-            - openai
-            - anthropic
-          type: string
-      required:
-        - provider
-        - model
-      type: object
     RAGPipelineConfig:
       properties:
         completion_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGCompletionLLMConfig'
           description: Override the RAG server completion LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
         description:
           type: string
         embedding_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGEmbeddingLLMConfig'
           description: Override the RAG server embedding LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
         hybrid_enabled:
           description: Enable hybrid search. Defaults to true.
@@ -1518,7 +1540,7 @@ components:
       properties:
         completion_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGCompletionLLMConfig'
           description: Default completion LLM for all pipelines.
         cors:
           allOf:
@@ -1526,7 +1548,7 @@ components:
           description: HTTP CORS policy for the RAG server. Off by default; enable when a browser-hosted client calls the service from another origin.
         embedding_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGEmbeddingLLMConfig'
           description: Default embedding LLM for all pipelines.
         pipelines:
           items:

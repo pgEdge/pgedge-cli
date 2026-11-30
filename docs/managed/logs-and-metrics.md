@@ -171,8 +171,7 @@ The managed commands that hand off this way are:
 - `database backup restore`
 - `database allowlist add`, `remove`, `set`, `open` and `clear`
 - `database service remove`
-- `deploy` and `update` under `database mcp`, `database rag` and
-  `database postgrest`
+- `deploy` and `update` under `database mcp` and `database rag`
 
 `database update` completes inside the command. `backup create` takes neither
 route: the API accepts the backup and returns it immediately, so the command

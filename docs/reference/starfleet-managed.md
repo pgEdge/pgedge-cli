@@ -188,7 +188,7 @@ Allow addresses to reach an endpoint
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--label string` | No |  | Note stored on each rule added by this call, at most 64 characters |
 | `--my-ip` | No |  | Also allow the address the API sees this command arriving from |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -216,7 +216,7 @@ Close an endpoint to every address
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--force` | No |  | Skip the confirmation prompt |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -239,7 +239,7 @@ Show an endpoint's allowlist and its state
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
 
 **Example:**
 
@@ -260,7 +260,7 @@ Let every address reach an endpoint
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -285,7 +285,7 @@ Stop addresses reaching an endpoint
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--force` | No |  | Skip the confirmation prompt when removing the last rule |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -311,7 +311,7 @@ Replace an endpoint's allowlist
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--label string` | No |  | Note stored on every rule set by this call, at most 64 characters |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -887,86 +887,6 @@ pgedge starfleet managed database metrics e5f6a7b8-c9d0-1234-efab-567890123456 \
   --window 1,day --every 10m -o json
 pgedge starfleet managed database metrics e5f6a7b8-c9d0-1234-efab-567890123456 \
   --start-time 2026-08-17T00:00:00Z
-```
-
-#### pgedge starfleet managed database postgrest
-
-**Usage:** `pgedge starfleet managed database postgrest <command>`
-
-Manage PostgREST on a database (not yet supported)
-
-**Example:**
-
-```
-pgedge starfleet managed database postgrest deploy <database_id> \
-  --db-schemas public --db-anon-role app_read_only
-pgedge starfleet managed database postgrest update <database_id> --max-rows 500
-```
-
-##### pgedge starfleet managed database postgrest deploy
-
-**Usage:** `pgedge starfleet managed database postgrest deploy <database_id> [flags]`
-
-Deploy PostgREST on a database (not yet supported)
-
-**Flags:**
-
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--cors-origins string` | No |  | Comma-separated list of allowed CORS origins |
-| `--db-anon-role string` | Yes |  | Postgres role used for unauthenticated requests |
-| `--db-pool int` | No |  | Database connections to keep open (1-30, default 10) |
-| `--db-schemas string` | Yes |  | Comma-separated schemas to expose as REST (e.g. public,api) |
-| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
-| `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
-| `--jwt-audience string` | No |  | JWT audience claim to require |
-| `--jwt-role-claim-key string` | No |  | JSONPath to the role claim inside the JWT |
-| `--jwt-secret string` | No |  | JWT signing secret (min 32 chars); write-only, never returned |
-| `--max-rows int` | No |  | Maximum rows returned per request (1-10000, default 1000) |
-| `--wait` | No |  | Wait for the task, then for the resource's end status |
-| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
-| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
-
-**Example:**
-
-```
-pgedge starfleet managed database postgrest deploy <database_id> \
-  --db-schemas public --db-anon-role app_read_only
-pgedge starfleet managed database postgrest deploy <database_id> \
-  --db-schemas public,api --db-anon-role app_read_only \
-  --jwt-secret <32-char-minimum-secret>
-```
-
-##### pgedge starfleet managed database postgrest update
-
-**Usage:** `pgedge starfleet managed database postgrest update <database_id> [flags]`
-
-Update PostgREST on a database (not yet supported)
-
-**Flags:**
-
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--cors-origins string` | No |  | Comma-separated list of allowed CORS origins |
-| `--db-anon-role string` | No |  | Postgres role used for unauthenticated requests |
-| `--db-pool int` | No |  | Database connections to keep open (1-30, default 10) |
-| `--db-schemas string` | No |  | Comma-separated schemas to expose as REST (e.g. public,api) |
-| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
-| `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
-| `--jwt-audience string` | No |  | JWT audience claim to require |
-| `--jwt-role-claim-key string` | No |  | JSONPath to the role claim inside the JWT |
-| `--jwt-secret string` | No |  | JWT signing secret (min 32 chars); write-only, never returned |
-| `--max-rows int` | No |  | Maximum rows returned per request (1-10000, default 1000) |
-| `--wait` | No |  | Wait for the task, then for the resource's end status |
-| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
-| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
-
-**Example:**
-
-```
-pgedge starfleet managed database postgrest update <database_id> --max-rows 500
-pgedge starfleet managed database postgrest update <database_id> \
-  --db-schemas public,api
 ```
 
 #### pgedge starfleet managed database rag

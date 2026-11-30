@@ -264,7 +264,7 @@ const threeServicesJSON = `[
 		"pipelines":[{"name":"docs","tables":[
 			{"table":"t","text_column":"c","vector_column":"v"}]}]}},
 	{"service_id":"pgr00001","service_type":"postgrest","state":"running",
-	 "postgrest_config":{"db_schemas":"public","db_anon_role":"anon"}}
+	 "postgrest_config":{"served_schemas":["public","api"],"cors":{"enabled":true,"allowed_origins":["https://app.example.com"]}}}
 ]`
 
 // captureRequest records the body and method/path of the last non-token

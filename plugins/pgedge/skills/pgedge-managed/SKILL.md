@@ -149,5 +149,5 @@ Each rule is stated in full on the page named beside it.
 - **Attach to a known task with `task wait`.** Do not run `task list`
   in a shell loop to follow a task whose ID you already have. See
   `task`.
-- **Offer only `mcp` and `rag` as services.** The platform does not
-  accept `postgrest` on a managed database. See `database postgrest`.
+- **Offer only `mcp` and `rag` as services.** They are the managed
+  service types.

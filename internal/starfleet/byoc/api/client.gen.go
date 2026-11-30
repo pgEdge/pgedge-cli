@@ -161,18 +161,36 @@ func (e MCPServiceConfigEmbeddingProvider) Valid() bool {
 	}
 }
 
-// Defines values for RAGLLMConfigProvider.
+// Defines values for RAGCompletionLLMConfigProvider.
 const (
-	RAGLLMConfigProviderAnthropic RAGLLMConfigProvider = "anthropic"
-	RAGLLMConfigProviderOpenai    RAGLLMConfigProvider = "openai"
+	RAGCompletionLLMConfigProviderAnthropic RAGCompletionLLMConfigProvider = "anthropic"
+	RAGCompletionLLMConfigProviderOpenai    RAGCompletionLLMConfigProvider = "openai"
 )
 
-// Valid indicates whether the value is a known member of the RAGLLMConfigProvider enum.
-func (e RAGLLMConfigProvider) Valid() bool {
+// Valid indicates whether the value is a known member of the RAGCompletionLLMConfigProvider enum.
+func (e RAGCompletionLLMConfigProvider) Valid() bool {
 	switch e {
-	case RAGLLMConfigProviderAnthropic:
+	case RAGCompletionLLMConfigProviderAnthropic:
 		return true
-	case RAGLLMConfigProviderOpenai:
+	case RAGCompletionLLMConfigProviderOpenai:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RAGEmbeddingLLMConfigProvider.
+const (
+	RAGEmbeddingLLMConfigProviderOpenai RAGEmbeddingLLMConfigProvider = "openai"
+	RAGEmbeddingLLMConfigProviderVoyage RAGEmbeddingLLMConfigProvider = "voyage"
+)
+
+// Valid indicates whether the value is a known member of the RAGEmbeddingLLMConfigProvider enum.
+func (e RAGEmbeddingLLMConfigProvider) Valid() bool {
+	switch e {
+	case RAGEmbeddingLLMConfigProviderOpenai:
+		return true
+	case RAGEmbeddingLLMConfigProviderVoyage:
 		return true
 	default:
 		return false
@@ -1071,6 +1089,21 @@ type PostgRESTServiceConfig struct {
 	MaxRows *int `json:"max_rows,omitempty"`
 }
 
+// RAGCompletionLLMConfig defines model for RAGCompletionLLMConfig.
+type RAGCompletionLLMConfig struct {
+	// ApiKey API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+	ApiKey *string `json:"api_key,omitempty"`
+
+	// Model Model identifier passed to the LLM provider.
+	Model string `json:"model"`
+
+	// Provider Completion LLM provider.
+	Provider RAGCompletionLLMConfigProvider `json:"provider"`
+}
+
+// RAGCompletionLLMConfigProvider Completion LLM provider.
+type RAGCompletionLLMConfigProvider string
+
 // RAGCorsConfig defines model for RAGCorsConfig.
 type RAGCorsConfig struct {
 	// AllowedOrigins Allowed origins when CORS is enabled (e.g. "https://app.example.com").
@@ -1079,6 +1112,21 @@ type RAGCorsConfig struct {
 	// Enabled Whether CORS is enabled.
 	Enabled bool `json:"enabled"`
 }
+
+// RAGEmbeddingLLMConfig defines model for RAGEmbeddingLLMConfig.
+type RAGEmbeddingLLMConfig struct {
+	// ApiKey API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+	ApiKey *string `json:"api_key,omitempty"`
+
+	// Model Model identifier passed to the LLM provider.
+	Model string `json:"model"`
+
+	// Provider Embedding provider.
+	Provider RAGEmbeddingLLMConfigProvider `json:"provider"`
+}
+
+// RAGEmbeddingLLMConfigProvider Embedding provider.
+type RAGEmbeddingLLMConfigProvider string
 
 // RAGEmbeddingTable defines model for RAGEmbeddingTable.
 type RAGEmbeddingTable struct {
@@ -1098,29 +1146,14 @@ type RAGEmbeddingTable struct {
 	VectorColumn string `json:"vector_column"`
 }
 
-// RAGLLMConfig defines model for RAGLLMConfig.
-type RAGLLMConfig struct {
-	// ApiKey API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
-	ApiKey *string `json:"api_key,omitempty"`
-
-	// Model Model identifier passed to the LLM provider.
-	Model string `json:"model"`
-
-	// Provider LLM provider.
-	Provider RAGLLMConfigProvider `json:"provider"`
-}
-
-// RAGLLMConfigProvider LLM provider.
-type RAGLLMConfigProvider string
-
 // RAGPipelineConfig defines model for RAGPipelineConfig.
 type RAGPipelineConfig struct {
 	// CompletionLlm Override the RAG server completion LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
-	CompletionLlm *RAGLLMConfig `json:"completion_llm,omitempty"`
-	Description   *string       `json:"description,omitempty"`
+	CompletionLlm *RAGCompletionLLMConfig `json:"completion_llm,omitempty"`
+	Description   *string                 `json:"description,omitempty"`
 
 	// EmbeddingLlm Override the RAG server embedding LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
-	EmbeddingLlm *RAGLLMConfig `json:"embedding_llm,omitempty"`
+	EmbeddingLlm *RAGEmbeddingLLMConfig `json:"embedding_llm,omitempty"`
 
 	// HybridEnabled Enable hybrid search. Defaults to true.
 	HybridEnabled *bool `json:"hybrid_enabled,omitempty"`
@@ -1150,14 +1183,14 @@ type RAGPipelineConfig struct {
 // RAGServiceConfig defines model for RAGServiceConfig.
 type RAGServiceConfig struct {
 	// CompletionLlm Default completion LLM for all pipelines.
-	CompletionLlm RAGLLMConfig `json:"completion_llm"`
+	CompletionLlm RAGCompletionLLMConfig `json:"completion_llm"`
 
 	// Cors HTTP CORS policy for the RAG server. Off by default; enable when a browser-hosted client calls the service from another origin.
 	Cors *RAGCorsConfig `json:"cors,omitempty"`
 
 	// EmbeddingLlm Default embedding LLM for all pipelines.
-	EmbeddingLlm RAGLLMConfig        `json:"embedding_llm"`
-	Pipelines    []RAGPipelineConfig `json:"pipelines"`
+	EmbeddingLlm RAGEmbeddingLLMConfig `json:"embedding_llm"`
+	Pipelines    []RAGPipelineConfig   `json:"pipelines"`
 
 	// TokenBudget Default max completion tokens across all pipelines. Defaults to 1000.
 	TokenBudget *int `json:"token_budget,omitempty"`

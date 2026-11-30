@@ -19,7 +19,7 @@ const regionsJSON = `[{"region":"us-east-2"},{"region":"eu-west-1"}]`
 // the blank-vs-zero distinction is exercised rather than assumed.
 const sizesJSON = `[
 	{"id":"01952c3a-0000-7000-8000-000000000001",
-	 "name":"small","display_name":"Small",
+	 "name":"small","display_name":"Small","rank":1,"connections":20,
 	 "cpu_limit":"1000m","cpu_request":"250m",
 	 "memory_limit":"2Gi","memory_request":"1Gi",
 	 "storage_size":"25Gi","status":"active",
@@ -29,7 +29,7 @@ const sizesJSON = `[
 	 "pricing":{"billing_interval":"month","currency":"usd",
 	            "price_amount":2500}},
 	{"id":"01952c3a-0000-7000-8000-000000000002",
-	 "name":"large","display_name":"Large",
+	 "name":"large","display_name":"Large","rank":3,"connections":45,
 	 "cpu_limit":"2000m","cpu_request":"500m",
 	 "memory_limit":"8Gi","memory_request":"4Gi",
 	 "storage_size":"50Gi","status":"deprecated",
@@ -39,7 +39,7 @@ const sizesJSON = `[
 ]`
 
 const oneSizeJSON = `{"id":"01952c3a-0000-7000-8000-000000000001",
-	"name":"small","display_name":"Small",
+	"name":"small","display_name":"Small","rank":1,"connections":20,
 	"cpu_limit":"1000m","cpu_request":"250m",
 	"memory_limit":"2Gi","memory_request":"1Gi",
 	"storage_size":"25Gi","status":"active",

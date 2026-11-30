@@ -109,9 +109,9 @@ fire most often:
 | `invalid --interval value "<value>": expected value,unit — digits, then second, minute, hour, day, week, month or year (e.g. 15,minutes)` | 2 | The byoc metrics lookback window takes a comma-separated pair. The check runs before the request. | [BYOC logs and metrics](byoc/logs-and-metrics.md) |
 | `invalid --window value "<value>": expected value,unit — up to four digits, then second, minute, hour or day (e.g. 15,minutes)` | 2 | The managed metrics window is the same shape with a narrower unit set. | [Managed logs and metrics](managed/logs-and-metrics.md) |
 | `invalid --max-lines value <n>: expected <min> to <max>` | 2 | The managed log read is bounded at both ends. | [Managed logs and metrics](managed/logs-and-metrics.md) |
-| `--db-pool must be between <min> and <max>, got <n>` | 2 | A PostgREST setting outside the contract's bounds. | [Deploy managed services](managed/services.md) |
-| `--max-rows must be between <min> and <max>, got <n>` | 2 | The same class of refusal on the row ceiling. | [Deploy managed services](managed/services.md) |
-| `--jwt-secret must be at least <n> characters, got <n>` | 2 | The secret is too short for the service to accept it. | [Deploy managed services](managed/services.md) |
+| `--db-pool must be between <min> and <max>, got <n>` | 2 | A BYOC PostgREST setting outside the contract's bounds. | [Deploy BYOC services](byoc/services.md) |
+| `--max-rows must be between <min> and <max>, got <n>` | 2 | The same class of refusal on the row ceiling. | [Deploy BYOC services](byoc/services.md) |
+| `--jwt-secret must be at least <n> characters` | 2 | The secret is too short for the service to accept it. | [Deploy BYOC services](byoc/services.md) |
 | `unknown Postgres version "<value>" (expected one of: 18, 17, 16); see 'pgedge starfleet managed pg-version list'` | 2 | `--pg-version` takes a major version the catalog publishes. | [Provision a managed database](managed/provision.md) |
 | `database name "<name>" is invalid: must be lowercase letters and digits only, starting with a letter (no hyphens, underscores, or other characters)` | 2 | A managed database name is narrower than a BYOC one, which does accept underscores. | [Provision a managed database](managed/provision.md) |
 | `--region is required: the API publishes <n> regions (<list>). A region is fixed for the life of the database, so the CLI will not choose one for you` | 2 | More than one region is available and the choice cannot be undone later, so name one. | [Provision a managed database](managed/provision.md) |

@@ -98,7 +98,9 @@ Show one managed database: its status, size, region, services,
 allowlists and connection details.
 
 Text output is a one-row table carrying `list`'s columns, then a
-`Display name: <name>` line when one is set, a Services table when a
+`Display name: <name>` line when one is set, `Replicas: <n>` and
+`Synchronous replication: <true|false>` lines when the API returns
+them, a Services table when a
 service is deployed, and an Allowlists table always. The Services
 table has the four columns `service list` prints, ENDPOINT among them,
 and never a service configuration: those carry secrets and stay in
@@ -260,7 +262,7 @@ Update a managed database
 
 Change a managed database's display name, options or deletion
 protection. Only the flags you pass are sent. Size belongs to
-`resize`, and services to the `mcp`, `rag`, `postgrest` and `service`
+`resize`, and services to the `mcp`, `rag` and `service`
 subgroups. `--deletion-protection` is enforced by the API, so it holds
 for every other client too. It is sent only when the flag is passed,
 so an update that omits it leaves the setting alone rather than
@@ -399,7 +401,6 @@ Each resource below has its own page. Read only the one you need.
 | `logs` | `pgedge llms starfleet managed database logs` | Read a managed database's logs |
 | `mcp` | `pgedge llms starfleet managed database mcp` | Manage the MCP server on a database |
 | `metrics` | `pgedge llms starfleet managed database metrics` | Read a managed database's metrics |
-| `postgrest` | `pgedge llms starfleet managed database postgrest` | Manage PostgREST on a database (not yet supported) |
 | `rag` | `pgedge llms starfleet managed database rag` | Manage the RAG server on a database |
 | `rotate-password` | `pgedge llms starfleet managed database rotate-password` | Rotate a built-in role's password |
 | `service` | `pgedge llms starfleet managed database service` | Manage services deployed on a database |

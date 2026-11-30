@@ -7,8 +7,8 @@ you can change the list at any time with the `allowlist` commands.
 Three terms recur on the page:
 
 - An endpoint is an address a client connects to. Every database has a
-  Postgres endpoint, and each service you deploy on it (MCP, RAG or
-  PostgREST) adds an endpoint of its own.
+  Postgres endpoint, and each service you deploy on it (MCP or RAG)
+  adds an endpoint of its own.
 - A rule is one IPv4 address or CIDR block on an endpoint's allowlist.
   An endpoint holds at most 50 rules.
 - The state of an endpoint sums up its rules. A `closed` endpoint has
@@ -114,7 +114,7 @@ endpoint. An address that can reach Postgres cannot reach the MCP
 server until you allow it there as well. A newly deployed service
 starts closed.
 
-Pass `--service` with `mcp`, `rag` or `postgrest` to work on that
+Pass `--service` with `mcp` or `rag` to work on that
 service's list. Every `allowlist` command accepts the flag:
 
     pgedge starfleet managed database allowlist add <db-id> \

@@ -42,7 +42,7 @@ address is not always the address your Postgres client connects from,
 so verify by connecting. The change needs the database `available` and
 moves it through `modifying`. A service deployed on the database has
 its own allowlist, read and changed with `--service <type>`, where
-`<type>` is `mcp`, `rag` or `postgrest`. The
+`<type>` is `mcp` or `rag`. The
 [Controlling Network Access to a pgEdge Starfleet Managed
 Database](network-access.md) page
 describes every allowlist command.

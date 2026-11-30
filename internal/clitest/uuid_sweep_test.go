@@ -256,8 +256,10 @@ func TestEveryIDPositionalRefusesANonUUID(t *testing.T) {
 	// take one each.
 	// 102 -> 106: byoc `database wait`, `mcp apply`, `rag apply` and
 	// `postgrest apply` take one each.
-	if checked != 106 {
-		t.Errorf("%d ID positionals swept, want exactly 106. Adding or "+
+	// 106 -> 104: managed `database postgrest deploy` and `update`
+	// removed.
+	if checked != 104 {
+		t.Errorf("%d ID positionals swept, want exactly 104. Adding or "+
 			"removing one is a deliberate edit here.", checked)
 	}
 }

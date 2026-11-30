@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,6 +27,49 @@ type ragServiceOpts struct {
 	tokenBudget        int
 	topN               int
 	pipelineConfigPath string
+}
+
+// The embedding and completion sides accept different providers.
+// TestRAGProvidersMatchTheSpecEnum fails when either enum grows past
+// its list, as mcpEmbeddingProviders' test does.
+var (
+	ragEmbeddingProviders = []string{
+		string(api.RAGEmbeddingLLMConfigProviderOpenai),
+		string(api.RAGEmbeddingLLMConfigProviderVoyage),
+	}
+	ragCompletionProviders = []string{
+		string(api.RAGCompletionLLMConfigProviderOpenai),
+		string(api.RAGCompletionLLMConfigProviderAnthropic),
+	}
+)
+
+// validateRAGProviders refuses a provider outside its side's
+// vocabulary with ExitUsage, before credentials are resolved. An
+// empty value is left to the required-field check in applyRAGFlags,
+// which names the flag pair.
+func validateRAGProviders(
+	rt *module.Runtime, cmd *cobra.Command, opts *ragServiceOpts,
+) error {
+	for _, c := range []struct {
+		flag, value string
+		allowed     []string
+	}{
+		{"embedding-llm-provider", opts.embeddingProvider,
+			ragEmbeddingProviders},
+		{"completion-llm-provider", opts.completionProvider,
+			ragCompletionProviders},
+	} {
+		if !cmd.Flags().Changed(c.flag) || c.value == "" {
+			continue
+		}
+		if !slices.Contains(c.allowed, c.value) {
+			return newExitError(fmt.Sprintf(
+				"unknown --%s %q (expected one of: %s)", c.flag,
+				c.value, strings.Join(c.allowed, ", ")), ExitUsage)
+		}
+		rt.DryRun.Pass("--%s %q accepted", c.flag, c.value)
+	}
+	return nil
 }
 
 // NewDatabaseRAGCmd builds the `pgedge starfleet managed database rag` command
@@ -208,13 +252,15 @@ Example:
 func bindRAGFlags(cmd *cobra.Command, opts *ragServiceOpts) {
 	f := cmd.Flags()
 	f.StringVar(&opts.embeddingProvider, "embedding-llm-provider", "",
-		"Embedding LLM provider: openai or voyage")
+		"Embedding LLM provider: "+
+			strings.Join(ragEmbeddingProviders, " or "))
 	f.StringVar(&opts.embeddingModel, "embedding-llm-model", "",
 		"Embedding LLM model identifier")
 	f.StringVar(&opts.embeddingAPIKey, "embedding-llm-api-key", "",
 		"API key for the embedding LLM provider")
 	f.StringVar(&opts.completionProvider, "completion-llm-provider", "",
-		"Completion LLM provider: openai or anthropic")
+		"Completion LLM provider: "+
+			strings.Join(ragCompletionProviders, " or "))
 	f.StringVar(&opts.completionModel, "completion-llm-model", "",
 		"Completion LLM model identifier")
 	f.StringVar(&opts.completionAPIKey, "completion-llm-api-key", "",
@@ -237,6 +283,9 @@ func applyRAGService(
 	// "no credentials found".
 	id, err := parseUUIDArg(dbID, "database ID")
 	if err != nil {
+		return err
+	}
+	if err := validateRAGProviders(rt, cmd, opts); err != nil {
 		return err
 	}
 	if err := allow.precheck(); err != nil {
@@ -338,7 +387,7 @@ func applyRAGFlags(
 
 	if f.Changed("embedding-llm-provider") {
 		cfg.EmbeddingLlm.Provider =
-			api.RAGLLMConfigProvider(opts.embeddingProvider)
+			api.RAGEmbeddingLLMConfigProvider(opts.embeddingProvider)
 	}
 	if f.Changed("embedding-llm-model") {
 		cfg.EmbeddingLlm.Model = opts.embeddingModel
@@ -348,7 +397,7 @@ func applyRAGFlags(
 	}
 	if f.Changed("completion-llm-provider") {
 		cfg.CompletionLlm.Provider =
-			api.RAGLLMConfigProvider(opts.completionProvider)
+			api.RAGCompletionLLMConfigProvider(opts.completionProvider)
 	}
 	if f.Changed("completion-llm-model") {
 		cfg.CompletionLlm.Model = opts.completionModel

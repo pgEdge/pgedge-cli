@@ -26,11 +26,12 @@ initiated asynchronously, so it has its own verb. Without --wait the
 command returns as soon as the resize is accepted, not when it
 completes.
 
-Resizing is one-way: a database can grow but not shrink, because its
-storage cannot. Resizing to the same size is refused too. Run
-'pgedge starfleet managed size list' for the sizes on offer -- --size is
-checked against that list, so a size it does not carry is refused with
-exit 2 rather than sent.
+Resizing is one-way: a database can only be resized to a size with a
+higher RANK in 'pgedge starfleet managed size list', so it can grow
+but not shrink, because its storage cannot. Resizing to the same size
+is refused too. --size
+is checked against that list, so a size it does not carry is refused
+with exit 2 rather than sent.
 
 Because it is one-way and moves the database onto different
 infrastructure, it prompts for confirmation; use --force to skip it.

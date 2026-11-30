@@ -15,7 +15,7 @@ import (
 const usageExitUUID = "7f3a5c1e-3333-4000-8000-000000000abc"
 
 // TestManagedClientSideRefusalsExitTwo is managed's half of the
-// PostgREST contract. It is a separate test from byoc's because the
+// client-side refusals. It is a separate test from byoc's because the
 // two implementations are deliberately duplicated over different
 // generated types, so a fix to one does not fix the other.
 //
@@ -29,31 +29,16 @@ func TestManagedClientSideRefusalsExitTwo(t *testing.T) {
 		want string
 	}{
 		{
-			name: "postgrest deploy, --db-pool below range",
-			args: []string{"database", "postgrest", "deploy", usageExitUUID,
-				"--db-schemas", "public", "--db-anon-role", "web_anon",
-				"--db-pool", "0"},
-			want: "--db-pool must be between 1 and 30",
+			name: "rag update, --embedding-llm-provider anthropic",
+			args: []string{"database", "rag", "update", usageExitUUID,
+				"--embedding-llm-provider", "anthropic"},
+			want: `unknown --embedding-llm-provider "anthropic"`,
 		},
 		{
-			name: "postgrest deploy, --max-rows above range",
-			args: []string{"database", "postgrest", "deploy", usageExitUUID,
-				"--db-schemas", "public", "--db-anon-role", "web_anon",
-				"--max-rows", "10001"},
-			want: "--max-rows must be between 1 and 10000",
-		},
-		{
-			name: "postgrest deploy, --jwt-secret too short",
-			args: []string{"database", "postgrest", "deploy", usageExitUUID,
-				"--db-schemas", "public", "--db-anon-role", "web_anon",
-				"--jwt-secret", strings.Repeat("a", 31)},
-			want: "--jwt-secret must be at least 32 characters",
-		},
-		{
-			name: "postgrest deploy, --db-anon-role explicitly empty",
-			args: []string{"database", "postgrest", "deploy", usageExitUUID,
-				"--db-schemas", "public", "--db-anon-role", ""},
-			want: "--db-anon-role is required to deploy a PostgREST service",
+			name: "rag update, --completion-llm-provider voyage",
+			args: []string{"database", "rag", "update", usageExitUUID,
+				"--completion-llm-provider", "voyage"},
+			want: `unknown --completion-llm-provider "voyage"`,
 		},
 	}
 
@@ -80,13 +65,13 @@ func TestManagedClientSideRefusalsExitTwo(t *testing.T) {
 		})
 	}
 
-	t.Run("control: a complete postgrest deploy reaches credentials",
+	t.Run("control: a valid rag update reaches credentials",
 		func(t *testing.T) {
 			rt, _, _ := testsupport.NewRuntime(t, "", "text")
 			var out bytes.Buffer
-			err := runManaged(t, rt, &out, "database", "postgrest",
-				"deploy", usageExitUUID, "--db-schemas", "public",
-				"--db-anon-role", "web_anon")
+			err := runManaged(t, rt, &out, "database", "rag",
+				"update", usageExitUUID, "--embedding-llm-provider",
+				"voyage")
 			if err == nil {
 				t.Fatal("want a credential failure, got nil")
 			}

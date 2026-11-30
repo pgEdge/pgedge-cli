@@ -360,54 +360,6 @@ func TestRAGUpdateWithoutDeployedServiceExplainsItself(t *testing.T) {
 	}
 }
 
-// --- PostgREST bounds ---
-
-func TestPostgRESTRejectsOutOfRangeValues(t *testing.T) {
-	cases := map[string][]string{
-		"db-pool low":   {"--db-pool", "0"},
-		"db-pool high":  {"--db-pool", "31"},
-		"max-rows low":  {"--max-rows", "0"},
-		"max-rows high": {"--max-rows", "10001"},
-		"jwt too short": {"--jwt-secret", "short"},
-	}
-	for name, extra := range cases {
-		t.Run(name, func(t *testing.T) {
-			rt, out, _ := testsupport.NewRuntime(t, "", "text")
-			url := testsupport.NewAuthedServer(t, testsupport.JSONHandler(
-				http.StatusOK,
-				databaseJSON(testDatabaseID, threeServicesJSON)))
-
-			args := append([]string{"database", "postgrest", "update",
-				testDatabaseID}, extra...)
-			if err := runAuthed(t, rt, out, url, args...); err == nil {
-				t.Fatalf("%s was accepted", name)
-			}
-		})
-	}
-}
-
-func TestPostgRESTUpdatePreservesDeployedConfig(t *testing.T) {
-	rec := &captureRequest{}
-	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
-		rec, databaseJSON(testDatabaseID, threeServicesJSON),
-		http.StatusOK, databaseJSON(testDatabaseID, "")))
-
-	rt, out, _ := testsupport.NewRuntime(t, "", "text")
-	err := runAuthed(t, rt, out, url, "database", "postgrest", "update",
-		testDatabaseID, "--max-rows", "500")
-	if err != nil {
-		t.Fatalf("postgrest update: %v", err)
-	}
-	// db_schemas and db_anon_role are required and were not passed, so
-	// they must have come from the deployed service.
-	if !strings.Contains(rec.Body, `"db_schemas":"public"`) {
-		t.Errorf("db_schemas was not preserved; body: %s", rec.Body)
-	}
-	if !strings.Contains(rec.Body, `"db_anon_role":"anon"`) {
-		t.Errorf("db_anon_role was not preserved; body: %s", rec.Body)
-	}
-}
-
 // TestServiceWritesSendNoPlacement pins the managed/byoc divergence in
 // the other direction: no command may send node placement, because the
 // API discards it and a managed database has no nodes to choose.
@@ -440,8 +392,6 @@ func TestNoServiceCommandOffersTargetNodes(t *testing.T) {
 		{"database", "mcp", "update"},
 		{"database", "rag", "deploy"},
 		{"database", "rag", "update"},
-		{"database", "postgrest", "deploy"},
-		{"database", "postgrest", "update"},
 	} {
 		name := strings.Join(args, " ")
 		t.Run(name, func(t *testing.T) {
@@ -465,7 +415,7 @@ func TestNoServiceCommandOffersTargetNodes(t *testing.T) {
 // The API splits the incoming service list and validates the halves
 // differently: a service with an empty or unknown ServiceID is NEW and
 // must supply its API keys; one naming an existing ID is a
-// reconfiguration and may omit them. RAG and PostgREST secrets are
+// reconfiguration and may omit them. RAG secrets are
 // never returned by GET, so without the ID the CLI has nothing to
 // re-send and the write is rejected — `rag update --top-n 5` answered
 // 400 "api_key is required for provider openai" against the live API
@@ -479,9 +429,8 @@ func TestServiceWriteCarriesTheExistingServiceID(t *testing.T) {
 		svcType string
 		wantID  string
 	}{
-		"mcp update":       {[]string{"database", "mcp", "update", testDatabaseID, "--allow-writes"}, "mcp", "mcp00001"},
-		"rag update":       {[]string{"database", "rag", "update", testDatabaseID, "--top-n", "5"}, "rag", "rag00001"},
-		"postgrest update": {[]string{"database", "postgrest", "update", testDatabaseID, "--max-rows", "500"}, "postgrest", "pgr00001"},
+		"mcp update": {[]string{"database", "mcp", "update", testDatabaseID, "--allow-writes"}, "mcp", "mcp00001"},
+		"rag update": {[]string{"database", "rag", "update", testDatabaseID, "--top-n", "5"}, "rag", "rag00001"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -212,7 +212,6 @@ func TestNoMutatingRequestEscapesADryRun(t *testing.T) {
 		"pgedge starfleet managed database service remove",
 		"pgedge starfleet managed database mcp update",
 		"pgedge starfleet managed database rag update",
-		"pgedge starfleet managed database postgrest update",
 		// Both modules' rag deploy: seven required flags, one of them
 		// naming a file that must exist, so generic synthesis cannot
 		// reach either and only an override keeps them here.
@@ -580,7 +579,7 @@ var sweepOverrides = map[string][]string{
 		sweepUUID, "--database", "db1/", "--force",
 	},
 
-	// The four verbs that cannot reach a write against a database with
+	// The three verbs that cannot reach a write against a database with
 	// no services: guardServiceIntent turns each `update` away when none
 	// of its type is deployed, and `service remove` exits 4 from
 	// findService. They address the database that has all three
@@ -597,12 +596,9 @@ var sweepOverrides = map[string][]string{
 	"pgedge starfleet managed database rag update": {
 		sweepUUIDWithServices,
 	},
-	"pgedge starfleet managed database postgrest update": {
-		sweepUUIDWithServices,
-	},
 
 	// byoc's three, turned away by the same guard for the same reason.
-	// An override alone did not reach them: unlike managed's four,
+	// An override alone did not reach them: unlike managed's three,
 	// byoc's verbs read a cluster_id off the database as well, so they
 	// needed a stub-body fix before an override could help them.
 	"pgedge starfleet byoc database mcp update": {

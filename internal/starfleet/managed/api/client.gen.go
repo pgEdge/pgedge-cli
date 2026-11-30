@@ -103,18 +103,36 @@ func (e MCPServiceConfigEmbeddingProvider) Valid() bool {
 	}
 }
 
-// Defines values for RAGLLMConfigProvider.
+// Defines values for RAGCompletionLLMConfigProvider.
 const (
-	RAGLLMConfigProviderAnthropic RAGLLMConfigProvider = "anthropic"
-	RAGLLMConfigProviderOpenai    RAGLLMConfigProvider = "openai"
+	RAGCompletionLLMConfigProviderAnthropic RAGCompletionLLMConfigProvider = "anthropic"
+	RAGCompletionLLMConfigProviderOpenai    RAGCompletionLLMConfigProvider = "openai"
 )
 
-// Valid indicates whether the value is a known member of the RAGLLMConfigProvider enum.
-func (e RAGLLMConfigProvider) Valid() bool {
+// Valid indicates whether the value is a known member of the RAGCompletionLLMConfigProvider enum.
+func (e RAGCompletionLLMConfigProvider) Valid() bool {
 	switch e {
-	case RAGLLMConfigProviderAnthropic:
+	case RAGCompletionLLMConfigProviderAnthropic:
 		return true
-	case RAGLLMConfigProviderOpenai:
+	case RAGCompletionLLMConfigProviderOpenai:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RAGEmbeddingLLMConfigProvider.
+const (
+	RAGEmbeddingLLMConfigProviderOpenai RAGEmbeddingLLMConfigProvider = "openai"
+	RAGEmbeddingLLMConfigProviderVoyage RAGEmbeddingLLMConfigProvider = "voyage"
+)
+
+// Valid indicates whether the value is a known member of the RAGEmbeddingLLMConfigProvider enum.
+func (e RAGEmbeddingLLMConfigProvider) Valid() bool {
+	switch e {
+	case RAGEmbeddingLLMConfigProviderOpenai:
+		return true
+	case RAGEmbeddingLLMConfigProviderVoyage:
 		return true
 	default:
 		return false
@@ -313,10 +331,10 @@ type Backup struct {
 	Metadata map[string]interface{} `json:"metadata"`
 	Name     string                 `json:"name"`
 
-	// Purpose What the backup was taken for. Current values: "user" (on-demand), "scheduled" (the daily run), "prebranch" (the snapshot a branch create cut against the source), "prerestore" (the rollback anchor taken before a restore), and "postrestore" (the anchor taken on the new incarnation after a restore). The set is open — new values may appear as operations gain provenance — so treat an unrecognized value as informational rather than an error. Absent when the provenance is unknown.
+	// Purpose What the backup was taken for. Current values: "user" (on-demand), "scheduled" (the daily run), "prebranch" (the snapshot a branch create cut against the source), "prerestore" (the rollback anchor taken before a restore), and "postrestore" (the anchor taken on the restored database after a restore). The set is open — new values may appear as operations gain provenance — so treat an unrecognized value as informational rather than an error. Absent when the provenance is unknown.
 	Purpose *string `json:"purpose,omitempty"`
 
-	// Status CNPG backup phase. Only "completed" backups are usable restore points.
+	// Status Backup status. Only "completed" backups are usable restore points.
 	Status string `json:"status"`
 }
 
@@ -373,7 +391,7 @@ type ClientIPAddress struct {
 
 // CreateBackupRequest defines model for CreateBackupRequest.
 type CreateBackupRequest struct {
-	// Kind Backup tier to take: "hot" (fast local VolumeSnapshot) or "durable" (base backup streamed to object storage; requires the durable tier to be enabled for the database).
+	// Kind Backup tier to take: "hot" (fast local snapshot) or "durable" (base backup streamed to object storage; requires the durable tier to be enabled for the database).
 	Kind string `json:"kind"`
 }
 
@@ -405,13 +423,19 @@ type CreateManagedDatabaseInput struct {
 	// Region Region in which to place the managed database.
 	Region string `json:"region"`
 
+	// Replicas Number of replicas beside the primary, each in its own availability zone. Omitted means 0.
+	Replicas *int `json:"replicas,omitempty"`
+
 	// Services AI services to provision on the database.
 	Services *[]ServiceConfig `json:"services,omitempty"`
 
-	// Size Size for the managed database (e.g. "small", "large",
-	// "xl"). Validated server-side against the active
+	// Size Size for the managed database (e.g. "small", "medium",
+	// "large", "xl"). Validated server-side against the active
 	// managed-size catalog.
 	Size string `json:"size"`
+
+	// SynchronousReplication Make each commit wait for one replica, so a failover never loses a committed write. Only accepted with 2 replicas, where it defaults to true.
+	SynchronousReplication *bool `json:"synchronous_replication,omitempty"`
 }
 
 // CreateManagedDatabaseInputPgVersion PostgreSQL major version. Fixed for the life of the database; defaults to the newest supported version when omitted.
@@ -541,14 +565,20 @@ type ManagedDatabase struct {
 	Port   *int   `json:"port,omitempty"`
 	Region string `json:"region"`
 
+	// Replicas Number of replicas beside the primary.
+	Replicas *int `json:"replicas,omitempty"`
+
 	// Services AI services provisioned on the database.
 	Services *[]ServiceConfig `json:"services,omitempty"`
 
-	// Size Current managed size name (e.g. "small", "large").
+	// Size Current managed size name (e.g. "small", "medium").
 	Size        string `json:"size"`
 	Status      string `json:"status"`
 	StorageUsed *int64 `json:"storage_used,omitempty"`
-	UpdatedAt   string `json:"updated_at"`
+
+	// SynchronousReplication Whether each commit waits for one replica.
+	SynchronousReplication *bool  `json:"synchronous_replication,omitempty"`
+	UpdatedAt              string `json:"updated_at"`
 }
 
 // ManagedPGVersion A Postgres major version a managed database can run.
@@ -593,32 +623,38 @@ type MetricSeriesContainer struct {
 // OpenApiSpec defines model for OpenApiSpec.
 type OpenApiSpec = map[string]interface{}
 
-// PostgRESTServiceConfig defines model for PostgRESTServiceConfig.
-type PostgRESTServiceConfig struct {
-	// CorsOrigins Optional comma-separated list of allowed CORS origins.
-	CorsOrigins *string `json:"cors_origins,omitempty"`
+// PostgRESTCorsConfig defines model for PostgRESTCorsConfig.
+type PostgRESTCorsConfig struct {
+	// AllowedOrigins Exact origins allowed when CORS is enabled, as scheme://host[:port] (e.g. "https://app.example.com"). Wildcards and paths are not accepted.
+	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
-	// DbAnonRole Postgres role used for unauthenticated requests.
-	DbAnonRole string `json:"db_anon_role"`
-
-	// DbPool Number of DB connections to keep open (1-30). Defaults to 10.
-	DbPool *int `json:"db_pool,omitempty"`
-
-	// DbSchemas Comma-separated Postgres schemas to expose as REST (e.g. "public" or "public,api").
-	DbSchemas string `json:"db_schemas"`
-
-	// JwtAudience Optional JWT audience claim.
-	JwtAudience *string `json:"jwt_audience,omitempty"`
-
-	// JwtRoleClaimKey Optional JSONPath to the JWT role claim.
-	JwtRoleClaimKey *string `json:"jwt_role_claim_key,omitempty"`
-
-	// JwtSecret Optional JWT signing secret (min 32 chars). Write-only; stored in AWS Secrets Manager and never returned.
-	JwtSecret *string `json:"jwt_secret,omitempty"`
-
-	// MaxRows Maximum rows returned per request (1-10000). Defaults to 1000.
-	MaxRows *int `json:"max_rows,omitempty"`
+	// Enabled Whether CORS is enabled.
+	Enabled bool `json:"enabled"`
 }
+
+// PostgRESTServiceConfig PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
+type PostgRESTServiceConfig struct {
+	// Cors Browser origins allowed to call the API. Off by default; enable when a browser-hosted client calls the API from another origin.
+	Cors *PostgRESTCorsConfig `json:"cors,omitempty"`
+
+	// ServedSchemas Postgres schemas exposed as REST endpoints. Defaults to ["public"]. The first schema is served when a request does not name one.
+	ServedSchemas *[]string `json:"served_schemas,omitempty"`
+}
+
+// RAGCompletionLLMConfig defines model for RAGCompletionLLMConfig.
+type RAGCompletionLLMConfig struct {
+	// ApiKey API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+	ApiKey *string `json:"api_key,omitempty"`
+
+	// Model Model identifier passed to the LLM provider.
+	Model string `json:"model"`
+
+	// Provider Completion LLM provider.
+	Provider RAGCompletionLLMConfigProvider `json:"provider"`
+}
+
+// RAGCompletionLLMConfigProvider Completion LLM provider.
+type RAGCompletionLLMConfigProvider string
 
 // RAGCorsConfig defines model for RAGCorsConfig.
 type RAGCorsConfig struct {
@@ -628,6 +664,21 @@ type RAGCorsConfig struct {
 	// Enabled Whether CORS is enabled.
 	Enabled bool `json:"enabled"`
 }
+
+// RAGEmbeddingLLMConfig defines model for RAGEmbeddingLLMConfig.
+type RAGEmbeddingLLMConfig struct {
+	// ApiKey API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+	ApiKey *string `json:"api_key,omitempty"`
+
+	// Model Model identifier passed to the LLM provider.
+	Model string `json:"model"`
+
+	// Provider Embedding provider.
+	Provider RAGEmbeddingLLMConfigProvider `json:"provider"`
+}
+
+// RAGEmbeddingLLMConfigProvider Embedding provider.
+type RAGEmbeddingLLMConfigProvider string
 
 // RAGEmbeddingTable defines model for RAGEmbeddingTable.
 type RAGEmbeddingTable struct {
@@ -647,29 +698,14 @@ type RAGEmbeddingTable struct {
 	VectorColumn string `json:"vector_column"`
 }
 
-// RAGLLMConfig defines model for RAGLLMConfig.
-type RAGLLMConfig struct {
-	// ApiKey API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
-	ApiKey *string `json:"api_key,omitempty"`
-
-	// Model Model identifier passed to the LLM provider.
-	Model string `json:"model"`
-
-	// Provider LLM provider.
-	Provider RAGLLMConfigProvider `json:"provider"`
-}
-
-// RAGLLMConfigProvider LLM provider.
-type RAGLLMConfigProvider string
-
 // RAGPipelineConfig defines model for RAGPipelineConfig.
 type RAGPipelineConfig struct {
 	// CompletionLlm Override the RAG server completion LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
-	CompletionLlm *RAGLLMConfig `json:"completion_llm,omitempty"`
-	Description   *string       `json:"description,omitempty"`
+	CompletionLlm *RAGCompletionLLMConfig `json:"completion_llm,omitempty"`
+	Description   *string                 `json:"description,omitempty"`
 
 	// EmbeddingLlm Override the RAG server embedding LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
-	EmbeddingLlm *RAGLLMConfig `json:"embedding_llm,omitempty"`
+	EmbeddingLlm *RAGEmbeddingLLMConfig `json:"embedding_llm,omitempty"`
 
 	// HybridEnabled Enable hybrid search. Defaults to true.
 	HybridEnabled *bool `json:"hybrid_enabled,omitempty"`
@@ -699,14 +735,14 @@ type RAGPipelineConfig struct {
 // RAGServiceConfig defines model for RAGServiceConfig.
 type RAGServiceConfig struct {
 	// CompletionLlm Default completion LLM for all pipelines.
-	CompletionLlm RAGLLMConfig `json:"completion_llm"`
+	CompletionLlm RAGCompletionLLMConfig `json:"completion_llm"`
 
 	// Cors HTTP CORS policy for the RAG server. Off by default; enable when a browser-hosted client calls the service from another origin.
 	Cors *RAGCorsConfig `json:"cors,omitempty"`
 
 	// EmbeddingLlm Default embedding LLM for all pipelines.
-	EmbeddingLlm RAGLLMConfig        `json:"embedding_llm"`
-	Pipelines    []RAGPipelineConfig `json:"pipelines"`
+	EmbeddingLlm RAGEmbeddingLLMConfig `json:"embedding_llm"`
+	Pipelines    []RAGPipelineConfig   `json:"pipelines"`
 
 	// TokenBudget Default max completion tokens across all pipelines. Defaults to 1000.
 	TokenBudget *int `json:"token_budget,omitempty"`
@@ -733,7 +769,9 @@ type ServiceConfig struct {
 	McpConfig *MCPServiceConfig `json:"mcp_config,omitempty"`
 
 	// Port Host port for the service. Present in responses; assigned server-side based on service type.
-	Port            *int                    `json:"port,omitempty"`
+	Port *int `json:"port,omitempty"`
+
+	// PostgrestConfig PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
 	PostgrestConfig *PostgRESTServiceConfig `json:"postgrest_config,omitempty"`
 
 	// PublicDomain Public DNS name for this service (the database's domain). Null when the domain is not yet assigned. Managed services share this name and are routed by path; see uri for the full base URL.
@@ -760,17 +798,23 @@ type ServiceConfig struct {
 // ServiceConfigServiceType Type of service to deploy.
 type ServiceConfigServiceType string
 
-// Size A single managed-K8s size definition. Shape fields (name,
-// version, qos_class, the K8s quantity strings, and
+// Size A single managed size definition. Shape fields (name, version,
+// rank, qos_class, connections, the resource quantities, and
 // postgres_settings) are immutable for the lifetime of a row;
 // a size-shape change is modeled as a new row at the next
 // version. The mutable fields are display_name and status.
 type Size struct {
-	// CpuLimit Kubernetes resource quantity string for the CPU limit
+	// Connections Concurrent connections included with the size. This is the
+	// number the database actually delivers to application roles;
+	// the platform's own sessions and reserve are provisioned
+	// above it.
+	Connections int `json:"connections"`
+
+	// CpuLimit CPU limit as a resource quantity
 	// (e.g. "2000m").
 	CpuLimit string `json:"cpu_limit"`
 
-	// CpuRequest Kubernetes resource quantity string for the CPU request
+	// CpuRequest CPU request as a resource quantity
 	// (e.g. "500m").
 	CpuRequest string `json:"cpu_request"`
 
@@ -787,21 +831,23 @@ type Size struct {
 	// Id The unique identifier of the managed-size row.
 	Id string `json:"id"`
 
-	// MemoryLimit Kubernetes resource quantity string for the memory limit
+	// MemoryLimit Memory limit as a resource quantity
 	// (e.g. "4Gi").
 	MemoryLimit string `json:"memory_limit"`
 
-	// MemoryRequest Kubernetes resource quantity string for the memory request
+	// MemoryRequest Memory request as a resource quantity
 	// (e.g. "1Gi").
 	MemoryRequest string `json:"memory_request"`
 
-	// Name Customer-visible size identifier (e.g. "small", "large",
-	// "xl"). Stable across versions.
+	// Name Customer-visible size identifier (e.g. "small", "medium",
+	// "large", "xl"). Stable across versions.
 	Name string `json:"name"`
 
-	// PostgresSettings Per-size Postgres tuning map. Keys map 1:1 to keys CNPG
-	// copies into spec.postgresql.parameters. Values are strings
-	// because postgresql.conf parses every value as a string.
+	// PostgresSettings Per-size Postgres tuning map. Values are strings because
+	// postgresql.conf parses every value as a string. The rendered
+	// max_connections is derived from connections plus the
+	// platform reserve at provision time and is not taken from
+	// this map.
 	PostgresSettings map[string]string `json:"postgres_settings"`
 
 	// Pricing Current price for a managed size. Present only when the request
@@ -810,24 +856,30 @@ type Size struct {
 	// rather than reporting zero.
 	Pricing *SizePricing `json:"pricing,omitempty"`
 
-	// QosClass Kubernetes pod QoS class the managed database runs under.
+	// QosClass Scheduling class the database runs under: "guaranteed" sizes
+	// reserve their full CPU and memory, "burstable" sizes may use
+	// spare capacity above their request.
 	QosClass SizeQosClass `json:"qos_class"`
+
+	// Rank Catalog order, shared by every version of a name. Sizes
+	// list smallest first by rank, and a database can only be
+	// resized to a size with a higher rank.
+	Rank int `json:"rank"`
 
 	// RetiredAt RFC3339 timestamp the row was retired. Non-null iff status
 	// is retired.
 	RetiredAt nullable.Nullable[time.Time] `json:"retired_at,omitempty"`
 
-	// SharedMemorySize Kubernetes resource quantity string for the shared memory size (e.g. "1Gi").
+	// SharedMemorySize Shared memory size as a resource quantity (e.g. "1Gi").
 	SharedMemorySize string `json:"shared_memory_size"`
 
 	// Status Lifecycle state of the managed-size row.
 	Status SizeStatus `json:"status"`
 
-	// StorageSize Kubernetes resource quantity string for the persistent
-	// volume size (e.g. "25Gi").
+	// StorageSize Storage size as a resource quantity (e.g. "25Gi").
 	StorageSize string `json:"storage_size"`
 
-	// TemporaryDataSize Kubernetes resource quantity string for the temporary data size (e.g. "2Gi").
+	// TemporaryDataSize Temporary data size as a resource quantity (e.g. "2Gi").
 	TemporaryDataSize string `json:"temporary_data_size"`
 
 	// Version Monotonically increasing version number per name. Starts
@@ -835,7 +887,9 @@ type Size struct {
 	Version int `json:"version"`
 }
 
-// SizeQosClass Kubernetes pod QoS class the managed database runs under.
+// SizeQosClass Scheduling class the database runs under: "guaranteed" sizes
+// reserve their full CPU and memory, "burstable" sizes may use
+// spare capacity above their request.
 type SizeQosClass string
 
 // SizeStatus Lifecycle state of the managed-size row.
@@ -886,8 +940,14 @@ type UpdateManagedDatabaseInput struct {
 	IpAllowlist *IPAllowlist `json:"ip_allowlist,omitempty"`
 	Options     *[]string    `json:"options,omitempty"`
 
+	// Replicas Number of replicas beside the primary, each in its own availability zone. Omitted, the count is unchanged. Dropping below 2 turns synchronous_replication off.
+	Replicas *int `json:"replicas,omitempty"`
+
 	// Services AI services to provision on the database. Replaces the current service list on update.
 	Services *[]ServiceConfig `json:"services,omitempty"`
+
+	// SynchronousReplication Make each commit wait for one replica, so a failover never loses a committed write. Only accepted as true with 2 replicas. Omitted, it is unchanged, except that going to 2 replicas turns it on.
+	SynchronousReplication *bool `json:"synchronous_replication,omitempty"`
 }
 
 // accessTokenContextKey is the context key for AccessToken security scheme
@@ -898,7 +958,7 @@ type ListBackupsParams struct {
 	// DatabaseId Filter backups to a specific database ID.
 	DatabaseId *UUID `form:"database_id,omitempty" json:"database_id,omitempty"`
 
-	// Kind Filter backups to a specific kind: "hot" (VolumeSnapshot) or "durable" (object store).
+	// Kind Filter backups to a specific kind: "hot" (local snapshot) or "durable" (object store).
 	Kind *ListBackupsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
 
 	// CreatedAfter Start time for backup retrieval as an RFC3339 timestamp.

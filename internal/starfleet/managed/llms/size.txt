@@ -19,11 +19,14 @@ Discover the sizes a managed database can run at.
 
 The NAME column holds the accepted values for `database create --size`
 and `database resize --size`. Sizes carry the CPU, memory and storage
-a database gets.
+a database gets, and CONNECTIONS, the concurrent connections included
+with the size for application roles.
 
-Resizing is one-way — a database can grow but not shrink, because its
-storage cannot, and a resize to the same size is refused too. So the
-size chosen at create time is a floor, not a default.
+Sizes list smallest first by RANK. Resizing is one-way: a database can
+only be resized to a size with a higher rank, so it can grow but not
+shrink, because its storage cannot, and a resize to the same size is
+refused too. So the size chosen at create time is a floor, not a
+default.
 
 **Example:**
 
@@ -51,8 +54,9 @@ List available sizes
 
 List every size, optionally with its price.
 
-Expected: a NAME, DISPLAY, CPU, MEMORY, STORAGE, STATUS table, plus a
-PRICE column with `--pricing`.
+Expected: a NAME, DISPLAY, RANK, CPU, MEMORY, STORAGE, CONNECTIONS,
+STATUS table, smallest size first, plus a PRICE column with
+`--pricing`.
 
 `--pricing` costs an extra billing-provider lookup server-side, so it is
 off by default. A size with no configured price shows a blank cell

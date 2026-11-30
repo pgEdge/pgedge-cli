@@ -28,9 +28,12 @@ life of the database, because the API refuses an update naming
 `pg_version`. Omit `--pg-version` to take the default. An empty value
 is exit status 2, not the default.
 
-`size list` prints NAME, DISPLAY, CPU, MEMORY, STORAGE and STATUS, plus
-PRICE with `--pricing`. Only `active` sizes are worth creating at. The
-size you pick is a floor, because a resize never shrinks.
+`size list` prints NAME, DISPLAY, RANK, CPU, MEMORY, STORAGE,
+CONNECTIONS and STATUS, plus PRICE with `--pricing`, smallest size
+first by RANK. CONNECTIONS is the number of concurrent connections
+included with the size for application roles. Only `active` sizes are
+worth creating at. The size you pick is a floor, because a resize
+only moves to a higher rank.
 
 `region list` prints a single REGION column. `--region` is optional
 while the API publishes exactly one region. The CLI reads the list and
@@ -131,8 +134,8 @@ database already `modifying` because of an earlier one of the six:
 - `database resize`
 - `backup restore`
 - `database rotate-password`
-- a services write: `database mcp`, `database rag` or `database
-  postgrest` with `deploy` or `update`, plus `database service remove`
+- a services write: `database mcp` or `database rag` with `deploy`
+  or `update`, plus `database service remove`
 - a `database allowlist` change
 - `backup create`
 
@@ -140,7 +143,7 @@ database already `modifying` because of an earlier one of the six:
 
     pgedge starfleet managed database service remove <db-id> mcp
 
-The type is `mcp`, `rag` or `postgrest`. Remove is destructive, so it
+The type is `mcp` or `rag`. Remove is destructive, so it
 prompts unless `--force` is given.
 
 The six share no completion signal. The first five are refused the same way:
@@ -201,7 +204,8 @@ why it is its own command and not a flag on `update`:
 
     pgedge starfleet managed database resize <db-id> --size large --wait
 
-Resizing is one-way: a database grows and never shrinks, because its
+Resizing is one-way: a database moves only to a size with a higher
+RANK in `size list`, so it grows and never shrinks, because its
 storage cannot. A resize to the same size is refused. On a
 per-vCPU plan, a resize also raises the monthly bill, so the command
 prompts. An unattended caller passes `--force`, or the command exits 2

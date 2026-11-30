@@ -20,10 +20,10 @@ components:
         name:
           type: string
         purpose:
-          description: 'What the backup was taken for. Current values: "user" (on-demand), "scheduled" (the daily run), "prebranch" (the snapshot a branch create cut against the source), "prerestore" (the rollback anchor taken before a restore), and "postrestore" (the anchor taken on the new incarnation after a restore). The set is open — new values may appear as operations gain provenance — so treat an unrecognized value as informational rather than an error. Absent when the provenance is unknown.'
+          description: 'What the backup was taken for. Current values: "user" (on-demand), "scheduled" (the daily run), "prebranch" (the snapshot a branch create cut against the source), "prerestore" (the rollback anchor taken before a restore), and "postrestore" (the anchor taken on the restored database after a restore). The set is open — new values may appear as operations gain provenance — so treat an unrecognized value as informational rather than an error. Absent when the provenance is unknown.'
           type: string
         status:
-          description: CNPG backup phase. Only "completed" backups are usable restore points.
+          description: Backup status. Only "completed" backups are usable restore points.
           type: string
       required:
         - id
@@ -121,7 +121,7 @@ components:
     CreateBackupRequest:
       properties:
         kind:
-          description: 'Backup tier to take: "hot" (fast local VolumeSnapshot) or "durable" (base backup streamed to object storage; requires the durable tier to be enabled for the database).'
+          description: 'Backup tier to take: "hot" (fast local snapshot) or "durable" (base backup streamed to object storage; requires the durable tier to be enabled for the database).'
           type: string
       required:
         - kind
@@ -167,6 +167,11 @@ components:
         region:
           description: Region in which to place the managed database.
           type: string
+        replicas:
+          description: Number of replicas beside the primary, each in its own availability zone. Omitted means 0.
+          maximum: 2
+          minimum: 0
+          type: integer
         services:
           description: AI services to provision on the database.
           items:
@@ -174,14 +179,34 @@ components:
           type: array
         size:
           description: |
-            Size for the managed database (e.g. "small", "large",
-            "xl"). Validated server-side against the active
+            Size for the managed database (e.g. "small", "medium",
+            "large", "xl"). Validated server-side against the active
             managed-size catalog.
           type: string
+        synchronous_replication:
+          description: Make each commit wait for one replica, so a failover never loses a committed write. Only accepted with 2 replicas, where it defaults to true.
+          type: boolean
       required:
         - name
         - region
         - size
+      type: object
+    CreatePostgRESTKeyRequest:
+      additionalProperties: false
+      properties:
+        kind:
+          $ref: '#/components/schemas/PostgRESTKeyKind'
+        name:
+          description: A name for the key, unique among the database's keys.
+          maxLength: 64
+          minLength: 1
+          type: string
+        role:
+          description: 'The role a secret key acts as: a role you created. Required for a secret key; not accepted for a publishable key, which always acts as anon.'
+          type: string
+      required:
+        - name
+        - kind
       type: object
     CreateRestoreRequest:
       properties:
@@ -363,19 +388,25 @@ components:
           type: integer
         region:
           type: string
+        replicas:
+          description: Number of replicas beside the primary.
+          type: integer
         services:
           description: AI services provisioned on the database.
           items:
             $ref: '#/components/schemas/ServiceConfig'
           type: array
         size:
-          description: Current managed size name (e.g. "small", "large").
+          description: Current managed size name (e.g. "small", "medium").
           type: string
         status:
           type: string
         storage_used:
           format: int64
           type: integer
+        synchronous_replication:
+          description: Whether each commit waits for one replica.
+          type: boolean
         updated_at:
           type: string
       required:
@@ -463,40 +494,88 @@ components:
       type: object
     OpenApiSpec:
       type: object
-    PostgRESTServiceConfig:
+    PostgRESTCorsConfig:
       properties:
-        cors_origins:
-          description: Optional comma-separated list of allowed CORS origins.
+        allowed_origins:
+          description: Exact origins allowed when CORS is enabled, as scheme://host[:port] (e.g. "https://app.example.com"). Wildcards and paths are not accepted.
+          items:
+            maxLength: 255
+            type: string
+          maxItems: 32
+          type: array
+        enabled:
+          description: Whether CORS is enabled.
+          type: boolean
+      required:
+        - enabled
+      type: object
+    PostgRESTKey:
+      properties:
+        created_at:
+          description: When the key was created.
+          format: date-time
           type: string
-        db_anon_role:
-          description: Postgres role used for unauthenticated requests.
+        id:
+          description: The key's ID.
           type: string
-        db_pool:
-          description: Number of DB connections to keep open (1-30). Defaults to 10.
-          maximum: 30
-          minimum: 1
-          type: integer
-        db_schemas:
-          description: Comma-separated Postgres schemas to expose as REST (e.g. "public" or "public,api").
+        kind:
+          $ref: '#/components/schemas/PostgRESTKeyKind'
+        name:
+          description: The key's name.
           type: string
-        jwt_audience:
-          description: Optional JWT audience claim.
+        role:
+          description: The role the key acts as.
           type: string
-        jwt_role_claim_key:
-          description: Optional JSONPath to the JWT role claim.
+        token:
+          description: The key itself, sent in the apikey or Authorization header. Always present for a publishable key; for a secret key, present only in the response that creates it.
           type: string
-        jwt_secret:
-          description: Optional JWT signing secret (min 32 chars). Write-only; stored in AWS Secrets Manager and never returned.
+      required:
+        - id
+        - name
+        - kind
+        - role
+        - created_at
+      type: object
+    PostgRESTKeyKind:
+      description: publishable keys act as anon and are meant for browsers; secret keys act as a role you choose and are meant for your own servers.
+      enum:
+        - publishable
+        - secret
+      type: string
+    PostgRESTServiceConfig:
+      description: PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
+      properties:
+        cors:
+          allOf:
+            - $ref: '#/components/schemas/PostgRESTCorsConfig'
+          description: Browser origins allowed to call the API. Off by default; enable when a browser-hosted client calls the API from another origin.
+        served_schemas:
+          description: Postgres schemas exposed as REST endpoints. Defaults to ["public"]. The first schema is served when a request does not name one.
+          items:
+            pattern: ^[a-z_][a-z0-9_]{0,62}$
+            type: string
+          maxItems: 16
+          minItems: 1
+          type: array
+      type: object
+    RAGCompletionLLMConfig:
+      properties:
+        api_key:
+          description: API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
           type: string
           writeOnly: true
-        max_rows:
-          description: Maximum rows returned per request (1-10000). Defaults to 1000.
-          maximum: 10000
-          minimum: 1
-          type: integer
+        model:
+          description: Model identifier passed to the LLM provider.
+          type: string
+        provider:
+          description: Completion LLM provider.
+          enum:
+            - openai
+            - anthropic
+          type: string
       required:
-        - db_schemas
-        - db_anon_role
+        - provider
+        - model
       type: object
     RAGCorsConfig:
       properties:
@@ -510,6 +589,28 @@ components:
           type: boolean
       required:
         - enabled
+      type: object
+    RAGEmbeddingLLMConfig:
+      properties:
+        api_key:
+          description: API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
+          type: string
+          writeOnly: true
+        model:
+          description: Model identifier passed to the LLM provider.
+          type: string
+        provider:
+          description: Embedding provider.
+          enum:
+            - openai
+            - voyage
+          type: string
+          x-enum-varnames:
+            - RAGEmbeddingLLMConfigProviderOpenai
+            - RAGEmbeddingLLMConfigProviderVoyage
+      required:
+        - provider
+        - model
       type: object
     RAGEmbeddingTable:
       properties:
@@ -533,36 +634,17 @@ components:
         - text_column
         - vector_column
       type: object
-    RAGLLMConfig:
-      properties:
-        api_key:
-          description: API key for the LLM provider. Write-only; stored in AWS Secrets Manager.
-          type: string
-          writeOnly: true
-        model:
-          description: Model identifier passed to the LLM provider.
-          type: string
-        provider:
-          description: LLM provider.
-          enum:
-            - openai
-            - anthropic
-          type: string
-      required:
-        - provider
-        - model
-      type: object
     RAGPipelineConfig:
       properties:
         completion_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGCompletionLLMConfig'
           description: Override the RAG server completion LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
         description:
           type: string
         embedding_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGEmbeddingLLMConfig'
           description: Override the RAG server embedding LLM for this pipeline. Inherits from RAGServiceConfig when omitted.
         hybrid_enabled:
           description: Enable hybrid search. Defaults to true.
@@ -603,7 +685,7 @@ components:
       properties:
         completion_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGCompletionLLMConfig'
           description: Default completion LLM for all pipelines.
         cors:
           allOf:
@@ -611,7 +693,7 @@ components:
           description: HTTP CORS policy for the RAG server. Off by default; enable when a browser-hosted client calls the service from another origin.
         embedding_llm:
           allOf:
-            - $ref: '#/components/schemas/RAGLLMConfig'
+            - $ref: '#/components/schemas/RAGEmbeddingLLMConfig'
           description: Default embedding LLM for all pipelines.
         pipelines:
           items:
@@ -694,20 +776,27 @@ components:
       type: object
     Size:
       description: |
-        A single managed-K8s size definition. Shape fields (name,
-        version, qos_class, the K8s quantity strings, and
+        A single managed size definition. Shape fields (name, version,
+        rank, qos_class, connections, the resource quantities, and
         postgres_settings) are immutable for the lifetime of a row;
         a size-shape change is modeled as a new row at the next
         version. The mutable fields are display_name and status.
       properties:
+        connections:
+          description: |
+            Concurrent connections included with the size. This is the
+            number the database actually delivers to application roles;
+            the platform's own sessions and reserve are provisioned
+            above it.
+          type: integer
         cpu_limit:
           description: |
-            Kubernetes resource quantity string for the CPU limit
+            CPU limit as a resource quantity
             (e.g. "2000m").
           type: string
         cpu_request:
           description: |
-            Kubernetes resource quantity string for the CPU request
+            CPU request as a resource quantity
             (e.g. "500m").
           type: string
         created_at:
@@ -729,36 +818,46 @@ components:
           type: string
         memory_limit:
           description: |
-            Kubernetes resource quantity string for the memory limit
+            Memory limit as a resource quantity
             (e.g. "4Gi").
           type: string
         memory_request:
           description: |
-            Kubernetes resource quantity string for the memory request
+            Memory request as a resource quantity
             (e.g. "1Gi").
           type: string
         name:
           description: |
-            Customer-visible size identifier (e.g. "small", "large",
-            "xl"). Stable across versions.
+            Customer-visible size identifier (e.g. "small", "medium",
+            "large", "xl"). Stable across versions.
           type: string
         postgres_settings:
           additionalProperties:
             type: string
           description: |
-            Per-size Postgres tuning map. Keys map 1:1 to keys CNPG
-            copies into spec.postgresql.parameters. Values are strings
-            because postgresql.conf parses every value as a string.
+            Per-size Postgres tuning map. Values are strings because
+            postgresql.conf parses every value as a string. The rendered
+            max_connections is derived from connections plus the
+            platform reserve at provision time and is not taken from
+            this map.
           type: object
         pricing:
           $ref: '#/components/schemas/SizePricing'
         qos_class:
           description: |
-            Kubernetes pod QoS class the managed database runs under.
+            Scheduling class the database runs under: "guaranteed" sizes
+            reserve their full CPU and memory, "burstable" sizes may use
+            spare capacity above their request.
           enum:
             - burstable
             - guaranteed
           type: string
+        rank:
+          description: |
+            Catalog order, shared by every version of a name. Sizes
+            list smallest first by rank, and a database can only be
+            resized to a size with a higher rank.
+          type: integer
         retired_at:
           description: |
             RFC3339 timestamp the row was retired. Non-null iff status
@@ -767,7 +866,7 @@ components:
           nullable: true
           type: string
         shared_memory_size:
-          description: Kubernetes resource quantity string for the shared memory size (e.g. "1Gi").
+          description: Shared memory size as a resource quantity (e.g. "1Gi").
           type: string
         status:
           description: Lifecycle state of the managed-size row.
@@ -778,11 +877,10 @@ components:
           type: string
         storage_size:
           description: |
-            Kubernetes resource quantity string for the persistent
-            volume size (e.g. "25Gi").
+            Storage size as a resource quantity (e.g. "25Gi").
           type: string
         temporary_data_size:
-          description: Kubernetes resource quantity string for the temporary data size (e.g. "2Gi").
+          description: Temporary data size as a resource quantity (e.g. "2Gi").
           type: string
         version:
           description: |
@@ -792,6 +890,7 @@ components:
       required:
         - id
         - name
+        - rank
         - version
         - display_name
         - qos_class
@@ -800,6 +899,7 @@ components:
         - memory_request
         - memory_limit
         - storage_size
+        - connections
         - temporary_data_size
         - shared_memory_size
         - postgres_settings
@@ -890,11 +990,19 @@ components:
           items:
             type: string
           type: array
+        replicas:
+          description: Number of replicas beside the primary, each in its own availability zone. Omitted, the count is unchanged. Dropping below 2 turns synchronous_replication off.
+          maximum: 2
+          minimum: 0
+          type: integer
         services:
           description: AI services to provision on the database. Replaces the current service list on update.
           items:
             $ref: '#/components/schemas/ServiceConfig'
           type: array
+        synchronous_replication:
+          description: Make each commit wait for one replica, so a failover never loses a committed write. Only accepted as true with 2 replicas. Omitted, it is unchanged, except that going to 2 replicas turns it on.
+          type: boolean
       type: object
   securitySchemes:
     AccessToken:
@@ -921,7 +1029,7 @@ paths:
           schema:
             type: string
             x-go-type: UUID
-        - description: 'Filter backups to a specific kind: "hot" (VolumeSnapshot) or "durable" (object store).'
+        - description: 'Filter backups to a specific kind: "hot" (local snapshot) or "durable" (object store).'
           in: query
           name: kind
           schema:
@@ -1348,7 +1456,7 @@ paths:
   /managed/v1/databases/{id}/backup:
     post:
       description: |
-        Take an on-demand backup of a managed database. A "hot" backup is a fast local VolumeSnapshot; a "durable" backup streams a fresh base backup to object storage and requires the database to have the durable tier enabled. The backup runs asynchronously; poll GET /managed/v1/backups to track it.
+        Take an on-demand backup of a managed database. A "hot" backup is a fast local snapshot; a "durable" backup streams a fresh base backup to object storage and requires the database to have the durable tier enabled. The backup runs asynchronously; poll GET /managed/v1/backups to track it.
       operationId: CreateBackup
       parameters:
         - description: ID of the database to back up.
@@ -1947,7 +2055,7 @@ paths:
   /managed/v1/databases/{id}/restore:
     post:
       description: |
-        Restore a managed database in place from one of its backups. A new incarnation is provisioned from the chosen restore point and cut over to, preserving the database's identity (id, slug, URL); the prior incarnation is retired once the new one serves. The restore point is given as backup_id in the body and must be a completed backup of this database.
+        Restore a managed database in place from one of its backups. A new copy of the database is provisioned from the chosen restore point and connections are cut over to it, preserving the database's identity (id, slug, URL); the previous copy is retired once the new one serves. The restore point is given as backup_id in the body and must be a completed backup of this database.
       operationId: RestoreManagedDatabase
       parameters:
         - description: ID of the database to restore.
@@ -2237,8 +2345,9 @@ paths:
     get:
       description: |
         Return the currently-active managed-size row for each size
-        name. Managed-size rows are platform-level and not tenant-
-        scoped; the response is identical for every caller.
+        name, smallest first by rank. Managed-size rows are platform-
+        level and not tenant-scoped; the response is identical for
+        every caller.
 
         By default this reads only the local size catalog. Requesting
         `include=pricing` additionally resolves each size's price from
@@ -2289,7 +2398,7 @@ paths:
           description: Unexpected error.
       security:
         - AccessToken: []
-      summary: List active managed-K8s sizes.
+      summary: List active managed sizes.
       tags:
         - sizes
   /managed/v1/sizes/{id}:
@@ -2340,7 +2449,7 @@ paths:
           description: Unexpected error.
       security:
         - AccessToken: []
-      summary: Retrieve a managed-K8s size.
+      summary: Retrieve a managed size.
       tags:
         - sizes
   /managed/v1/tasks:
@@ -2431,6 +2540,7 @@ tags:
   - name: databases
   - name: open-api
   - name: pg-versions
+  - name: postgrest
   - name: regions
   - name: sizes
   - name: tasks

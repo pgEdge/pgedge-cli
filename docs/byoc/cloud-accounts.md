@@ -169,12 +169,12 @@ SSH keys are account-level, like cloud accounts, and a registered key
 can be attached to clusters for node access. To create an ECDSA P-384
 key pair:
 
-    ssh-keygen -t ecdsa -b 384
+    ssh-keygen -t ecdsa -b 384 -f ~/.ssh/pgedge_ecdsa
 
 Then register the public half of the key pair:
 
     pgedge starfleet byoc ssh-key create --name laptop \
-        --public-key "$(cat ~/.ssh/id_ecdsa.pub)"
+        --public-key "$(cat ~/.ssh/pgedge_ecdsa.pub)"
 
 The CLI parses the key before it sends anything, using the same
 parser sshd uses. The CLI refuses four things that parser tolerates:

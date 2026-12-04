@@ -35,6 +35,29 @@ func recordWrite(t *testing.T, run *dryrun.Run,
 	}
 }
 
+// okTransport answers every request with an empty 200, so a read in a
+// dry run reaches a server without leaving the process.
+type okTransport struct{}
+
+func (okTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody}, nil
+}
+
+// recordRead drives one read through the dry-run transport, so the Run
+// holds the count a command's checks would have produced. A read is sent
+// rather than stopped, so it needs a base transport.
+func recordRead(t *testing.T, run *dryrun.Run, url string) {
+	t.Helper()
+	rt := dryrun.Wrap(okTransport{}, run)
+	req, err := http.NewRequest(http.MethodGet, url, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.RoundTrip(req); err != nil {
+		t.Fatalf("a read must be sent, not stopped: %v", err)
+	}
+}
+
 func TestRenderDryRunTextShowsChecksThenRequest(t *testing.T) {
 	rt, stdout, _ := testsupport.NewRuntime(t, "", "text")
 	rt.DryRun = dryrun.New()
@@ -301,6 +324,97 @@ func TestRenderDryRunYAMLKeysMatchJSON(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("yaml missing %q:\n%s", want, got)
 		}
+	}
+}
+
+// TestDryRunTextSaysTheServerWasOnlyRead covers the Control Plane
+// create-vs-reconfigure case: the check fetched the host list, so the
+// server WAS consulted and the report must not say otherwise.
+func TestDryRunTextSaysTheServerWasOnlyRead(t *testing.T) {
+	rt, stdout, _ := testsupport.NewRuntime(t, "", "text")
+	rt.DryRun = dryrun.New()
+	rt.DryRun.Pass("3 hosts read from the cluster")
+	recordRead(t, rt.DryRun, "https://api.test/v1/cluster/hosts")
+	recordWrite(t, rt.DryRun, http.MethodPost,
+		"https://api.test/v1/databases", `{"name":"mydb"}`)
+
+	if err := RenderDryRun(rt); err != nil {
+		t.Fatal(err)
+	}
+	got := stdout.String()
+	want := "nothing was written; the server was only read and may " +
+		"still reject this request.\n"
+	if !strings.HasSuffix(got, want) {
+		t.Fatalf("text report ends %q, want %q", tail(got), want)
+	}
+	if strings.Contains(got, "the server was not consulted") {
+		t.Errorf("a run that read from the server says it was not "+
+			"consulted:\n%s", got)
+	}
+}
+
+// TestDryRunTextSaysTheServerWasOnlyReadWithNoRequest is the same fact
+// for a run that stopped before building a write.
+func TestDryRunTextSaysTheServerWasOnlyReadWithNoRequest(t *testing.T) {
+	rt, stdout, _ := testsupport.NewRuntime(t, "", "text")
+	rt.DryRun = dryrun.New()
+	rt.DryRun.Pass("name accepted")
+	recordRead(t, rt.DryRun, "https://api.test/v1/cluster/hosts")
+
+	if err := RenderDryRun(rt); err != nil {
+		t.Fatal(err)
+	}
+	got := stdout.String()
+	if !strings.Contains(got, "nothing would be sent; the server was "+
+		"only read.") {
+		t.Errorf("want the read-only wording for a run that sent "+
+			"nothing:\n%s", got)
+	}
+	if strings.Contains(got, "the server was not consulted") {
+		t.Errorf("a run that read from the server says it was not "+
+			"consulted:\n%s", got)
+	}
+}
+
+// TestDryRunJSONCarriesServerRead keeps the machine formats level with
+// the text: a parser gets the same fact the closing sentence states.
+func TestDryRunJSONCarriesServerRead(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		read bool
+	}{
+		{name: "read", read: true},
+		{name: "not read", read: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rt, stdout, _ := testsupport.NewRuntime(t, "", "json")
+			rt.DryRun = dryrun.New()
+			if tc.read {
+				recordRead(t, rt.DryRun,
+					"https://api.test/v1/cluster/hosts")
+			}
+			recordWrite(t, rt.DryRun, http.MethodPost,
+				"https://api.test/v1/databases", `{"name":"mydb"}`)
+
+			if err := RenderDryRun(rt); err != nil {
+				t.Fatal(err)
+			}
+			var got map[string]any
+			if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			v, ok := got["server_read"]
+			if !ok {
+				t.Fatal("server_read key missing")
+			}
+			if v != tc.read {
+				t.Errorf("server_read = %v, want %v", v, tc.read)
+			}
+			if got["server_validated"] != false {
+				t.Errorf("server_validated = %v, want false",
+					got["server_validated"])
+			}
+		})
 	}
 }
 

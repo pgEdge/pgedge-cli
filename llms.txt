@@ -153,7 +153,7 @@ would send:
       }
     ]
   }
-nothing was written; the server was not consulted and may still reject this request.
+nothing was written; the server was only read and may still reject this request.
 ```
 
 What a dry run proves, and where it stops:
@@ -165,7 +165,8 @@ What a dry run proves, and where it stops:
   Neither Starfleet nor Control Plane has a validate endpoint, so a
   clean dry run means every check this CLI can perform passed, not
   that the API accepted anything. Under `-o json` and `-o yaml` the
-  report carries `server_validated: false`.
+  report carries `server_validated: false` and `server_read`, which
+  says whether a read reached the server.
 - The previewed body is masked and bounded exactly as `--debug` output
   is (see Diagnostics), so a large spec's preview is truncated.
 - "Writes" is decided per OPERATION, not per HTTP method. Control Plane

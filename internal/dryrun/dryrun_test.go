@@ -56,6 +56,81 @@ func TestSafeMethodsPassThrough(t *testing.T) {
 	}
 }
 
+// TestReadsAreCounted pins the count the report turns into its closing
+// sentence: a check that fetched something did consult the server, and
+// only requests that reach the base transport are counted.
+func TestReadsAreCounted(t *testing.T) {
+	run := dryrun.New()
+	if got := run.Reads(); got != 0 {
+		t.Fatalf("a fresh Run reports %d read(s), want 0", got)
+	}
+	rt := dryrun.Wrap(roundTripperFunc(
+		func(*http.Request) (*http.Response, error) {
+			return okResponse(), nil
+		}), run)
+
+	for i := 1; i <= 3; i++ {
+		req, err := http.NewRequest(http.MethodGet,
+			"https://example.test/v1/databases/7f3a", http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := rt.RoundTrip(req); err != nil {
+			t.Fatalf("read %d: %v", i, err)
+		}
+		if got := run.Reads(); got != i {
+			t.Fatalf("after %d read(s), Reads() = %d", i, got)
+		}
+	}
+
+	// A stopped write never reached the server, so it is not a read.
+	req, err := http.NewRequest(http.MethodPost,
+		"https://example.test/v1/databases", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.RoundTrip(req); err == nil {
+		t.Fatal("precondition: the write should have been aborted")
+	}
+	if got := run.Reads(); got != 3 {
+		t.Fatalf("an intercepted write changed the read count to %d", got)
+	}
+}
+
+// TestMutatingGETsAreNotReads keeps the two rules apart: a GET the API
+// declares as state-changing is stopped like any write, so it is not
+// contact with the server the report may claim.
+func TestMutatingGETsAreNotReads(t *testing.T) {
+	run := dryrun.New()
+	mutating := regexp.MustCompile(`^/v1/cluster/init$`)
+	rt := dryrun.Wrap(roundTripperFunc(
+		func(*http.Request) (*http.Response, error) {
+			t.Error("a state-changing GET reached the server")
+			return okResponse(), nil
+		}), run, mutating)
+
+	req, err := http.NewRequest(http.MethodGet,
+		"https://example.test/v1/cluster/init", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.RoundTrip(req); err == nil {
+		t.Fatal("want the state-changing GET stopped")
+	}
+	if got := run.Reads(); got != 0 {
+		t.Fatalf("a stopped GET counted as %d read(s)", got)
+	}
+}
+
+// TestNilRunReportsNoReads keeps the nil-Run contract, which the
+// renderer relies on: it asks unconditionally.
+func TestNilRunReportsNoReads(t *testing.T) {
+	var run *dryrun.Run
+	if got := run.Reads(); got != 0 {
+		t.Fatalf("nil Run reports %d read(s)", got)
+	}
+}
+
 func TestWritesAreInterceptedAndRecorded(t *testing.T) {
 	for _, method := range []string{
 		http.MethodPost, http.MethodPut, http.MethodPatch,

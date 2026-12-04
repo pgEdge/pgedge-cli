@@ -1563,7 +1563,9 @@ func TestDryRunReportsChecksFromReads(t *testing.T) {
 		"database " + dbID + " resolved",
 		`no "mcp" service already deployed (deploy intent)`,
 		"would send:",
-		"nothing was written; the server was not consulted and may " +
+		// The resolution and the intent guard both fetched the
+		// database, so the server was read, not left unconsulted.
+		"nothing was written; the server was only read and may " +
 			"still reject this request.",
 	} {
 		if !strings.Contains(stdout, want) {

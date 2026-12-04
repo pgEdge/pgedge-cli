@@ -38,6 +38,7 @@ type Run struct {
 	mu      sync.Mutex
 	checks  []string
 	request *Request
+	reads   int
 }
 
 // Request is the write that would have been sent.
@@ -97,6 +98,27 @@ func (r *Run) Request() *Request {
 // command's outcome, whatever error the caller also received.
 func (r *Run) Intercepted() bool {
 	return r.Request() != nil
+}
+
+// Reads returns how many requests that only read reached the server
+// during the run. Zero means the server was never consulted, which the
+// report says; a non-zero count makes that sentence a falsehood, because
+// a check that fetched something did consult it.
+func (r *Run) Reads() int {
+	if r == nil {
+		return 0
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.reads
+}
+
+// recordRead counts a read that was sent. Only reads reach the base
+// transport, so this is exactly the number of requests the server saw.
+func (r *Run) recordRead() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.reads++
 }
 
 // record stores the first intercepted write and reports whether it was
@@ -179,6 +201,7 @@ var safeMethods = map[string]bool{
 // RoundTrip sends requests that only read and stops everything else.
 func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if t.reads(req) {
+		t.Run.recordRead()
 		base := t.Base
 		if base == nil {
 			base = http.DefaultTransport

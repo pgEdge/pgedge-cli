@@ -62,6 +62,9 @@
 - `controlplane --follow` prints a failed task's error.
 - Asynchronous deletes and password rotations report that the request
   was accepted, rather than that the work is done.
+- A dry run whose checks read from the server says the server was
+  only read, instead of saying it was not consulted, and `-o json`
+  and `-o yaml` carry `server_read`.
 
 ## 0.5.0-beta.3
 

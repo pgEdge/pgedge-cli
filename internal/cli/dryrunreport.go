@@ -20,9 +20,13 @@ type dryRunReport struct {
 	DryRun bool `json:"dry_run"`
 	// Always false: neither API offers a validate endpoint. Present so
 	// a parser gets the same fact the text reader does.
-	ServerValidated bool           `json:"server_validated"`
-	ChecksPassed    []string       `json:"checks_passed"`
-	Request         *dryRunRequest `json:"request"`
+	ServerValidated bool `json:"server_validated"`
+	// Whether a request that only reads reached the server. It is the
+	// same fact the text report's closing sentence states: the server
+	// was not consulted, or it was only read.
+	ServerRead   bool           `json:"server_read"`
+	ChecksPassed []string       `json:"checks_passed"`
+	Request      *dryRunRequest `json:"request"`
 }
 
 // dryRunRequest is the write that would have been sent. Body and
@@ -60,6 +64,7 @@ func RenderDryRun(rt *module.Runtime) error {
 		DryRun: true,
 		// Never nil, so "no checks applied" is stated as [].
 		ChecksPassed: append([]string{}, run.Checks()...),
+		ServerRead:   run.Reads() > 0,
 		Request:      jsonRequest(run.Request(), rt.Debug),
 	}
 	return rt.Output.Print(report, nil)
@@ -150,10 +155,19 @@ func writeDryRunText(w io.Writer, run *dryrun.Run, debug bool) error {
 	var b strings.Builder
 	writeChecks(&b, run.Checks())
 
+	// A check that fetched something reached the server, so the closing
+	// sentence says the server was read rather than not consulted.
+	read := run.Reads() > 0
+
 	req := run.Request()
 	if req == nil {
-		b.WriteString("nothing would be sent; the server was not " +
-			"consulted.\n")
+		if read {
+			b.WriteString("nothing would be sent; the server was " +
+				"only read.\n")
+		} else {
+			b.WriteString("nothing would be sent; the server was " +
+				"not consulted.\n")
+		}
 		_, err := io.WriteString(w, b.String())
 		return err
 	}
@@ -169,8 +183,13 @@ func writeDryRunText(w io.Writer, run *dryrun.Run, debug bool) error {
 		b.WriteString(indentBody(req))
 		b.WriteString("\n")
 	}
-	b.WriteString("nothing was written; the server was not consulted " +
-		"and may still reject this request.\n")
+	if read {
+		b.WriteString("nothing was written; the server was only read " +
+			"and may still reject this request.\n")
+	} else {
+		b.WriteString("nothing was written; the server was not " +
+			"consulted and may still reject this request.\n")
+	}
 
 	_, err := io.WriteString(w, b.String())
 	return err

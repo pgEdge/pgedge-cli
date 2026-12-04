@@ -12,7 +12,8 @@ format `-o` asked for, even on a command that would otherwise print
 nothing. In text it has three parts: a `checks passed:` list naming
 each check that ran, a `would send:` block carrying the method, the
 URL and the request body, and a closing sentence saying nothing was
-written and the server was not consulted.
+written, and whether the server was consulted: that it was not, or
+that it was only read.
 
 This previews a service deployment without deploying it:
 
@@ -23,10 +24,13 @@ A command with no checks of its own says so rather than printing an
 empty list.
 
 Under `-o json` and `-o yaml` the report is an object carrying
-`dry_run`, `server_validated`, a `checks_passed` array, and a
-`request` object with `method`, `url` and the body. The
+`dry_run`, `server_validated`, `server_read`, a `checks_passed` array,
+and a `request` object with `method`, `url` and the body. The
 `server_validated` field is always false, and says in a field what
-the text report's closing sentence says in a sentence.
+the text report's closing sentence says in a sentence: no server-side
+validation happened. `server_read` says whether a request that only
+reads reached the server, the same fact the closing sentence gives
+when it says the server was only read.
 
 The CLI masks secret values in the previewed body, and the
 `Authorization` header too when `--debug` adds request headers. A

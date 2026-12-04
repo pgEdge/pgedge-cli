@@ -39,6 +39,7 @@ test-scripts:
 	shellcheck install.sh scripts/coverage-gate.sh scripts/lint-docs.sh \
 		scripts/cp-service-keys.sh scripts/lint-version.sh \
 		scripts/third-party-licenses.sh scripts/cask-install-test.sh \
+		scripts/doc-sources-entry.sh test/doc_sources_entry_test.sh \
 		test/install_checksum_test.sh test/install_skills_test.sh \
 		test/coverage_gate_test.sh test/cp_service_keys_test.sh \
 		test/lint_version_test.sh test/third_party_licenses_test.sh
@@ -48,6 +49,7 @@ test-scripts:
 	sh test/cp_service_keys_test.sh
 	sh test/lint_version_test.sh
 	sh test/third_party_licenses_test.sh
+	sh test/doc_sources_entry_test.sh
 
 # Integration tests against a live API. Requires a configured profile
 # (PGEDGE_INTEGRATION_PROFILE, default "dev") in ~/.pgedge/cli/config.yaml.

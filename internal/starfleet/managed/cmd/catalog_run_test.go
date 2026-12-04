@@ -587,11 +587,15 @@ func TestManagedTaskWaitRun(t *testing.T) {
 			"updated_at":"2026-08-03T18:24:00Z"}]`)
 		err := runAuthed(t, rt, out, url, "task", "wait", testTaskID,
 			"--wait-timeout", "0", "--wait-interval", "1")
-		if err == nil {
-			t.Fatal("expected a timeout")
+		var ee *ExitError
+		if !asExitError(err, &ee) || ee.Code() != ExitTimeout {
+			t.Fatalf("want ExitTimeout, got %v", err)
 		}
 		if strings.ContainsAny(err.Error(), "\x1b\x07") {
 			t.Errorf("raw control characters in the error: %q", err)
+		}
+		if !strings.Contains(err.Error(), `last status: running\x1b]0;x\x07`) {
+			t.Errorf("timeout does not report the escaped status: %q", err)
 		}
 	})
 }

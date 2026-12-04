@@ -1563,7 +1563,7 @@ func TestDryRunReportsChecksFromReads(t *testing.T) {
 		"database " + dbID + " resolved",
 		`no "mcp" service already deployed (deploy intent)`,
 		"would send:",
-		"nothing was written; the server was not consulted and may " +
+		"nothing was written; the server was only read and may " +
 			"still reject this request.",
 	} {
 		if !strings.Contains(stdout, want) {

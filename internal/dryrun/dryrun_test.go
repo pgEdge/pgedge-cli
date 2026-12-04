@@ -2,6 +2,7 @@ package dryrun_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -489,5 +490,52 @@ func TestMutatingGETsMatchEitherSpellingOfThePath(t *testing.T) {
 					run.Intercepted(), sent)
 			}
 		})
+	}
+}
+
+func TestReadIsRecordedOnlyWhenARequestPassesThrough(t *testing.T) {
+	run := dryrun.New()
+	rt := dryrun.Wrap(roundTripperFunc(
+		func(*http.Request) (*http.Response, error) {
+			return okResponse(), nil
+		}), run)
+	if run.Read() {
+		t.Fatal("Read true before any request")
+	}
+
+	post, _ := http.NewRequest(http.MethodPost,
+		"https://example.test/x", http.NoBody)
+	_, _ = rt.RoundTrip(post)
+	if run.Read() {
+		t.Error("an intercepted write was recorded as a read")
+	}
+
+	get, _ := http.NewRequest(http.MethodGet,
+		"https://example.test/x", http.NoBody)
+	if _, err := rt.RoundTrip(get); err != nil {
+		t.Fatal(err)
+	}
+	if !run.Read() {
+		t.Error("a request sent to the server was not recorded")
+	}
+	var nilRun *dryrun.Run
+	if nilRun.Read() {
+		t.Error("a nil Run must report no read")
+	}
+}
+
+func TestFailedReadIsNotRecorded(t *testing.T) {
+	run := dryrun.New()
+	rt := dryrun.Wrap(roundTripperFunc(
+		func(*http.Request) (*http.Response, error) {
+			return nil, errors.New("connection refused")
+		}), run)
+	get, _ := http.NewRequest(http.MethodGet,
+		"https://example.test/x", http.NoBody)
+	if _, err := rt.RoundTrip(get); err == nil {
+		t.Fatal("want the transport error back")
+	}
+	if run.Read() {
+		t.Error("a request that never reached the server was recorded")
 	}
 }

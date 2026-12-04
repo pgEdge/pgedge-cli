@@ -12,7 +12,8 @@ format `-o` asked for, even on a command that would otherwise print
 nothing. In text it has three parts: a `checks passed:` list naming
 each check that ran, a `would send:` block carrying the method, the
 URL and the request body, and a closing sentence saying nothing was
-written and the server was not consulted.
+written. It adds that the server was not consulted, or, when a check
+read from the server, that the server was only read.
 
 This previews a service deployment without deploying it:
 

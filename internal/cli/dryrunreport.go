@@ -152,8 +152,13 @@ func writeDryRunText(w io.Writer, run *dryrun.Run, debug bool) error {
 
 	req := run.Request()
 	if req == nil {
-		b.WriteString("nothing would be sent; the server was not " +
-			"consulted.\n")
+		if run.Read() {
+			b.WriteString("nothing would be sent; the server was " +
+				"only read.\n")
+		} else {
+			b.WriteString("nothing would be sent; the server was " +
+				"not consulted.\n")
+		}
 		_, err := io.WriteString(w, b.String())
 		return err
 	}
@@ -169,8 +174,13 @@ func writeDryRunText(w io.Writer, run *dryrun.Run, debug bool) error {
 		b.WriteString(indentBody(req))
 		b.WriteString("\n")
 	}
-	b.WriteString("nothing was written; the server was not consulted " +
-		"and may still reject this request.\n")
+	if run.Read() {
+		b.WriteString("nothing was written; the server was only read " +
+			"and may still reject this request.\n")
+	} else {
+		b.WriteString("nothing was written; the server was not " +
+			"consulted and may still reject this request.\n")
+	}
 
 	_, err := io.WriteString(w, b.String())
 	return err

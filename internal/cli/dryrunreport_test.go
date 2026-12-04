@@ -359,3 +359,64 @@ func TestRenderDryRunWithoutARunIsAnError(t *testing.T) {
 		t.Error("want an error when no dry run is in progress")
 	}
 }
+
+// recordRead sends one GET through the wrapped transport, as a check
+// that reads from the server does.
+func recordRead(t *testing.T, run *dryrun.Run) {
+	t.Helper()
+	rt := dryrun.Wrap(roundTripperFunc(
+		func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: http.StatusOK,
+				Body: http.NoBody}, nil
+		}), run)
+	req, err := http.NewRequest(http.MethodGet,
+		"https://api.test/v1/hosts", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.RoundTrip(req); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
+func TestRenderDryRunSaysWhenTheServerWasRead(t *testing.T) {
+	rt, stdout, _ := testsupport.NewRuntime(t, "", "text")
+	rt.DryRun = dryrun.New()
+	recordRead(t, rt.DryRun)
+	recordWrite(t, rt.DryRun, http.MethodPost,
+		"https://api.test/v1/db", "")
+
+	if err := RenderDryRun(rt); err != nil {
+		t.Fatal(err)
+	}
+	got := stdout.String()
+	want := "nothing was written; the server was only read and may " +
+		"still reject this request.\n"
+	if !strings.HasSuffix(got, want) {
+		t.Errorf("report ends %q, want %q", tail(got), want)
+	}
+	if strings.Contains(got, "not consulted") {
+		t.Errorf("a run that read must not say not consulted:\n%s", got)
+	}
+}
+
+func TestRenderDryRunNothingSentAfterARead(t *testing.T) {
+	rt, stdout, _ := testsupport.NewRuntime(t, "", "text")
+	rt.DryRun = dryrun.New()
+	recordRead(t, rt.DryRun)
+
+	if err := RenderDryRun(rt); err != nil {
+		t.Fatal(err)
+	}
+	got := stdout.String()
+	if !strings.Contains(got, "nothing would be sent; the server was "+
+		"only read.") || strings.Contains(got, "not consulted") {
+		t.Errorf("want the read wording:\n%s", got)
+	}
+}

@@ -38,6 +38,7 @@ type Run struct {
 	mu      sync.Mutex
 	checks  []string
 	request *Request
+	read    bool
 }
 
 // Request is the write that would have been sent.
@@ -97,6 +98,16 @@ func (r *Run) Request() *Request {
 // command's outcome, whatever error the caller also received.
 func (r *Run) Intercepted() bool {
 	return r.Request() != nil
+}
+
+// Read reports whether a read request was sent to the server.
+func (r *Run) Read() bool {
+	if r == nil {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.read
 }
 
 // record stores the first intercepted write and reports whether it was
@@ -183,7 +194,15 @@ func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 		if base == nil {
 			base = http.DefaultTransport
 		}
-		return base.RoundTrip(req)
+		resp, err := base.RoundTrip(req)
+		// Only an answered request counts: a check that failed to
+		// reach the server read nothing.
+		if err == nil {
+			t.Run.mu.Lock()
+			t.Run.read = true
+			t.Run.mu.Unlock()
+		}
+		return resp, err
 	}
 
 	rec := &Request{

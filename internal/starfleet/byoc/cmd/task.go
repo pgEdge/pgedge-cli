@@ -386,7 +386,7 @@ Example:
 					if rt.Output.Structured() {
 						_ = rt.Output.Print(&t, nil)
 					}
-					msg := fmt.Sprintf("task %s failed", t.Id)
+					msg := fmt.Sprintf("task %s failed", output.Sanitize(t.Id))
 					if t.Error != nil && *t.Error != "" {
 						msg = fmt.Sprintf("task %s failed: %s",
 							output.Sanitize(t.Id),
@@ -407,7 +407,7 @@ Example:
 					return newExitError(fmt.Sprintf(
 						"timed out after %ds waiting for task %s "+
 							"(last status: %s)",
-						timeout, taskID, t.Status), ExitTimeout)
+						timeout, taskID, output.Sanitize(t.Status)), ExitTimeout)
 				}
 
 				time.Sleep(iv)

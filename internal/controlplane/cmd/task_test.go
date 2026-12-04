@@ -180,7 +180,7 @@ func TestTaskGetRun(t *testing.T) {
 		if !strings.Contains(s, `unsupported version "99.99.99"`) {
 			t.Errorf("missing the reason: %q", s)
 		}
-		// Printed verbatim, not flattened: the message has a line to
+		// Line breaks kept, not flattened: the message has a line to
 		// itself, and these are wrapped %w chains that read better
 		// with their structure intact.
 		if !strings.Contains(s, "failed to get service image:\n  "+

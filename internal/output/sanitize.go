@@ -64,6 +64,18 @@ func SanitizeProse(s string) string {
 	return sanitize(s, false)
 }
 
+// SanitizeLines is SanitizeProse applied to each line of a multi-line
+// message, keeping the line breaks: the layout of a wrapped error chain
+// survives, and a control character, ANSI sequence or invalid byte in
+// any line is escaped.
+func SanitizeLines(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, l := range lines {
+		lines[i] = SanitizeProse(l)
+	}
+	return strings.Join(lines, "\n")
+}
+
 func sanitize(s string, escapeBackslash bool) string {
 	// Fast path: almost every cell is ordinary text, and this keeps the
 	// allocation off it. ValidString is needed because an invalid byte

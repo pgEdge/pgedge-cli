@@ -24,7 +24,8 @@ import (
 // So this walks the fmt.Fprintf calls it can SEE -- rt.Stderr,
 // rt.Stdout, rt.Output.Out, rt.Output.Err, and names aliased from any
 // of them -- and requires each %s
-// or %v argument to be a string literal, wrapped in output.Sanitize, or
+// or %v argument to be a string literal, wrapped in output.Sanitize
+// (or output.SanitizeLines, which keeps line breaks), or
 // listed in stderrSafeArgs below with the reason it cannot carry a
 // control character. %v counts because on a string it prints the bytes
 // raw, exactly as %s does.
@@ -150,17 +151,6 @@ var stderrSafeArgs = map[string]struct {
 			"and Sanitize escapes backslashes, which would turn a " +
 			"Windows path into one the user cannot paste back",
 		map[string]bool{"../starfleet/account/cmd/auth.go": true}},
-	"msg": {
-		"a task error body, printed verbatim on purpose: it owns the " +
-			"region under its own Error heading, it is the last thing " +
-			"printed, and these are wrapped %w chains that read better " +
-			"with their line structure intact -- a newline there " +
-			"cannot forge a field line above it",
-		map[string]bool{
-			"../starfleet/managed/cmd/task.go": true,
-			"../starfleet/byoc/cmd/task.go":    true,
-			"../controlplane/cmd/task.go":      true,
-		}},
 	"title": {
 		"a section heading the CLI supplies; every call site passes a " +
 			"literal (\"Instance errors\", \"Details\", \"Nodes\", ...)",
@@ -593,7 +583,8 @@ func isSanitizeCall(e ast.Expr) bool {
 		return false
 	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || sel.Sel.Name != "Sanitize" {
+	if !ok || (sel.Sel.Name != "Sanitize" &&
+		sel.Sel.Name != "SanitizeLines") {
 		return false
 	}
 	pkg, ok := sel.X.(*ast.Ident)

@@ -28,9 +28,10 @@ old leader was holding. `switchover` parses --scheduled-at before
 prompting, so a malformed timestamp is a usage error rather than a
 question about an operation that cannot run. `failover` validates
 nothing client-side and has no --scheduled-at at all, and NEITHER
-verb validates --candidate: a bad instance id is not rejected by the
-CLI, so whatever the API makes of it arrives asynchronously in the
-task.
+verb validates --candidate in the CLI. The server refuses a candidate
+from another node at once: HTTP 400 `candidate instance <id> does not
+belong to node <node>`, exit status 1, and no task starts. Any other
+problem with the candidate may arrive asynchronously in the task.
 
 `backup` interrupts nothing and never prompts, so it runs unattended
 with no flag at all; `--force` there is an unknown flag, exit 2.

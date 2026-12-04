@@ -72,7 +72,10 @@ type:
 - `gcs` takes `gcs_bucket` and an optional `gcs_endpoint`.
 - `azure` takes `azure_account`, `azure_container` and an optional
   `azure_endpoint`.
-- `posix` and `cifs` take `base_path`.
+- `posix` and `cifs` take `base_path`. On systemd, a `posix`
+  `base_path` must already exist on every host and be writable by the
+  `postgres` user. Otherwise the backup fails with
+  `[13] Permission denied`.
 
 Four more fields apply to an entry of any type:
 

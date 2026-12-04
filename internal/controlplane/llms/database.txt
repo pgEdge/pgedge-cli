@@ -75,9 +75,11 @@ HEALTH, IMAGE, ADDRESSES, PORTS) when the database has them. The
 instance ID is the argument the `instance start`/`stop`/`restart`
 verbs and `node switchover --candidate`/`node failover --candidate`
 take. ROLE is `primary`, `replica` or `uninitialized`, and reads `-`
-until the Control Plane reports it. Match `primary` to find a node's
-leader. ADDRESSES/PORT come from each instance's `connection_info`, and
-a service's READY, HEALTH, IMAGE, ADDRESSES and PORTS come from its
+until the Control Plane reports it. Right after a switchover, the old
+primary briefly reads `demoted`, with STATE `modifying`, before it
+becomes `replica`. Match `primary` to find a node's leader.
+ADDRESSES/PORT come from each instance's `connection_info`, and a
+service's READY, HEALTH, IMAGE, ADDRESSES and PORTS come from its
 `status`; every one of them reads `-` when the Control Plane has not
 reported it yet. A service's PORTS cell lists `name:port` pairs, the
 host port where one is published and the container port otherwise.
@@ -117,10 +119,12 @@ in `-o json`/`-o yaml` only, which emit the full raw object.
 `--upgrades` adds `include=available_upgrades` to the request and
 renders an **Available upgrades** table (IMAGE, PG, SPOCK) of the
 newer images in the same Postgres and Spock major; the IMAGE value is
-what `database upgrade --image` takes. Asked and none: `No upgrades
-available.` on stderr, no table, exit 0. The server leaves the field
-out when the list is empty, and on systemd it is always empty: minor
-upgrades there come from each host's package manager. Without the
+what `database upgrade --image` takes. Asked and none, text output
+prints `No upgrades available. On systemd, minor upgrades come from
+each host's package manager.` on stderr, no table, exit 0. Under
+`-o json`/`-o yaml` nothing goes to stderr, and the object has no
+`available_upgrades` field. The server leaves the field out when the
+list is empty, and on systemd it is always empty. Without the
 flag the field is not requested and no section appears.
 
 `--failure` answers "why did this database fail" without a task ID.

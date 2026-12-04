@@ -25,8 +25,9 @@ take an instance ID or a node name. The CLI looks a node name up with
 to it, a node with several is a usage error at exit 2 that lists
 every instance ID with its host, and a node with none exits 4.
 
-The server generates each instance ID as `<database>-<node>-<suffix>`
-with a random suffix. To choose among several, read the IDs from the
+The server generates each instance ID as `<database>-<node>-<suffix>`,
+with a suffix derived from the host. Every instance on one host shares
+that suffix. To choose among several, read the IDs from the
 fleet instead of building them from a database and a node name:
 
     pgedge controlplane database instance list --database storefront
@@ -62,9 +63,9 @@ The command asks you to confirm, and you type `y` to proceed:
 `--candidate` chooses which replica the Control Plane promotes, and
 must be an instance of the node you switch over. The CLI sends the
 value exactly as you typed it, so a wrong or misspelled instance ID
-surfaces from the server after the call, not as a usage error before
-it. Omit the
-flag to leave the choice to the Control Plane.
+surfaces from the server, not as a usage error. The server refuses an
+instance of another node at once, with exit status 1, and starts no
+task. Omit the flag to leave the choice to the Control Plane.
 
 `--scheduled-at` defers the change to an RFC3339 time. The CLI parses
 the time before it prompts. A malformed timestamp is a usage error

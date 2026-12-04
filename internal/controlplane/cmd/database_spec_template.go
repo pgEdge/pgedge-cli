@@ -786,10 +786,12 @@ config:
         provider: voyage        # openai|voyage|gemini|ollama
         model: voyage-3
         api_key: CHANGE-ME      # required unless provider is ollama
+        # base_url: http://ollama-host:11434  # required for ollama
       rag_llm:                  # REQUIRED
         provider: anthropic     # anthropic|openai|gemini|ollama
         model: claude-sonnet-4-5
         api_key: CHANGE-ME      # required unless provider is ollama
+        # base_url: http://ollama-host:11434  # required for ollama
       token_budget: 8000        # optional, > 0
       top_n: 10                 # optional, > 0
       search:

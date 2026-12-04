@@ -54,8 +54,9 @@ get` before any prompt:
 
 Any other value is sent as typed. `node switchover --candidate` and
 `node failover --candidate` take an instance ID only. Never build an
-instance ID: the Control Plane names one `<database>-<node>-<suffix>`
-with a random suffix, such as `storefront-n1-689qacsi`.
+instance ID: the Control Plane names one `<database>-<node>-<suffix>`,
+such as `storefront-n1-689qacsi`, with a suffix derived from the
+host. Every instance on one host shares that suffix.
 
 ---
 
@@ -88,7 +89,9 @@ pgedge controlplane database instance list -o json
 
 Expected: a table (DATABASE, ID, NODE, HOST, STATE, ROLE, PG, SPOCK).
 ROLE is `primary`, `replica` or `uninitialized`, and reads `-` until
-the Control Plane reports it.
+the Control Plane reports it. Right after a switchover, the old
+primary briefly reads `demoted`, with STATE `modifying`, before it
+becomes `replica`.
 An unknown --database exits 4 (resource not found); a real database
 with no instances prints "No instances found." to stderr and exits 0,
 so a typo cannot pass as an empty database. `-o json`/`-o yaml` emit

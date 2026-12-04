@@ -124,6 +124,81 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: '"$GITHUB_WORKSPACE/scripts/cask-install-test.sh" tap "${TAG#v}"'
 
+  # docs.pgedge.com publishes only the versions pgedge-doc-sources lists.
+  # The release has shipped by now, so a failure here warns and never
+  # fails the run.
+  doc-sources:
+    needs: release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Open a pgedge-doc-sources PR for this tag
+        id: pr
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.DOC_SOURCES_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: pgEdge/pgedge-doc-sources
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "DOC_SOURCES_TOKEN is not set" >&2
+            exit 1
+          fi
+          branch="docs/pgedge-cli-$TAG"
+          # Fetches sources.yaml at a ref and adds the tag; sets rc to
+          # the script's status (3: already listed).
+          edit() {
+            gh api "repos/$REPO/contents/sources.yaml?ref=$1" > file.json
+            jq -r .content file.json | base64 -d > sources.yaml
+            rc=0
+            scripts/doc-sources-entry.sh "$TAG" sources.yaml || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+              exit "$rc"
+            fi
+          }
+          base=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          edit "$base"
+          if [ "$rc" -eq 3 ]; then
+            exit 0
+          fi
+          prs=$(gh pr list -R "$REPO" --head "$branch" --state open \
+            --json number --jq '.[].number')
+          if [ -n "$prs" ]; then
+            echo "$branch already has an open PR on $REPO; skipping"
+            exit 0
+          fi
+          # A branch with no open PR is left by a failed or closed run:
+          # finish it rather than start again.
+          if gh api "repos/$REPO/git/ref/heads/$branch" --silent 2>/dev/null; then
+            edit "$branch"
+          else
+            gh api -X POST "repos/$REPO/git/refs" --silent \
+              -f ref="refs/heads/$branch" -f sha="$base"
+          fi
+          if [ "$rc" -eq 0 ]; then
+            # On stdin: the encoded file outgrows one argv string.
+            base64 -w0 sources.yaml |
+              jq -Rs --arg message "docs: add pgedge-cli $TAG" \
+                --arg branch "$branch" --arg sha "$(jq -r .sha file.json)" \
+                '{message: $message, branch: $branch, sha: $sha, content: .}' |
+              gh api -X PUT "repos/$REPO/contents/sources.yaml" --silent --input -
+          fi
+          url=$(gh pr create -R "$REPO" --base main --head "$branch" \
+            --title "docs: add pgedge-cli $TAG" \
+            --body "Adds the pgEdge CLI $TAG source, copied from the previous pgedge-cli entry with the tag changed. Opened by the pgEdge/pgedge-cli release workflow.")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Warn that docs.pgedge.com will not list this tag
+        if: steps.pr.outcome == 'failure'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          msg="No pgedge-doc-sources PR was opened for $TAG (see the step above); add it to sources.yaml by hand."
+          echo "::warning::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
   # Dormant until the NPM_PUBLISH repository variable is "true". It
   # publishes the signed archives the release uploaded, so a tag push
   # and a manual run publish the same bytes the same way. Trusted

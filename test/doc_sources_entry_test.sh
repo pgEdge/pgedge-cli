@@ -101,6 +101,26 @@ run v1.0
 cmp -s "${work}/fixture.yaml" "${work}/sources.yaml" ||
     fail "bad tag: file changed"
 
+# v0.5.0-beta3 derives pgedge-cli-050-beta3, which v0.5.0-beta.3 holds.
+run v0.5.0-beta3
+[ "${rc}" -eq 1 ] || fail "id collision: exit ${rc}, want 1"
+grep -q 'already used' "${work}/out" ||
+    fail "id collision: wrong message: $(cat "${work}/out")"
+cmp -s "${work}/fixture.yaml" "${work}/sources.yaml" ||
+    fail "id collision: file changed"
+
+# With only the dev entry there is nothing to copy.
+grep -v -e '050-beta3' -e '0.5.0-beta.3' "${work}/fixture.yaml" \
+    > "${work}/devonly.yaml"
+cp "${work}/devonly.yaml" "${work}/sources.yaml"
+"${script}" v0.6.0 "${work}/sources.yaml" > "${work}/out" 2>&1
+rc=$?
+[ "${rc}" -eq 1 ] || fail "no versioned entry: exit ${rc}, want 1"
+grep -q 'no versioned pgedge-cli entry' "${work}/out" ||
+    fail "no versioned entry: wrong message: $(cat "${work}/out")"
+cmp -s "${work}/devonly.yaml" "${work}/sources.yaml" ||
+    fail "no versioned entry: file changed"
+
 if [ "${failures}" -ne 0 ]; then
     echo "doc_sources_entry_test: ${failures} failure(s)"
     exit 1

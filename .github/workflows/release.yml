@@ -148,33 +148,44 @@ jobs:
             exit 1
           fi
           branch="docs/pgedge-cli-$TAG"
+          # Fetches sources.yaml at a ref and adds the tag; sets rc to
+          # the script's status (3: already listed).
+          edit() {
+            gh api "repos/$REPO/contents/sources.yaml?ref=$1" > file.json
+            jq -r .content file.json | base64 -d > sources.yaml
+            rc=0
+            scripts/doc-sources-entry.sh "$TAG" sources.yaml || rc=$?
+            if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+              exit "$rc"
+            fi
+          }
           base=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
-          gh api "repos/$REPO/contents/sources.yaml?ref=$base" > file.json
-          jq -r .content file.json | base64 -d > sources.yaml
-          rc=0
-          scripts/doc-sources-entry.sh "$TAG" sources.yaml || rc=$?
+          edit "$base"
           if [ "$rc" -eq 3 ]; then
             exit 0
           fi
-          if [ "$rc" -ne 0 ]; then
-            exit "$rc"
-          fi
-          if gh api "repos/$REPO/git/ref/heads/$branch" --silent 2>/dev/null; then
-            prs=$(gh pr list -R "$REPO" --head "$branch" --state all \
-              --json number --jq '.[].number')
-            if [ -z "$prs" ]; then
-              echo "$branch exists on $REPO with no PR" >&2
-              exit 1
-            fi
-            echo "$branch already has a PR on $REPO; skipping"
+          prs=$(gh pr list -R "$REPO" --head "$branch" --state open \
+            --json number --jq '.[].number')
+          if [ -n "$prs" ]; then
+            echo "$branch already has an open PR on $REPO; skipping"
             exit 0
           fi
-          gh api -X POST "repos/$REPO/git/refs" --silent \
-            -f ref="refs/heads/$branch" -f sha="$base"
-          gh api -X PUT "repos/$REPO/contents/sources.yaml" --silent \
-            -f message="docs: add pgedge-cli $TAG" -f branch="$branch" \
-            -f sha="$(jq -r .sha file.json)" \
-            -f content="$(base64 -w0 sources.yaml)"
+          # A branch with no open PR is left by a failed or closed run:
+          # finish it rather than start again.
+          if gh api "repos/$REPO/git/ref/heads/$branch" --silent 2>/dev/null; then
+            edit "$branch"
+          else
+            gh api -X POST "repos/$REPO/git/refs" --silent \
+              -f ref="refs/heads/$branch" -f sha="$base"
+          fi
+          if [ "$rc" -eq 0 ]; then
+            # On stdin: the encoded file outgrows one argv string.
+            base64 -w0 sources.yaml |
+              jq -Rs --arg message "docs: add pgedge-cli $TAG" \
+                --arg branch "$branch" --arg sha "$(jq -r .sha file.json)" \
+                '{message: $message, branch: $branch, sha: $sha, content: .}' |
+              gh api -X PUT "repos/$REPO/contents/sources.yaml" --silent --input -
+          fi
           url=$(gh pr create -R "$REPO" --base main --head "$branch" \
             --title "docs: add pgedge-cli $TAG" \
             --body "Adds the pgEdge CLI $TAG source, copied from the previous pgedge-cli entry with the tag changed. Opened by the pgEdge/pgedge-cli release workflow.")

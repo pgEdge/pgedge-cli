@@ -2,6 +2,7 @@ package dryrun_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -520,5 +521,21 @@ func TestReadIsRecordedOnlyWhenARequestPassesThrough(t *testing.T) {
 	var nilRun *dryrun.Run
 	if nilRun.Read() {
 		t.Error("a nil Run must report no read")
+	}
+}
+
+func TestFailedReadIsNotRecorded(t *testing.T) {
+	run := dryrun.New()
+	rt := dryrun.Wrap(roundTripperFunc(
+		func(*http.Request) (*http.Response, error) {
+			return nil, errors.New("connection refused")
+		}), run)
+	get, _ := http.NewRequest(http.MethodGet,
+		"https://example.test/x", http.NoBody)
+	if _, err := rt.RoundTrip(get); err == nil {
+		t.Fatal("want the transport error back")
+	}
+	if run.Read() {
+		t.Error("a request that never reached the server was recorded")
 	}
 }

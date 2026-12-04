@@ -190,14 +190,19 @@ var safeMethods = map[string]bool{
 // RoundTrip sends requests that only read and stops everything else.
 func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if t.reads(req) {
-		t.Run.mu.Lock()
-		t.Run.read = true
-		t.Run.mu.Unlock()
 		base := t.Base
 		if base == nil {
 			base = http.DefaultTransport
 		}
-		return base.RoundTrip(req)
+		resp, err := base.RoundTrip(req)
+		// Only an answered request counts: a check that failed to
+		// reach the server read nothing.
+		if err == nil {
+			t.Run.mu.Lock()
+			t.Run.read = true
+			t.Run.mu.Unlock()
+		}
+		return resp, err
 	}
 
 	rec := &Request{

@@ -256,11 +256,11 @@ func printTaskDetail(rt *module.Runtime, t *api.Task) error {
 		fmt.Fprintf(out, "Step     %s\n",
 			output.Sanitize(formatTaskStep(t.Messages[n-1])))
 	}
-	// Not escaped, as in controlplane's printTaskError: it is last,
-	// under its own heading, so a newline cannot forge a field line,
-	// and wrapped `%w` chains read better with their line breaks.
+	// Line breaks are kept, as in controlplane's printTaskError, but
+	// each line is escaped.
 	if msg := strings.TrimSpace(output.DerefString(t.Error)); msg != "" {
-		fmt.Fprintf(out, "\nError\n%s\n", msg)
+		fmt.Fprintf(out, "\nError\n%s\n",
+			output.SanitizeLines(msg))
 	}
 	return nil
 }
@@ -386,7 +386,7 @@ Example:
 					if rt.Output.Structured() {
 						_ = rt.Output.Print(&t, nil)
 					}
-					msg := fmt.Sprintf("task %s failed", t.Id)
+					msg := fmt.Sprintf("task %s failed", output.Sanitize(t.Id))
 					if t.Error != nil && *t.Error != "" {
 						msg = fmt.Sprintf("task %s failed: %s",
 							output.Sanitize(t.Id),
@@ -407,7 +407,7 @@ Example:
 					return newExitError(fmt.Sprintf(
 						"timed out after %ds waiting for task %s "+
 							"(last status: %s)",
-						timeout, taskID, t.Status), ExitTimeout)
+						timeout, taskID, output.Sanitize(t.Status)), ExitTimeout)
 				}
 
 				time.Sleep(iv)

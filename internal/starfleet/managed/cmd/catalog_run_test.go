@@ -578,4 +578,24 @@ func TestManagedTaskWaitRun(t *testing.T) {
 			t.Errorf("timeout does not report the last status: %v", err)
 		}
 	})
+	t.Run("timeout escapes the last status", func(t *testing.T) {
+		rt, out, _ := testsupport.NewRuntime(t, "", "text")
+		url := jsonServer(t, `[{"id":"7db8f401-0d8d-4daf-889b-f721e395df61","name":"create-managed",
+			"status":"running\u001b]0;x\u0007","subject_id":"db-1",
+			"subject_kind":"database","messages":[],
+			"created_at":"2026-08-03T18:22:38Z",
+			"updated_at":"2026-08-03T18:24:00Z"}]`)
+		err := runAuthed(t, rt, out, url, "task", "wait", testTaskID,
+			"--wait-timeout", "0", "--wait-interval", "1")
+		var ee *ExitError
+		if !asExitError(err, &ee) || ee.Code() != ExitTimeout {
+			t.Fatalf("want ExitTimeout, got %v", err)
+		}
+		if strings.ContainsAny(err.Error(), "\x1b\x07") {
+			t.Errorf("raw control characters in the error: %q", err)
+		}
+		if !strings.Contains(err.Error(), `last status: running\x1b]0;x\x07`) {
+			t.Errorf("timeout does not report the escaped status: %q", err)
+		}
+	})
 }

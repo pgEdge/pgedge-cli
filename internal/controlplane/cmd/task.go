@@ -50,14 +50,15 @@ func taskRowFrom(t api.Task) taskRow {
 // that fails planning creates no instance, so `database get` has
 // nothing to show.
 //
-// Printed verbatim, unlike `database get`'s cells: it has a line to
-// itself, and these deeply wrapped `%w` chains read better intact.
+// Line breaks are kept, since these deeply wrapped `%w` chains read
+// better intact, but each line is escaped.
 func printTaskError(rt *module.Runtime, t api.Task) error {
 	msg := strings.TrimSpace(output.DerefString(t.Error))
 	if msg == "" {
 		return nil
 	}
-	fmt.Fprintf(rt.Output.Out, "\nError\n%s\n", msg)
+	fmt.Fprintf(rt.Output.Out, "\nError\n%s\n",
+		output.SanitizeLines(msg))
 	return nil
 }
 

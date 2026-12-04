@@ -1619,7 +1619,7 @@ Manage pgEdge BYOC SSH keys
 ```
 pgedge starfleet byoc ssh-key list
 pgedge starfleet byoc ssh-key create --name laptop \
-  --public-key "$(cat ~/.ssh/id_ed25519.pub)"
+  --public-key "$(cat ~/.ssh/id_ecdsa.pub)"
 ```
 
 #### pgedge starfleet byoc ssh-key create
@@ -1634,13 +1634,13 @@ Create an SSH key
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--name string` | Yes |  | SSH key name |
-| `--public-key string` | Yes |  | SSH public key in authorized_keys form (e.g. "ssh-ed25519 AAAA... comment") |
+| `--public-key string` | Yes |  | SSH public key in authorized_keys form (e.g. "ecdsa-sha2-nistp384 AAAA... comment") |
 
 **Example:**
 
 ```
 pgedge starfleet byoc ssh-key create --name laptop \
-  --public-key "$(cat ~/.ssh/id_ed25519.pub)"
+  --public-key "$(cat ~/.ssh/id_ecdsa.pub)"
 ```
 
 #### pgedge starfleet byoc ssh-key delete

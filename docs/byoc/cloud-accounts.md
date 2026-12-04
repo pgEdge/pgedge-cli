@@ -170,7 +170,7 @@ can be attached to clusters for node access. Register one from the
 public half of a local key pair:
 
     pgedge starfleet byoc ssh-key create --name laptop \
-        --public-key "$(cat ~/.ssh/id_ed25519.pub)"
+        --public-key "$(cat ~/.ssh/id_ecdsa.pub)"
 
 The CLI parses the key before it sends anything, using the same
 parser sshd uses. The CLI refuses four things that parser tolerates:

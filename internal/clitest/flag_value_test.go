@@ -1,7 +1,9 @@
 package clitest
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
 	"io"
 	"os"
@@ -294,17 +296,35 @@ func authorizedKey(t *testing.T) string {
 	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(sshPub)))
 }
 
+// ecdsaP384AuthorizedKey returns a freshly generated ECDSA P-384
+// public key in authorized_keys form.
+func ecdsaP384AuthorizedKey(t *testing.T) string {
+	t.Helper()
+	priv, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+	sshPub, err := ssh.NewPublicKey(&priv.PublicKey)
+	if err != nil {
+		t.Fatalf("wrap key: %v", err)
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(sshPub)))
+}
+
 // The control: a real public key still passes validation and the
 // command goes on to fail for want of credentials, not for its input.
 // Without this, marking --public-key impossible to satisfy would look
 // like a fix.
 func TestSSHKeyCreateAcceptsARealPublicKey(t *testing.T) {
 	authorized := authorizedKey(t)
-	for _, v := range []string{authorized, authorized + " me@example"} {
+	p384 := ecdsaP384AuthorizedKey(t)
+	for _, v := range []string{
+		authorized, authorized + " me@example", p384,
+	} {
 		got := runForExit(t, "starfleet", "byoc", "ssh-key", "create",
 			"--name", "k1", "--public-key", v)
 		if got == cli.ExitUsage {
-			t.Errorf("exit = 2 for a real ed25519 public key %q", v)
+			t.Errorf("exit = 2 for a real public key %q", v)
 		}
 	}
 }

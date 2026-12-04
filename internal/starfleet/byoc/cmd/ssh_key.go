@@ -33,7 +33,7 @@ Registered keys can be attached to clusters for node access.
 Example:
   pgedge starfleet byoc ssh-key list
   pgedge starfleet byoc ssh-key create --name laptop \
-    --public-key "$(cat ~/.ssh/id_ed25519.pub)"`,
+    --public-key "$(cat ~/.ssh/id_ecdsa.pub)"`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			return c.Help()
@@ -166,7 +166,7 @@ node access. Both --name and --public-key are required. DSA
 
 Example:
   pgedge starfleet byoc ssh-key create --name laptop \
-    --public-key "$(cat ~/.ssh/id_ed25519.pub)"`,
+    --public-key "$(cat ~/.ssh/id_ecdsa.pub)"`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			// Before the client. The API stores a key that is not a
@@ -215,7 +215,7 @@ Example:
 	f.StringVar(&name, "name", "", "SSH key name")
 	f.StringVar(&publicKey, "public-key", "",
 		"SSH public key in authorized_keys form "+
-			"(e.g. \"ssh-ed25519 AAAA... comment\")")
+			"(e.g. \"ecdsa-sha2-nistp384 AAAA... comment\")")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("public-key")
 	cli.MarkMutating(cmd)
@@ -324,7 +324,7 @@ func validatePublicKey(v string) error {
 		return &cli.UsageError{Msg: fmt.Sprintf(
 			"--public-key is not an SSH public key: %s (expected one "+
 				"key in authorized_keys form, e.g. "+
-				"\"ssh-ed25519 AAAA... comment\")", why)}
+				"\"ecdsa-sha2-nistp384 AAAA... comment\")", why)}
 	}
 	trimmed := strings.TrimSpace(v)
 	if strings.ContainsAny(trimmed, "\n\r") {
@@ -354,7 +354,7 @@ func validatePublicKey(v string) error {
 	switch key.Type() {
 	case ssh.InsecureKeyAlgoDSA, ssh.InsecureCertAlgoDSAv01: //nolint:staticcheck // SA1019: named only to refuse it
 		return reject("it is a DSA (ssh-dss) key, which OpenSSH no " +
-			"longer accepts; use an ed25519, ECDSA or RSA key")
+			"longer accepts; use an ECDSA P-384, RSA or ed25519 key")
 	}
 	return nil
 }

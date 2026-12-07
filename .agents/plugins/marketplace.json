@@ -10,7 +10,7 @@
         "source": "git-subdir",
         "url": "https://github.com/pgEdge/pgedge-cli.git",
         "path": "./plugins/pgedge",
-        "ref": "v0.6.0-beta.1"
+        "ref": "v0.6.0-beta.2"
       },
       "policy": {
         "installation": "AVAILABLE",

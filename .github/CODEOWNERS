@@ -1,6 +1,9 @@
 # Code owners under the Code Review and Commit Policy v2.0.
 # pgedge-cli is Tier 1. The last matching line wins.
 
+# Default: everything not matched below.
+*  @AntTheLimey
+
 # Workflows, release, packaging and signing: a code owner or build-packaging.
 /.github/workflows/  @AntTheLimey @dpage @pgEdge/build-packaging
 /.github/actions/  @AntTheLimey @dpage @pgEdge/build-packaging

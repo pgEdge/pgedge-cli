@@ -5,12 +5,6 @@ own cloud account, creates a database on it and connects with `psql`.
 The commands use AWS values. Your cloud provider bills for the cluster
 until you delete it.
 
-## Before You Start
-
-Your tenant needs a cloud account registered with pgEdge Starfleet.
-If it has none, follow
-[Register a BYOC cloud account](cloud-accounts.md) first.
-
 ## Creating the Cluster and Database
 
 Follow these steps in order:
@@ -25,6 +19,10 @@ Follow these steps in order:
 2. Find your cloud account's ID in the `ID` column:
 
         pgedge starfleet byoc cloud-account list
+
+    If the list is empty, follow
+    [Register a BYOC cloud account](cloud-accounts.md), then return
+    here.
 
 3. Create a backup store, which a cluster needs to host a database:
 
@@ -63,20 +61,29 @@ Follow these steps in order:
 
         pgedge starfleet byoc database list
 
-9. Print the connection string, which includes the password:
+9. Write the connection details to a file only you can read. The file
+   holds the password, so the password stays off the command line:
 
-        pgedge starfleet byoc database connection-string <db-id>
+        (umask 077; pgedge starfleet byoc database connection-string <db-id> --format env > pg.env)
 
-10. Connect, pasting the string from step 9:
+10. Load the file and connect:
 
-        psql "<connection-string>"
+        . ./pg.env
+        export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE
+        psql
 
 ## Deleting the Cluster
 
-When you finish, delete the cluster and the database on it. The CLI
-asks you to confirm, and the database cannot be recovered afterward:
+When you finish, delete `pg.env`, then the cluster and the database on
+it. The CLI asks you to confirm, and the database cannot be recovered
+afterward:
 
+    rm pg.env
     pgedge starfleet byoc cluster delete <cluster-id> --cascade --wait --wait-timeout 3600
+
+The backup store and its backups stay in your cloud account after the
+cluster is gone. To remove them, follow
+[Delete a backup store](backup-restore.md#delete-a-backup-store).
 
 ## Next Steps
 

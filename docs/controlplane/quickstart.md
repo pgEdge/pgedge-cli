@@ -10,9 +10,15 @@ you give it.
 You need Docker running on your machine. Ports 3000 and 5432 must be
 free, because the server and the database take them from the host.
 
+On Docker Desktop, host networking needs version 4.34 or later. Turn
+it on in **Settings > Resources > Network** with **Enable host
+networking**. Without it, the server does not answer on
+`localhost:3000`.
+
 ## Creating the Database
 
-Follow these steps in order:
+Run every step from the same new, empty directory, because steps 1
+and 5 write files into it:
 
 1. Start the Control Plane server:
 
@@ -43,7 +49,10 @@ Follow these steps in order:
 
 5. Write a one-node database spec to a file:
 
-        pgedge controlplane database init --nodes 1 > mydb.yaml
+        (umask 077; pgedge controlplane database init --nodes 1 > mydb.yaml)
+
+    The `umask` keeps the file readable only by you, because step 6
+    puts the admin password in it.
 
 6. Edit `mydb.yaml`. Replace both `CHANGE-ME` values: the admin
    password and the node's `host_ids` entry, which takes the host ID

@@ -29,30 +29,41 @@ Follow these steps in order:
 
         pgedge starfleet managed database create --name mydb --size small --my-ip --wait
 
-    If step 2 lists more than one region, add `--region <region>`.
-    Without `--my-ip`, no address can connect to the new database.
+    If step 2 does not list `small`, use a size it lists. If step 2
+    lists more than one region, add `--region <region>`.
+
+    `--my-ip` fails when the API sees an IPv6 address. In that case,
+    replace it with `--allow <your-ip>`, using your public IPv4
+    address. With neither flag, no address can connect to the new
+    database.
 
 4. Find the database's ID in the `ID` column:
 
         pgedge starfleet managed database list
 
-5. Print the connection string, which includes the password:
+5. Write the connection details to a file only you can read. The file
+   holds the password, so the password stays off the command line:
 
-        pgedge starfleet managed database connection-string <db-id>
+        (umask 077; pgedge starfleet managed database connection-string <db-id> --format env > pg.env)
 
-6. Connect, pasting the string from step 5:
+6. Load the file and connect:
 
-        psql "<connection-string>"
+        . ./pg.env
+        export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE
+        psql
 
-    If `psql` times out, your connection leaves from an address other
-    than the one `--my-ip` allowed. Allow that address with
-    `pgedge starfleet managed database allowlist add <db-id> <your-ip>`.
+    If `psql` fails with `SSL error: unexpected eof while reading`,
+    your connection comes from an address the allowlist lacks. Add that
+    address, then connect again:
+
+        pgedge starfleet managed database allowlist add <db-id> <your-ip> --wait
 
 ## Deleting the Database
 
-When you finish, delete the database. The CLI asks you to confirm,
-and a deleted database cannot be recovered:
+When you finish, delete `pg.env` and the database. The CLI asks you to
+confirm, and a deleted database cannot be recovered:
 
+    rm pg.env
     pgedge starfleet managed database delete <db-id>
 
 ## Next Steps

@@ -256,15 +256,15 @@ route, pinning the skills to a release, and installing without Node.js.
 
 ## Running the Quickstart
 
-Print the command tree, then sign in:
-
-    pgedge --help
-    pgedge starfleet auth login
+The [Quickstart](docs/quickstart.md) takes you from install to a
+database you can connect to, with one short walkthrough each for
+Managed, BYOC and the Control Plane.
 
 ## Finding the Documentation
 
 The `docs/` tree holds the guides and the generated command reference:
 
+- [Quickstart](docs/quickstart.md)
 - [Getting started](docs/getting-started.md)
 - [Authentication and profiles](docs/auth-and-profiles.md)
 - [CI and automation](docs/ci.md)

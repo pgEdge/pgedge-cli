@@ -1,0 +1,67 @@
+# Creating Your First pgEdge Starfleet Managed Database
+
+This walkthrough signs you in, creates a small Managed database and
+connects to it with `psql`. Each step is one command.
+
+## Before You Start
+
+Your tenant needs a Managed plan. The account also needs a payment
+method, because the API refuses a create without one.
+
+## Creating the Database
+
+Follow these steps in order:
+
+1. Sign in. The CLI opens your browser on the pgEdge sign-in page:
+
+        pgedge starfleet auth login
+
+    On a machine with no browser, such as an SSH session, add
+    `--device` and follow the code it prints.
+
+2. List the sizes and regions you can choose from:
+
+        pgedge starfleet managed size list
+        pgedge starfleet managed region list
+
+3. Create the database, allow your own address, and wait until it is
+   ready:
+
+        pgedge starfleet managed database create --name mydb --size small --my-ip --wait
+
+    If step 2 lists more than one region, add `--region <region>`.
+    Without `--my-ip`, no address can connect to the new database.
+
+4. Find the database's ID in the `ID` column:
+
+        pgedge starfleet managed database list
+
+5. Print the connection string, which includes the password:
+
+        pgedge starfleet managed database connection-string <db-id>
+
+6. Connect, pasting the string from step 5:
+
+        psql "<connection-string>"
+
+    If `psql` times out, your connection leaves from an address other
+    than the one `--my-ip` allowed. Allow that address with
+    `pgedge starfleet managed database allowlist add <db-id> <your-ip>`.
+
+## Deleting the Database
+
+When you finish, delete the database. The CLI asks you to confirm,
+and a deleted database cannot be recovered:
+
+    pgedge starfleet managed database delete <db-id>
+
+## Next Steps
+
+These guides cover the rest of the database's life:
+
+- [Provision a managed database](provision.md) covers sizes, regions,
+  statuses, resizing and deletion.
+- [Controlling Network Access to a pgEdge Starfleet Managed Database](network-access.md)
+  covers the allowlist.
+- [Connecting an Application to a pgEdge Starfleet Managed Database](connect-an-application.md)
+  covers getting the connection details into your application.

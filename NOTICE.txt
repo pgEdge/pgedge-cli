@@ -43,7 +43,7 @@ github.com/jackc/pgservicefile,https://github.com/jackc/pgservicefile/blob/5a60c
 github.com/jackc/pgx/v5,https://github.com/jackc/pgx/blob/v5.13.0/LICENSE,MIT
 github.com/jackc/puddle/v2,https://github.com/jackc/puddle/blob/v2.2.3/LICENSE,MIT
 github.com/oapi-codegen/nullable,https://github.com/oapi-codegen/nullable/blob/v1.2.0/LICENSE,Apache-2.0
-github.com/oapi-codegen/runtime,https://github.com/oapi-codegen/runtime/blob/v1.9.1/LICENSE,Apache-2.0
+github.com/oapi-codegen/runtime,https://github.com/oapi-codegen/runtime/blob/v1.10.0/LICENSE,Apache-2.0
 github.com/oklog/ulid/v2,https://github.com/oklog/ulid/blob/v2.1.2/LICENSE,Apache-2.0
 github.com/opencontainers/go-digest,https://github.com/opencontainers/go-digest/blob/v1.0.0/LICENSE,Apache-2.0
 github.com/pkg/errors,https://github.com/pkg/errors/blob/v0.9.1/LICENSE,BSD-2-Clause
@@ -69,9 +69,9 @@ go.opentelemetry.io/otel/log,https://github.com/open-telemetry/opentelemetry-go/
 go.opentelemetry.io/otel/metric,https://github.com/open-telemetry/opentelemetry-go/blob/metric/v1.47.0/metric/LICENSE,Apache-2.0
 go.opentelemetry.io/otel/trace,https://github.com/open-telemetry/opentelemetry-go/blob/trace/v1.47.0/trace/LICENSE,Apache-2.0
 go.yaml.in/yaml/v3,https://github.com/yaml/go-yaml/blob/v3.0.5/LICENSE,MIT
-golang.org/x/crypto,https://cs.opensource.google/go/x/crypto/+/v0.59.0:LICENSE,BSD-3-Clause
+golang.org/x/crypto,https://cs.opensource.google/go/x/crypto/+/v0.60.0:LICENSE,BSD-3-Clause
 golang.org/x/mod,https://cs.opensource.google/go/x/mod/+/v0.43.0:LICENSE,BSD-3-Clause
-golang.org/x/net,https://cs.opensource.google/go/x/net/+/v0.62.0:LICENSE,BSD-3-Clause
+golang.org/x/net,https://cs.opensource.google/go/x/net/+/v0.63.0:LICENSE,BSD-3-Clause
 golang.org/x/sync,https://cs.opensource.google/go/x/sync/+/v0.25.0:LICENSE,BSD-3-Clause
 golang.org/x/sys/unix,https://cs.opensource.google/go/x/sys/+/v0.50.0:LICENSE,BSD-3-Clause
 golang.org/x/sys/windows,https://cs.opensource.google/go/x/sys/+/v0.50.0:LICENSE,BSD-3-Clause

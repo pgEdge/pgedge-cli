@@ -239,7 +239,7 @@ var installHandCommands = []struct{ command, handDoc string }{
 	{"skills add 'pgEdge/pgedge-cli#", "../../docs/agent-skills.md"},
 	// Windows: npm is the install route, and the windows CI job runs
 	// the same completion command.
-	{"npm install -g @pgedge/cli@beta", "../../README.md"},
+	{"npm install -g @pgedge/cli@beta", "../../docs/installing.md"},
 	{"completion install --shell powershell --force --write-rc",
 		"../../.github/workflows/ci.yml"},
 }

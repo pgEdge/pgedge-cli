@@ -320,7 +320,7 @@ func TestVerifySignatureBranchRunFails(t *testing.T) {
 	}
 }
 
-// install.sh and the README's manual recipe must accept exactly the
+// install.sh and docs/installing.md's manual recipe must accept exactly the
 // signatures VerifySignature accepts, so all three carry one regexp.
 // Only REPO is substituted in the script; the two files are read
 // from the repo root the way flag_claims_test reads the README.
@@ -328,7 +328,7 @@ func TestReleaseIdentityRegexpMatchesInstallRecipes(t *testing.T) {
 	for _, tc := range []struct{ path, quoted string }{
 		{"../../install.sh", `"` + strings.Replace(releaseIdentityRegexp,
 			"pgEdge/pgedge-cli", "${REPO}", 1) + `"`},
-		{"../../README.md", "'" + releaseIdentityRegexp + "'"},
+		{"../../docs/installing.md", "'" + releaseIdentityRegexp + "'"},
 	} {
 		raw, err := os.ReadFile(tc.path)
 		if err != nil {

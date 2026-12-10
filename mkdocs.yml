@@ -52,6 +52,7 @@ nav:
   - Overview: index.md
   - Quickstart: quickstart.md
   - Getting Started: getting-started.md
+  - Installing the CLI: installing.md
   - Authentication and profiles: auth-and-profiles.md
   - Inspect a database: inspect-a-database.md
   - ORM and framework integration: orm-and-frameworks.md

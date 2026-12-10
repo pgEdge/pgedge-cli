@@ -60,7 +60,7 @@ import (
 // has gone stale, the same way a marker that excuses nothing fails.
 // The per-file scoping is what keeps this from decaying into a global
 // amnesty: a fabricated `--certificate` in a skill file is still
-// caught, because only README.md may say it.
+// caught, because only docs/installing.md may say it.
 
 // flagClaimRe matches a flag-shaped token: two hyphens, then a
 // kebab-case name starting with a letter. The leading-letter
@@ -111,13 +111,13 @@ var externalToolFlags = map[string]struct {
 	files map[string]bool
 }{
 	"--bundle": {"cosign verify-blob",
-		map[string]bool{"../../README.md": true}},
+		map[string]bool{"../../docs/installing.md": true}},
 	"--certificate-identity-regexp": {"cosign verify-blob",
-		map[string]bool{"../../README.md": true}},
+		map[string]bool{"../../docs/installing.md": true}},
 	"--certificate-oidc-issuer": {"cosign verify-blob",
-		map[string]bool{"../../README.md": true}},
+		map[string]bool{"../../docs/installing.md": true}},
 	"--ignore-missing": {"sha256sum -c",
-		map[string]bool{"../../README.md": true}},
+		map[string]bool{"../../docs/installing.md": true}},
 	"--env": {"docker run",
 		map[string]bool{"../../docs/ci.md": true}},
 	"--prefix": {"brew",
@@ -145,7 +145,6 @@ var externalToolFlags = map[string]struct {
 		}},
 	"--marketplace": {"Claude Code (/plugin install)",
 		map[string]bool{
-			"../../README.md":                true,
 			"../../plugins/pgedge/README.md": true,
 			"../../docs/agent-skills.md":     true,
 		}},

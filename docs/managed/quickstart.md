@@ -44,6 +44,7 @@ Follow these steps in order:
 5. Write the connection details to a file only you can read. The file
    holds the password, so the password stays off the command line:
 
+        rm -f pg.env
         (umask 077; pgedge starfleet managed database connection-string <db-id> --format env > pg.env)
 
 6. Load the file and connect:
@@ -53,8 +54,8 @@ Follow these steps in order:
         psql
 
     If `psql` fails with `SSL error: unexpected eof while reading`,
-    your connection comes from an address the allowlist lacks. Add that
-    address, then connect again:
+    your connection comes from an address the allowlist lacks. Add
+    that public IPv4 address, then connect again:
 
         pgedge starfleet managed database allowlist add <db-id> <your-ip> --wait
 

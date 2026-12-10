@@ -12,8 +12,11 @@ required key is `data_dir`, and serves plain HTTP on port 3000
 unless the config says otherwise.
 
 1. Start the server. Three of these arguments carry requirements
-   the server does not check at startup, explained below:
+   the server does not check at startup, explained below. The
+   Control Plane needs Docker Swarm mode, so `docker swarm init`
+   runs first:
 
+        docker swarm init
         CP_DATA="$HOME/cpdata"
         mkdir -p "$CP_DATA"
         printf '{"data_dir":"%s"}\n' "$CP_DATA" > config.json

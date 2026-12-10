@@ -64,6 +64,7 @@ Follow these steps in order:
 9. Write the connection details to a file only you can read. The file
    holds the password, so the password stays off the command line:
 
+        rm -f pg.env
         (umask 077; pgedge starfleet byoc database connection-string <db-id> --format env > pg.env)
 
 10. Load the file and connect:

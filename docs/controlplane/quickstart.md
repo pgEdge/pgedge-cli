@@ -17,10 +17,18 @@ networking**. Without it, the server does not answer on
 
 ## Creating the Database
 
-Run every step from the same new, empty directory, because steps 1
-and 5 write files into it:
+Run every step from the same new, empty directory, because steps 2
+and 6 write files into it:
 
-1. Start the Control Plane server:
+1. Turn on Docker Swarm mode, which the Control Plane needs to create
+   databases:
+
+        docker swarm init
+
+    If Docker reports that this node is already part of a swarm, go on
+    to the next step.
+
+2. Start the Control Plane server:
 
         CP_DATA="$HOME/cpdata"
         mkdir -p "$CP_DATA"
@@ -34,50 +42,51 @@ and 5 write files into it:
     Keep `--network host` and the Docker socket mount. Without them,
     database creation fails later.
 
-2. Point the CLI at the server and check that it answers:
+3. Point the CLI at the server and check that it answers:
 
         pgedge controlplane config set --base-url http://localhost:3000
         pgedge controlplane doctor
 
-3. Initialize the cluster:
+4. Initialize the cluster:
 
         pgedge controlplane cluster init
 
-4. Find your host's ID in the `ID` column:
+5. Find your host's ID in the `ID` column:
 
         pgedge controlplane host list
 
-5. Write a one-node database spec to a file:
+6. Write a one-node database spec to a file:
 
         (umask 077; pgedge controlplane database init --nodes 1 > mydb.yaml)
 
-    The `umask` keeps the file readable only by you, because step 6
+    The `umask` keeps the file readable only by you, because step 7
     puts the admin password in it.
 
-6. Edit `mydb.yaml`. Replace both `CHANGE-ME` values: the admin
+7. Edit `mydb.yaml`. Replace both `CHANGE-ME` values: the admin
    password and the node's `host_ids` entry, which takes the host ID
-   from step 4. Add `port: 5432` under the node, so the database
+   from step 5. Add `port: 5432` under the node, so the database
    accepts connections.
 
-7. Create the database and wait until it is ready:
+8. Create the database and wait until it is ready:
 
         pgedge controlplane database create mydb -f mydb.yaml --wait
 
-8. Find the database's address and port in the `ADDRESSES` and
-   `PORT` columns of the instances table:
+9. Connect on `localhost` as the admin user, with the password you
+   set in step 7. `my-database` is the `database_name` value in
+   `mydb.yaml`:
 
-        pgedge controlplane database get mydb
+        psql -h localhost -p 5432 -U admin -d my-database
 
-9. Connect to one of those addresses as the admin user, with the password you set in step 6.
-   `my-database` is the `database_name` value in `mydb.yaml`:
-
-        psql -h <address> -p <port> -U admin -d my-database
+    Use `localhost` rather than an address in the `ADDRESSES` column
+    of `pgedge controlplane database get mydb`. On Docker Desktop,
+    those addresses belong to Docker's virtual machine, which your
+    machine cannot reach.
 
 ## Next Steps
 
 These guides cover each part in full:
 
 - [Stand up a local Control Plane](local-server.md) explains each
-  requirement of the server command in step 1.
+  requirement of the server command in step 2.
 - [Manage Control Plane databases](databases.md) covers the spec,
   updates, upgrades and deletion.

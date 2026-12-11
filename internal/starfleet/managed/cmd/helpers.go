@@ -66,7 +66,7 @@ func fetchDatabaseWith(
 // service whose ServiceID is empty or unknown as new, which must supply
 // its API keys, and one naming an existing ServiceID as a
 // reconfiguration, which may omit them for the API to refill from
-// stored state. RAG and PostgREST secrets never come back on GET, so
+// stored state. RAG secrets never come back on GET, so
 // without the id their write answers `400 services[1]: embedding_llm:
 // api_key is required for provider "openai"`; MCP's do come back and
 // are re-sent. Verified 2026-08-06; the API keys the split on the
@@ -359,6 +359,21 @@ type svcRowData struct {
 
 func (r svcRowData) Columns() []string {
 	return []string{r.id, r.typ, output.ColorStatus(r.state), r.endpoint}
+}
+
+// printServiceStateMessage puts a refused or failed service's reason
+// on stderr, since the table has no room for a sentence.
+func printServiceStateMessage(rt *module.Runtime, svc api.ServiceConfig) {
+	if svc.StateMessage == nil || *svc.StateMessage == "" {
+		return
+	}
+	state := ""
+	if svc.State != nil {
+		state = *svc.State
+	}
+	fmt.Fprintf(rt.Stderr, "%s is %s: %s\n",
+		output.Sanitize(string(svc.ServiceType)), output.Sanitize(state),
+		output.Sanitize(*svc.StateMessage))
 }
 
 func serviceRow(svc api.ServiceConfig) svcRowData {

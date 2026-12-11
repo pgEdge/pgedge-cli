@@ -20,6 +20,9 @@ import (
 // postgrestKeyMaxName is CreatePostgRESTKeyRequest.name's maxLength.
 const postgrestKeyMaxName = 64
 
+// postgrestKeyNameTaken is the API's 409 message for a duplicate name.
+const postgrestKeyNameTaken = "a key with that name already exists"
+
 // postgrestTokenChars is a key token's alphabet: a pgedge_pk_ or
 // pgedge_sk_ prefix on a JWT. A token outside it is refused rather
 // than escaped, since an escaped credential no longer works.
@@ -150,9 +153,10 @@ and prints its token on stdout.
 
 --kind publishable makes a key that acts as the anon role, for
 browsers. --kind secret makes a key that acts as --role, for your own
-servers. The role must already exist: create it as the admin role,
-because the app role cannot create roles. Grant the role only what
-the key should be able to do.
+servers. The role must already exist. Create it from a role manager,
+not as admin or app, and grant it only what the key should be able
+to do. The admin and app roles, and roles the platform reserves,
+are refused.
 
 A secret key's token is shown only in this output, so store it now.
 The CLI warns on stderr when stdout is a terminal. A publishable
@@ -190,9 +194,10 @@ Example:
 			if err != nil {
 				return fmt.Errorf("create PostgREST key: %w", err)
 			}
-			// The shared 409 reading is "busy, retry"; here the only
-			// 409 is a taken name, which a retry never clears.
-			if resp.StatusCode() == http.StatusConflict {
+			// The shared 409 reading is "busy, retry", which a taken
+			// name never clears; a busy database answers 409 too.
+			if resp.StatusCode() == http.StatusConflict &&
+				strings.Contains(string(resp.Body), postgrestKeyNameTaken) {
 				return newExitError(fmt.Sprintf("this database already "+
 					"has a PostgREST key named %q; choose another --name",
 					name), ExitGeneral)
@@ -266,6 +271,11 @@ func printCreatedPostgRESTKey(rt *module.Runtime, k *api.PostgRESTKey) error {
 		fmt.Fprintln(rt.Stderr, "Warning: this output carries a "+
 			"secret key's token, which is shown only once.")
 	}
+	if k.Token == nil || !postgrestTokenChars.MatchString(*k.Token) {
+		return fmt.Errorf("create PostgREST key: key %s was created, "+
+			"but the API returned no usable token; revoke it with "+
+			"'postgrest key revoke'", output.Sanitize(k.Id))
+	}
 	if rt.Output.Structured() {
 		return rt.Output.Print(k, nil)
 	}
@@ -273,10 +283,6 @@ func printCreatedPostgRESTKey(rt *module.Runtime, k *api.PostgRESTKey) error {
 		"status %s.\n", output.Sanitize(string(k.Kind)),
 		output.Sanitize(k.Name), output.Sanitize(k.Id),
 		output.Sanitize(k.Role), output.Sanitize(string(k.Status)))
-	if k.Token == nil || !postgrestTokenChars.MatchString(*k.Token) {
-		return fmt.Errorf("create PostgREST key: the API returned " +
-			"no usable token")
-	}
 	_, err := fmt.Fprintln(rt.Stdout, *k.Token)
 	return err
 }

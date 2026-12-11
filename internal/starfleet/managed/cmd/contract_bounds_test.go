@@ -19,6 +19,7 @@ type specProperty struct {
 	Maximum  *int `yaml:"maximum"`
 	MinItems *int `yaml:"minItems"`
 	MaxItems *int `yaml:"maxItems"`
+	MaxLen   *int `yaml:"maxLength"`
 	Items    struct {
 		Pattern   string `yaml:"pattern"`
 		MaxLength *int   `yaml:"maxLength"`
@@ -68,6 +69,7 @@ func TestLocalBoundsMatchTheSpec(t *testing.T) {
 		"PostgRESTServiceConfig", "served_schemas")
 	origins := managedSpecProperty(t,
 		"PostgRESTCorsConfig", "allowed_origins")
+	keyName := managedSpecProperty(t, "CreatePostgRESTKeyRequest", "name")
 
 	checks := []struct {
 		name      string
@@ -82,6 +84,8 @@ func TestLocalBoundsMatchTheSpec(t *testing.T) {
 		{"allowed_origins item maxLength",
 			intOrFail(t, "maxLength", origins.Items.MaxLength),
 			postgrestMaxOriginLen},
+		{"key name maxLength",
+			intOrFail(t, "maxLength", keyName.MaxLen), postgrestKeyMaxName},
 	}
 	for _, c := range checks {
 		if c.spec != c.cli {

@@ -88,7 +88,13 @@ Example:
 			for _, svc := range *db.Services {
 				rows = append(rows, serviceRow(svc))
 			}
-			return rt.Output.Print(rows, serviceColumns)
+			if err := rt.Output.Print(rows, serviceColumns); err != nil {
+				return err
+			}
+			for _, svc := range *db.Services {
+				printServiceStateMessage(rt, svc)
+			}
+			return nil
 		},
 	}
 }
@@ -140,7 +146,11 @@ Example:
 				return rt.Output.Print(svc, nil)
 			}
 			rows := []output.Row{serviceRow(*svc)}
-			return rt.Output.Print(rows, serviceColumns)
+			if err := rt.Output.Print(rows, serviceColumns); err != nil {
+				return err
+			}
+			printServiceStateMessage(rt, *svc)
+			return nil
 		},
 	}
 }

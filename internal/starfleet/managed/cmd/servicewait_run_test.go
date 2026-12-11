@@ -21,6 +21,15 @@ import (
 // could not tell a task discovered for this write from one discovered
 // for a create.
 func serviceWaitHandler(terminalStatus, taskError string) http.HandlerFunc {
+	return serviceWaitHandlerWith(terminalStatus, taskError,
+		threeServicesJSON)
+}
+
+// serviceWaitHandlerWith is serviceWaitHandler over a chosen services
+// array.
+func serviceWaitHandlerWith(
+	terminalStatus, taskError, services string,
+) http.HandlerFunc {
 	var mu sync.Mutex
 	mutated := false
 
@@ -36,7 +45,7 @@ func serviceWaitHandler(terminalStatus, taskError string) http.HandlerFunc {
 	// One of each type, so `rag update` and `postgrest update` get past
 	// guardServiceIntent too — an mcp-only fixture turns them away
 	// before the write, and the wait would never be reached.
-	withSvc := databaseJSON(testDatabaseID, threeServicesJSON)
+	withSvc := databaseJSON(testDatabaseID, services)
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

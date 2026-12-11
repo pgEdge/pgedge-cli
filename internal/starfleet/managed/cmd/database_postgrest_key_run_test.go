@@ -38,7 +38,7 @@ func TestPostgRESTKeyCreateSendsTheRequestAndPrintsOnlyTheToken(t *testing.T) {
 		},
 		"publishable, kind case-insensitive": {
 			[]string{"--name", "server", "--kind", "Publishable"},
-			keyJSON("publishable", "anon", "active", "pgedge_sk_ey.a-b_c"),
+			keyJSON("publishable", "anon", "active", "pgedge_pk_ey.a-b_c"),
 			[]string{`"kind":"publishable"`},
 			`"role"`,
 		},
@@ -66,7 +66,9 @@ func TestPostgRESTKeyCreateSendsTheRequestAndPrintsOnlyTheToken(t *testing.T) {
 			if tc.without != "" && strings.Contains(rec.Body, tc.without) {
 				t.Errorf("body carries %s: %s", tc.without, rec.Body)
 			}
-			if out.String() != "pgedge_sk_ey.a-b_c\n" {
+			if !strings.HasPrefix(out.String(), "pgedge_") ||
+				!strings.HasSuffix(out.String(), "_ey.a-b_c\n") ||
+				strings.Count(out.String(), "\n") != 1 {
 				t.Errorf("stdout = %q, want the token alone", out.String())
 			}
 			if !strings.Contains(errOut.String(), "Created ") {
@@ -120,6 +122,51 @@ func TestPostgRESTKeyCreateNamesATakenName(t *testing.T) {
 	}
 }
 
+func TestPostgRESTKeyCreateReadsABusy409AsBusy(t *testing.T) {
+	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+		&captureRequest{}, "", http.StatusConflict,
+		`{"code":409,"message":"requires the database to be available"}`))
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"create", testDatabaseID, "--name", "browser", "--kind",
+		"publishable")
+	if err == nil || strings.Contains(err.Error(), "already has") {
+		t.Fatalf("a busy 409 read as a taken name: %v", err)
+	}
+}
+
+const refusedPostgRESTJSON = `[{"service_id":"pgr00001",
+	"service_type":"postgrest","state":"refused",
+	"state_message":"served schemas do not exist: nosuch.",
+	"postgrest_config":{"served_schemas":["public","nosuch"]}}]`
+
+func TestPostgRESTUpdateWaitReportsARefusedConfig(t *testing.T) {
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	url := testsupport.NewAuthedServer(t,
+		serviceWaitHandlerWith("succeeded", "", refusedPostgRESTJSON))
+	err := runAuthed(t, rt, out, url, "database", "postgrest", "update",
+		testDatabaseID, "--served-schemas", "public,nosuch", "--wait",
+		"--wait-interval", "1", "--wait-timeout", "30")
+	wantExit(t, err, ExitGeneral,
+		"refused this PostgREST configuration and is still serving the "+
+			"previous one: served schemas do not exist: nosuch.")
+}
+
+func TestServiceGetPrintsAStateMessage(t *testing.T) {
+	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+		&captureRequest{}, databaseJSON(testDatabaseID,
+			refusedPostgRESTJSON), http.StatusOK, ""))
+	rt, out, errOut := testsupport.NewRuntime(t, "", "text")
+	if err := runAuthed(t, rt, out, url, "database", "service", "get",
+		testDatabaseID, "postgrest"); err != nil {
+		t.Fatalf("service get: %v", err)
+	}
+	if !strings.Contains(errOut.String(),
+		"postgrest is refused: served schemas do not exist: nosuch.") {
+		t.Errorf("stderr = %q", errOut.String())
+	}
+}
+
 func TestPostgRESTKeyCreateRefusesAnUnusableToken(t *testing.T) {
 	rec := &captureRequest{}
 	url := testsupport.NewAuthedServer(t, stubGetThenWrite(rec, "",
@@ -129,11 +176,44 @@ func TestPostgRESTKeyCreateRefusesAnUnusableToken(t *testing.T) {
 	err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
 		"create", testDatabaseID, "--name", "server", "--kind", "secret",
 		"--role", "api_writer")
-	if err == nil || !strings.Contains(err.Error(), "no usable token") {
+	if err == nil || !strings.Contains(err.Error(), "no usable token") ||
+		!strings.Contains(err.Error(), testKeyID) {
 		t.Fatalf("want the token refused, got %v", err)
 	}
 	if strings.Contains(out.String(), "[2J") {
 		t.Errorf("the refused token reached the output: %q", out.String())
+	}
+}
+
+func TestPostgRESTKeyCreateJSONCarriesTheWholeKey(t *testing.T) {
+	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+		&captureRequest{}, "", http.StatusCreated,
+		keyJSON("secret", "api_writer", "pending", "pgedge_sk_ey.x")))
+	rt, out, _ := testsupport.NewRuntime(t, "", "json")
+	if err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"create", testDatabaseID, "--name", "server", "--kind", "secret",
+		"--role", "api_writer"); err != nil {
+		t.Fatalf("key create -o json: %v", err)
+	}
+	for _, want := range []string{`"token":"pgedge_sk_ey.x"`,
+		`"id":"` + testKeyID + `"`, `"status":"pending"`} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("json missing %s:\n%s", want, out.String())
+		}
+	}
+}
+
+func TestPostgRESTKeyListSaysWhenThereAreNone(t *testing.T) {
+	url := testsupport.NewAuthedServer(t,
+		stubGetThenWrite(&captureRequest{}, `[]`, http.StatusOK, ""))
+	rt, out, errOut := testsupport.NewRuntime(t, "", "text")
+	if err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"list", testDatabaseID); err != nil {
+		t.Fatalf("key list: %v", err)
+	}
+	if out.Len() != 0 || !strings.Contains(errOut.String(),
+		"No PostgREST keys found.") {
+		t.Errorf("stdout %q, stderr %q", out.String(), errOut.String())
 	}
 }
 

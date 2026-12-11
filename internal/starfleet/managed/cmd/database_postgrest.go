@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"github.com/pgEdge/pgedge-cli/internal/cli"
 	"github.com/pgEdge/pgedge-cli/internal/module"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/managed/api"
@@ -208,8 +209,39 @@ func applyPostgRESTService(
 		PostgrestConfig: &cfg,
 	}
 
-	return applyServices(rt, client, db, buildServiceList(db, newSvc),
-		"PostgREST service applied", dbID)
+	if err := applyServices(rt, client, db,
+		buildServiceList(db, newSvc), "PostgREST service applied",
+		dbID); err != nil {
+		return err
+	}
+	if !waitFlag && !followFlag {
+		return nil
+	}
+	return postgrestRefusal(rt, client, id)
+}
+
+// postgrestRefusal reads the service once the wait ends. A config the
+// database refuses still settles the task and the database, while the
+// service keeps serving its previous config, so --wait alone would
+// report success.
+func postgrestRefusal(
+	rt *module.Runtime, client *api.ClientWithResponses, id uuid.UUID,
+) error {
+	db, err := fetchDatabaseWith(rt, client, id)
+	if err != nil {
+		return err
+	}
+	svc := findService(db, api.Postgrest)
+	if svc == nil || svc.State == nil || *svc.State != "refused" {
+		return nil
+	}
+	reason := ""
+	if svc.StateMessage != nil {
+		reason = ": " + *svc.StateMessage
+	}
+	return newExitError("the database refused this PostgREST "+
+		"configuration and is still serving the previous one"+reason,
+		ExitGeneral)
 }
 
 // existingPostgRESTConfig returns a copy of the PostgREST

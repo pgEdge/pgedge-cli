@@ -49,7 +49,7 @@ var managedWaitVerbs = []string{
 	// Rotation spawns rotate-password-managed and used to return no
 	// handle; byoc's rotate had the flags all along.
 	"starfleet managed database rotate-password",
-	// All seven service leaves, because applyServices is
+	// Every service leaf, because applyServices is
 	// the single write behind them: registering on fewer would leave a
 	// verb reaching trackMutation, and printing `Monitor with:`,
 	// without declaring the flag it names.

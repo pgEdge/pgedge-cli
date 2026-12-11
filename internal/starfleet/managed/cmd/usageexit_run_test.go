@@ -15,7 +15,7 @@ import (
 const usageExitUUID = "7f3a5c1e-3333-4000-8000-000000000abc"
 
 // TestManagedClientSideRefusalsExitTwo is managed's half of the
-// PostgREST contract. It is a separate test from byoc's because the
+// client-side refusals. It is a separate test from byoc's because the
 // two implementations are deliberately duplicated over different
 // generated types, so a fix to one does not fix the other.
 //

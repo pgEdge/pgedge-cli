@@ -85,7 +85,7 @@ self-hosted Control Plane).
   infrastructure, costs money, 40–90 minutes
 - `make test-inspect-live` — every `inspect` analysis through the
   built binary against a real Postgres pair (Docker,
-  `test/inspectlive/compose.yaml`, `PG_VERSION=18|17|16`), cell
+  `test/inspectlive/compose.yaml`, `PG_VERSION=19|18|17|16`), cell
   values checked against fixture rows. The unit tests never run the
   SQL, so this is the one gate on an alias bound to the wrong
   expression. Not in `make test`; CI runs it on each supported

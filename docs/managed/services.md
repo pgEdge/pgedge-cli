@@ -4,7 +4,8 @@ A managed database can run two services beside Postgres, and this page
 describes deploying, reaching and removing them. The MCP server gives
 an LLM a query interface over the database. The RAG server answers
 questions from retrieval pipelines built over the database's own
-tables.
+tables. PostgREST is a third service type in the API, but the platform
+refuses one on a managed database.
 
 A service is addressed by type rather than by an identifier, because a
 database carries at most one of each. The read commands and `remove`
@@ -236,7 +237,7 @@ fails at exit status 1 with an API error. The write needs the
 database `available`, moves it through `modifying`, and takes the same
 wait flags as the writes above.
 
-`--service` takes `mcp` or `rag`, and a type not deployed
+`--service` takes `mcp`, `rag` or `postgrest`, and a type not deployed
 on the database is exit status 4 with nothing sent. Without
 `--service` the command edits the Postgres endpoint's list instead.
 `mcp update` and `rag update` leave the service's rules unchanged.
@@ -272,7 +273,8 @@ Both services answer outside the CLI, at the URL the API reports in
 the service's `uri`. `service list`, `service get` and `database get`
 all print that value as ENDPOINT, and `-o json` carries the field
 itself. Ask the API for it instead of assembling it, because the path
-segment is the platform's to choose.
+segment is the platform's to choose. PostgREST, for instance, routes
+under `rest`, not under its own type name.
 
 A reported `uri` carries the service's version segment, so it reads
 `https://<domain>/mcp/v1` or `https://<domain>/rag/v1`. The URL has no
@@ -404,6 +406,29 @@ check, so removing a type that is not deployed asks first and then
 exits at exit status 4. The endpoint keeps answering for a few seconds
 after the command returns. An immediate check can therefore still
 reach a service on its way out.
+
+## PostgREST on managed
+
+The `postgrest` command group exists and its flags are documented,
+but the platform rejects the `postgrest` service type outright, so
+`postgrest deploy` answers 400. Every deploy flag is optional:
+`--served-schemas` defaults to `public`, and `--cors` with
+`--cors-allowed-origins` opens the API to browser-hosted clients on
+the origins listed.
+
+`postgrest update` does reach the platform. The command resolves
+credentials and reads the database before it checks whether a
+PostgREST service exists. The command therefore needs a working
+profile to fail the way it does: with no credentials it exits at exit
+status 5. When the read succeeds, the client-side guard exits at exit
+status 1 and names `deploy`, because no PostgREST service can exist for it to
+update.
+
+A bad flag value is the exception to that ordering.
+`--served-schemas` takes 1 to 16 schema names and
+`--cors-allowed-origins` at most 32 origins, and both are checked
+before the client is built. `postgrest update --served-schemas ""` is
+therefore exit status 2 even with no credentials configured.
 
 ## Next steps
 

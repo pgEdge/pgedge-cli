@@ -19,7 +19,7 @@ Manage the source-address rules on one endpoint of a managed database.
 Only an address matching a rule can open a new connection. A database
 has one allowlist for its Postgres endpoint and one for each deployed
 service. Every command edits the Postgres allowlist unless `--service`
-names a deployed service type (mcp or rag). Nothing is
+names a deployed service type (mcp, rag or postgrest). Nothing is
 shared between the allowlists, so opening Postgres does not open MCP.
 A `--service` naming a type not deployed on the database is exit
 status 4, and nothing is sent.
@@ -93,7 +93,7 @@ Show an endpoint's allowlist and its state
 
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
 
 <!-- END GENERATED -->
 
@@ -129,7 +129,7 @@ Allow addresses to reach an endpoint
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--label string` | No |  | Note stored on each rule added by this call, at most 64 characters |
 | `--my-ip` | No |  | Also allow the address the API sees this command arriving from |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -173,7 +173,7 @@ Stop addresses reaching an endpoint
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--force` | No |  | Skip the confirmation prompt when removing the last rule |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -210,7 +210,7 @@ Replace an endpoint's allowlist
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--label string` | No |  | Note stored on every rule set by this call, at most 64 characters |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -244,7 +244,7 @@ Let every address reach an endpoint
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -282,7 +282,7 @@ Close an endpoint to every address
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--force` | No |  | Skip the confirmation prompt |
-| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp or rag |
+| `--service string` | No |  | Edit this service's own allowlist instead of the Postgres endpoint's: mcp, rag or postgrest |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |

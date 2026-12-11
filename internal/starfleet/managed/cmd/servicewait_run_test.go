@@ -33,7 +33,7 @@ func serviceWaitHandler(terminalStatus, taskError string) http.HandlerFunc {
 		"messages":[]%s,"created_at":"2026-08-05T00:00:00Z",
 		"updated_at":"2026-08-05T00:00:01Z"}`,
 		terminalStatus, testDatabaseID, errField)
-	// One of each type, so `rag update` gets past
+	// One of each type, so `rag update` and `postgrest update` get past
 	// guardServiceIntent too — an mcp-only fixture turns them away
 	// before the write, and the wait would never be reached.
 	withSvc := databaseJSON(testDatabaseID, threeServicesJSON)
@@ -96,6 +96,8 @@ func TestManagedServiceMutationsWait(t *testing.T) {
 			testDatabaseID, "--allow-writes"}},
 		{"rag update", []string{"database", "rag", "update",
 			testDatabaseID, "--top-n", "5"}},
+		{"postgrest update", []string{"database", "postgrest", "update",
+			testDatabaseID, "--cors=false"}},
 		{"service remove", []string{"database", "service", "remove",
 			testDatabaseID, "mcp", "--force"}},
 	}

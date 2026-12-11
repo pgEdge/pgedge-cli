@@ -24,8 +24,8 @@ func parseUUIDArg(arg, kind string) (uuid.UUID, error) {
 }
 
 // fetchDatabaseWith retrieves a ManagedDatabase using an existing API
-// client. It is shared by the service, allowlist, mcp and rag
-// command groups, which all read-modify-write a database.
+// client. It is shared by the service, allowlist, mcp, rag and
+// postgrest command groups, which all read-modify-write a database.
 //
 // It goes through GetManagedDatabase deliberately. The API hydrates the
 // MCP service secrets on that path and not on the list path, so a
@@ -60,13 +60,13 @@ func fetchDatabaseWith(
 //
 // UpdateManagedDatabaseInput.Services replaces the stored list
 // wholesale, so a PATCH carrying only an MCP config would tear down the
-// database's RAG service.
+// database's RAG and PostgREST services.
 //
 // The ServiceId is what makes the write an update. The API treats a
 // service whose ServiceID is empty or unknown as new, which must supply
 // its API keys, and one naming an existing ServiceID as a
 // reconfiguration, which may omit them for the API to refill from
-// stored state. RAG secrets never come back on GET, so
+// stored state. RAG and PostgREST secrets never come back on GET, so
 // without the id their write answers `400 services[1]: embedding_llm:
 // api_key is required for provider "openai"`; MCP's do come back and
 // are re-sent. Verified 2026-08-06; the API keys the split on the
@@ -115,8 +115,9 @@ func buildServiceList(
 }
 
 // applyServices PATCHes db's service list with services spliced in, and
-// reports the outcome. It is the one write path shared by the mcp and
-// rag apply helpers, `service remove` and a service's allowlist.
+// reports the outcome. It is the one write path shared by the mcp, rag
+// and postgrest apply helpers, `service remove` and a service's
+// allowlist.
 func applyServices(
 	rt *module.Runtime, client *api.ClientWithResponses,
 	db *api.ManagedDatabase, services []api.ServiceConfig,
@@ -284,11 +285,10 @@ func guardServiceIntent(
 	return nil
 }
 
-// serviceTypes are the service types the CLI addresses on a managed
-// database, used to validate the <type> argument before a request goes
-// out. The spec also lists postgrest, which managed does not serve.
+// serviceTypes are the service types a managed database accepts, used
+// to validate the <type> argument before a request goes out.
 var serviceTypes = []api.ServiceConfigServiceType{
-	api.Mcp, api.Rag,
+	api.Mcp, api.Rag, api.Postgrest,
 }
 
 // parseServiceType validates a user-supplied service type.

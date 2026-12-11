@@ -91,6 +91,13 @@ with the message naming the database on stderr.
     Add `--link` to also link the current folder to the new database,
     so `pgedge env pull` can write its `DATABASE_URL` next.
 
+    Add `--replicas 1` or `--replicas 2` for replicas beside the
+    primary, each in its own availability zone. With 2 replicas,
+    synchronous replication is on by default: each commit waits for
+    one replica, so a failover never loses a committed write. Pass
+    `--synchronous-replication=false` to turn it off. The flag is
+    accepted only with `--replicas 2`.
+
 2. Confirm what the create produced:
 
         pgedge starfleet managed database get <db-id> -o json
@@ -134,8 +141,8 @@ database already `modifying` because of an earlier one of the six:
 - `database resize`
 - `backup restore`
 - `database rotate-password`
-- a services write: `database mcp` or `database rag` with `deploy`
-  or `update`, plus `database service remove`
+- a services write: `database mcp`, `database rag` or `database
+  postgrest` with `deploy` or `update`, plus `database service remove`
 - a `database allowlist` change
 - `backup create`
 
@@ -143,7 +150,7 @@ database already `modifying` because of an earlier one of the six:
 
     pgedge starfleet managed database service remove <db-id> mcp
 
-The type is `mcp` or `rag`. Remove is destructive, so it
+The type is `mcp`, `rag` or `postgrest`. Remove is destructive, so it
 prompts unless `--force` is given.
 
 The six share no completion signal. The first five are refused the same way:
@@ -210,6 +217,12 @@ storage cannot. A resize to the same size is refused. On a
 per-vCPU plan, a resize also raises the monthly bill, so the command
 prompts. An unattended caller passes `--force`, or the command exits 2
 saying the operation is destructive.
+
+`database update --replicas` changes the replica count, from 0 to 2.
+Dropping below 2 turns synchronous replication off. Going to 2 turns
+it on unless `--synchronous-replication=false` is passed alongside:
+
+    pgedge starfleet managed database update <db-id> --replicas 2
 
 Deletion protection is a setting on the database, not a flag on
 delete. The API enforces the setting. The setting holds for every

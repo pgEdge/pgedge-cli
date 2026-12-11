@@ -18,7 +18,9 @@ Manage services deployed on a database
 Manage the services deployed alongside a managed database.
 
 These commands read and remove services. To deploy or configure one,
-use the per-type subgroups: `mcp` and `rag`.
+use the per-type subgroups: `mcp` and `rag`. `postgrest` exists too,
+but is not yet supported on managed databases — see the `postgrest`
+command group below.
 
 A database carries at most one service of each type, so these commands
 name a service by type.
@@ -86,7 +88,8 @@ service's `uri`, and it carries no port. That value is the database's
 own domain plus the service's path segment, but read it rather than
 assembling it: the segment is the platform's to choose.
 When the API omits `uri` the CLI composes the same string itself,
-appending `/mcp` or `/rag`. ENDPOINT is empty when neither is
+appending `/mcp`, `/rag` or `/rest` — PostgREST routes under `rest`,
+not under its own type name. ENDPOINT is empty when neither is
 available, which is the case until the API assigns the domain.
 
 A reported `uri` carries the service's version segment, so MCP's

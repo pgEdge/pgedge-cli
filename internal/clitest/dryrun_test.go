@@ -321,8 +321,7 @@ func TestMutatingVerbCountIsSane(t *testing.T) {
 	// `list` and `get` are read-only and unannotated.
 	// 74 -> 76: `managed database mcp apply` and `rag apply`.
 	// 76 -> 79: byoc `database mcp`, `rag` and `postgrest apply`.
-	// 79 -> 77: managed `database postgrest deploy` and `update` removed.
-	const census = 77
+	const census = 79
 	if annotated != census {
 		t.Errorf("%d annotated mutating commands, want exactly %d. If "+
 			"you added or removed a verb, update this number in the "+

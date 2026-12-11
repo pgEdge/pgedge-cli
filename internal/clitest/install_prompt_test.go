@@ -36,6 +36,7 @@ const (
 var installPromptRequired = []string{
 	"../../README.md",
 	"../../docs/getting-started.md",
+	"../../docs/quickstart.md",
 }
 
 // installPromptSkipDirs keeps agent worktrees under .claude, which

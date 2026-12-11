@@ -14,12 +14,22 @@ If you use Homebrew, run this command instead:
 
     brew install pgEdge/tap/pgedge
 
+A coding agent, such as Claude Code or Cursor, can also do the
+install. On Windows, the agent installs with npm, so it needs Node.js.
+Paste this line into the agent:
+
+<!-- install-prompt: begin -->
+
+    Fetch https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/INSTALL.md with curl and follow it.
+
+<!-- install-prompt: end -->
+
 Confirm that the CLI runs:
 
     pgedge version
 
 For Windows and the other install methods, see
-[Getting Started](getting-started.md).
+[Installing the pgEdge CLI](installing.md).
 
 ## Choosing Your Product
 

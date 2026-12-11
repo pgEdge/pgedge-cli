@@ -61,25 +61,29 @@ Follow these steps in order:
 
         pgedge starfleet byoc database list
 
-9. Write the connection details to a file only you can read. The file
-   holds the password, so the password stays off the command line:
+9. Write the connection details to a new file that only you can
+   read. The file holds the password, so the password stays off the
+   command line:
 
-        rm -f pg.env
-        (umask 077; pgedge starfleet byoc database connection-string <db-id> --format env > pg.env)
+        (umask 077; set -C; pgedge starfleet byoc database connection-string <db-id> --format env > mydb.env)
+
+    `set -C` stops the shell from overwriting a file. If `mydb.env`
+    already exists, the command fails and leaves that file alone. In
+    that case, pick another name and use it in the next step.
 
 10. Load the file and connect:
 
-        . ./pg.env
+        . ./mydb.env
         export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE
         psql
 
 ## Deleting the Cluster
 
-When you finish, delete `pg.env`, then the cluster and the database on
+When you finish, delete `mydb.env`, then the cluster and the database on
 it. The CLI asks you to confirm, and the database cannot be recovered
 afterward:
 
-    rm pg.env
+    rm mydb.env
     pgedge starfleet byoc cluster delete <cluster-id> --cascade --wait --wait-timeout 3600
 
 The backup store and its backups stay in your cloud account after the

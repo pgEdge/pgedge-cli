@@ -41,15 +41,19 @@ Follow these steps in order:
 
         pgedge starfleet managed database list
 
-5. Write the connection details to a file only you can read. The file
-   holds the password, so the password stays off the command line:
+5. Write the connection details to a new file that only you can
+   read. The file holds the password, so the password stays off the
+   command line:
 
-        rm -f pg.env
-        (umask 077; pgedge starfleet managed database connection-string <db-id> --format env > pg.env)
+        (umask 077; set -C; pgedge starfleet managed database connection-string <db-id> --format env > mydb.env)
+
+    `set -C` stops the shell from overwriting a file. If `mydb.env`
+    already exists, the command fails and leaves that file alone. In
+    that case, pick another name and use it in the next step.
 
 6. Load the file and connect:
 
-        . ./pg.env
+        . ./mydb.env
         export PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSSLMODE
         psql
 
@@ -61,10 +65,10 @@ Follow these steps in order:
 
 ## Deleting the Database
 
-When you finish, delete `pg.env` and the database. The CLI asks you to
+When you finish, delete `mydb.env` and the database. The CLI asks you to
 confirm, and a deleted database cannot be recovered:
 
-    rm pg.env
+    rm mydb.env
     pgedge starfleet managed database delete <db-id>
 
 ## Next Steps

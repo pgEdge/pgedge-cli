@@ -26,6 +26,11 @@ unless the config says otherwise.
             -v "$(pwd)/config.json:/config.json:ro" \
             ghcr.io/pgedge/control-plane:latest run -c /config.json
 
+    If `docker swarm init` reports that it could not choose an IP
+    address, add `--advertise-addr <host-ip>`, using one of this
+    machine's IP addresses. If it reports that this node is already
+    part of a swarm, carry on.
+
     Writing the config with `printf` keeps one variable in the
     config, in the bind mount and inside the container, which the
     third requirement below depends on.

@@ -113,9 +113,6 @@ fire most often:
 | `--max-rows must be between <min> and <max>, got <n>` | 2 | The same class of refusal on the row ceiling. | [Deploy BYOC services](byoc/services.md) |
 | `--jwt-secret must be at least <n> characters` | 2 | The secret is too short for the service to accept it. | [Deploy BYOC services](byoc/services.md) |
 | `--served-schemas takes <min> to <max> schemas, got <n>` | 2 | A managed PostgREST service serves 1 to 16 schemas. | [Deploy managed services](managed/services.md) |
-| `--replicas must be between <min> and <max>, got <n>` | 2 | A managed database has 0 to 2 replicas beside the primary. | [Provision a managed database](managed/provision.md) |
-| `--synchronous-replication is accepted only with --replicas 2` | 2 | On `database create`, synchronous replication needs exactly 2 replicas. | [Provision a managed database](managed/provision.md) |
-| `--synchronous-replication can be turned on only with 2 replicas, got --replicas <n>` | 2 | On `database update`, turning it on alongside a `--replicas` other than 2. | [Provision a managed database](managed/provision.md) |
 | `unknown Postgres version "<value>" (expected one of: 18, 17, 16); see 'pgedge starfleet managed pg-version list'` | 2 | `--pg-version` takes a major version the catalog publishes. | [Provision a managed database](managed/provision.md) |
 | `database name "<name>" is invalid: must be lowercase letters and digits only, starting with a letter (no hyphens, underscores, or other characters)` | 2 | A managed database name is narrower than a BYOC one, which does accept underscores. | [Provision a managed database](managed/provision.md) |
 | `--region is required: the API publishes <n> regions (<list>). A region is fixed for the life of the database, so the CLI will not choose one for you` | 2 | More than one region is available and the choice cannot be undone later, so name one. | [Provision a managed database](managed/provision.md) |

@@ -198,9 +198,7 @@ Create a managed database
 | `--options strings` | No |  | Comma-separated list of options |
 | `--pg-version string` | No |  | Postgres major version to create the database on: 18, 17, 16 (fixed for the life of the database; defaults to the newest supported version) |
 | `--region string` | No |  | Region to provision the database in (e.g. us-east-1); checked against 'region list'; optional while the API publishes only one, and required as soon as it publishes more |
-| `--replicas int` | No |  | Replicas beside the primary, each in its own availability zone (0-2) |
 | `--size string` | Yes |  | Managed size name (e.g. small, large); checked against 'size list' |
-| `--synchronous-replication` | No |  | Make each commit wait for one replica (only with 2 replicas) |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -228,13 +226,6 @@ describes. With none of them the database is created closed and the
 CLI says so on stderr, naming the `allowlist add --my-ip` command that
 admits you afterward. Services deployed afterward get their own
 allowlists, each starting closed.
-
-`--replicas` adds 0 to 2 replicas beside the primary, each in its own
-availability zone; omitted, there are none.
-`--synchronous-replication` makes each commit wait for one replica,
-so a failover never loses a committed write. It is accepted only with
-`--replicas 2`, where it defaults to on, and the CLI refuses it at
-exit 2 otherwise.
 
 `docs/managed/provision.md` of the pgEdge/pgedge-cli repository
 carries the name rules, the catalogs, the refusals the API answers
@@ -264,27 +255,18 @@ Update a managed database
 | `--display-name string` | No |  | Display name for the database, at most 25 characters |
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--options strings` | No |  | Comma-separated list of options |
-| `--replicas int` | No |  | Replicas beside the primary, each in its own availability zone (0-2) |
-| `--synchronous-replication` | No |  | Make each commit wait for one replica (only with 2 replicas) |
 
 <!-- END GENERATED -->
 
 ##### pgedge starfleet managed database update
 
-Change a managed database's display name, options, deletion
-protection or replicas. Only the flags you pass are sent. Size belongs to
+Change a managed database's display name, options or deletion
+protection. Only the flags you pass are sent. Size belongs to
 `resize`, and services to the `mcp`, `rag`, `postgrest` and `service`
 subgroups. `--deletion-protection` is enforced by the API, so it holds
 for every other client too. It is sent only when the flag is passed,
 so an update that omits it leaves the setting alone rather than
 turning it off.
-
-`--replicas` sets 0 to 2 replicas. Dropping below 2 turns synchronous
-replication off, and going to 2 turns it on unless
-`--synchronous-replication=false` is passed alongside.
-`--synchronous-replication` is accepted as true only with 2 replicas;
-the CLI refuses it at exit 2 when `--replicas` on the same command
-line is not 2, and otherwise leaves the check to the API.
 
 **Example:**
 

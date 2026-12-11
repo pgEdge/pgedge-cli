@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -84,22 +83,6 @@ func TestLocalBoundsMatchTheSpec(t *testing.T) {
 			intOrFail(t, "maxLength", origins.Items.MaxLength),
 			postgrestMaxOriginLen},
 	}
-	for _, schema := range []string{
-		"CreateManagedDatabaseInput", "UpdateManagedDatabaseInput",
-	} {
-		r := managedSpecProperty(t, schema, "replicas")
-		checks = append(checks,
-			struct {
-				name      string
-				spec, cli int
-			}{schema + ".replicas minimum",
-				intOrFail(t, "minimum", r.Minimum), minReplicas},
-			struct {
-				name      string
-				spec, cli int
-			}{schema + ".replicas maximum",
-				intOrFail(t, "maximum", r.Maximum), maxReplicas})
-	}
 	for _, c := range checks {
 		if c.spec != c.cli {
 			t.Errorf("%s: spec %d, CLI %d", c.name, c.spec, c.cli)
@@ -159,70 +142,6 @@ func TestSizeListShowsRankAndConnections(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q:\n%s", want, out.String())
 		}
-	}
-}
-
-func TestDatabaseCreateSendsReplicas(t *testing.T) {
-	rec := &captureRequest{}
-	url := testsupport.NewAuthedServer(t, withCatalog(stubGetThenWrite(
-		rec, databaseJSON(testDatabaseID, ""),
-		http.StatusOK, databaseJSON(testDatabaseID, ""))))
-	rt, out, _ := testsupport.NewRuntime(t, "", "text")
-	if err := runAuthed(t, rt, out, url, "database", "create",
-		"--name", "mydb", "--region", "us-east-1", "--size", "small",
-		"--replicas", "2", "--synchronous-replication=false"); err != nil {
-		t.Fatalf("database create: %v", err)
-	}
-	for _, want := range []string{
-		`"replicas":2`, `"synchronous_replication":false`,
-	} {
-		if !strings.Contains(rec.Body, want) {
-			t.Errorf("body missing %s:\n%s", want, rec.Body)
-		}
-	}
-}
-
-func TestDatabaseUpdateReplicasOnlyWhenPassed(t *testing.T) {
-	cases := map[string]struct {
-		args          []string
-		want, without []string
-	}{
-		"replicas alone": {
-			[]string{"--replicas", "0"},
-			[]string{`"replicas":0`},
-			[]string{"synchronous_replication"}},
-		"sync alone": {
-			[]string{"--synchronous-replication"},
-			[]string{`"synchronous_replication":true`},
-			[]string{`"replicas"`}},
-		"neither": {
-			[]string{"--display-name", "x"},
-			nil,
-			[]string{`"replicas"`, "synchronous_replication"}},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			rec := &captureRequest{}
-			url := testsupport.NewAuthedServer(t, stubGetThenWrite(
-				rec, databaseJSON(testDatabaseID, ""),
-				http.StatusOK, databaseJSON(testDatabaseID, "")))
-			rt, out, _ := testsupport.NewRuntime(t, "", "text")
-			args := append([]string{"database", "update",
-				testDatabaseID}, tc.args...)
-			if err := runAuthed(t, rt, out, url, args...); err != nil {
-				t.Fatalf("database update: %v", err)
-			}
-			for _, w := range tc.want {
-				if !strings.Contains(rec.Body, w) {
-					t.Errorf("body missing %s:\n%s", w, rec.Body)
-				}
-			}
-			for _, w := range tc.without {
-				if strings.Contains(rec.Body, w) {
-					t.Errorf("body carries %s:\n%s", w, rec.Body)
-				}
-			}
-		})
 	}
 }
 

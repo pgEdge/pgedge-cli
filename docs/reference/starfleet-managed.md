@@ -527,9 +527,7 @@ Create a managed database
 | `--options strings` | No |  | Comma-separated list of options |
 | `--pg-version string` | No |  | Postgres major version to create the database on: 18, 17, 16 (fixed for the life of the database; defaults to the newest supported version) |
 | `--region string` | No |  | Region to provision the database in (e.g. us-east-1); checked against 'region list'; optional while the API publishes only one, and required as soon as it publishes more |
-| `--replicas int` | No |  | Replicas beside the primary, each in its own availability zone (0-2) |
 | `--size string` | Yes |  | Managed size name (e.g. small, large); checked against 'size list' |
-| `--synchronous-replication` | No |  | Make each commit wait for one replica (only with 2 replicas) |
 | `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
@@ -1236,8 +1234,6 @@ Update a managed database
 | `--display-name string` | No |  | Display name for the database, at most 25 characters |
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--options strings` | No |  | Comma-separated list of options |
-| `--replicas int` | No |  | Replicas beside the primary, each in its own availability zone (0-2) |
-| `--synchronous-replication` | No |  | Make each commit wait for one replica (only with 2 replicas) |
 
 **Example:**
 
@@ -1250,8 +1246,6 @@ pgedge starfleet managed database update e5f6a7b8-c9d0-1234-efab-567890123456 \
   --deletion-protection
 pgedge starfleet managed database update e5f6a7b8-c9d0-1234-efab-567890123456 \
   --deletion-protection=false
-pgedge starfleet managed database update e5f6a7b8-c9d0-1234-efab-567890123456 \
-  --replicas 2
 ```
 
 #### pgedge starfleet managed database wait

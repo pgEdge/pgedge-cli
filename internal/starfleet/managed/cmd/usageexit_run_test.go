@@ -48,31 +48,6 @@ func TestManagedClientSideRefusalsExitTwo(t *testing.T) {
 			want: "an origin is at most 255 characters, got 256",
 		},
 		{
-			name: "database create, --replicas above range",
-			args: []string{"database", "create", "--name", "mydb",
-				"--size", "small", "--replicas", "3"},
-			want: "--replicas must be between 0 and 2, got 3",
-		},
-		{
-			name: "database create, --synchronous-replication without 2",
-			args: []string{"database", "create", "--name", "mydb",
-				"--size", "small", "--replicas", "1",
-				"--synchronous-replication"},
-			want: "--synchronous-replication is accepted only with --replicas 2",
-		},
-		{
-			name: "database update, --synchronous-replication with 1",
-			args: []string{"database", "update", usageExitUUID,
-				"--replicas", "1", "--synchronous-replication"},
-			want: "--synchronous-replication can be turned on only with 2 replicas",
-		},
-		{
-			name: "database update, --replicas below range",
-			args: []string{"database", "update", usageExitUUID,
-				"--replicas", "-1"},
-			want: "--replicas must be between 0 and 2, got -1",
-		},
-		{
 			name: "rag update, --embedding-llm-provider anthropic",
 			args: []string{"database", "rag", "update", usageExitUUID,
 				"--embedding-llm-provider", "anthropic"},

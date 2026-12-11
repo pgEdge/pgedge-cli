@@ -71,13 +71,10 @@ func TestParseUUIDArgTakesOnlyAFullUUID(t *testing.T) {
 }
 
 func TestParseServiceType(t *testing.T) {
-	for _, ok := range []string{"mcp", "rag"} {
+	for _, ok := range []string{"mcp", "rag", "postgrest"} {
 		if _, err := parseServiceType(ok); err != nil {
 			t.Errorf("%q rejected: %v", ok, err)
 		}
-	}
-	if _, err := parseServiceType("postgrest"); err == nil {
-		t.Error("postgrest was accepted; managed does not serve it")
 	}
 	_, err := parseServiceType("nope")
 	if err == nil {
@@ -89,7 +86,7 @@ func TestParseServiceType(t *testing.T) {
 	}
 	// The message must list the valid types; that is the whole value of
 	// checking client-side rather than letting the API 400.
-	for _, want := range []string{"mcp", "rag"} {
+	for _, want := range []string{"mcp", "rag", "postgrest"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error does not name %q: %v", want, err)
 		}

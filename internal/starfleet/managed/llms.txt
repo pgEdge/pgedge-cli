@@ -1,8 +1,8 @@
 # pgedge starfleet managed
 
 > pgEdge Starfleet Managed: single-master Postgres hosted and operated
-> by pgEdge, with the MCP and RAG services deployed alongside a
-> database.
+> by pgEdge, with the MCP, RAG and PostgREST services deployed
+> alongside a database.
 
 This is the managed sub-reference of the `starfleet` module, printed by
 `pgedge llms starfleet managed`. It describes only
@@ -31,7 +31,7 @@ an effective default later, the Description says so.
 A managed database runs on infrastructure pgEdge operates: there is no
 cluster to create, no node to place and no cloud account to attach.
 `database` owns the lifecycle and the `allowlist`, `branch`, `mcp`,
-`rag` and `service` subgroups. `backup`, `pg-version`,
+`rag`, `postgrest` and `service` subgroups. `backup`, `pg-version`,
 `region`, `size` and `task` are the other groups, and `client-ip`
 prints the address the API sees you arriving from.
 
@@ -109,7 +109,7 @@ The two trees read alike, and these are the rules byoc does not share:
   `rag update` and `service remove` need no keys. Deploying a new
   service still does.
 - **A service is addressed by type**, at most one of each per
-  database. The service types are `mcp` and `rag`.
+  database: `mcp`, `rag` or `postgrest`.
 - **No built-in role is a Postgres superuser**, unlike byoc's admin.
   The `loading-data` page says what that means for extensions and a
   data load.

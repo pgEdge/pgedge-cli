@@ -127,7 +127,7 @@ Postgres databases hosted and operated by pgEdge.
 
 Use these commands to list, inspect, create, update, resize and
 delete databases, to rotate their role passwords, and to manage the
-services (MCP, RAG) deployed alongside them.
+services (MCP, RAG, PostgREST) deployed alongside them.
 
 Example:
   pgedge starfleet managed database list
@@ -157,6 +157,7 @@ Example:
 		NewDatabaseAllowlistCmd(rt),
 		NewDatabaseServiceCmd(rt),
 		NewDatabaseMCPCmd(rt),
+		NewDatabasePostgRESTCmd(rt),
 		NewDatabaseRAGCmd(rt),
 	)
 	return cmd
@@ -802,7 +803,7 @@ or deletion protection.
 
 Only the flags you pass are changed. Size is not updatable here —
 use 'pgedge starfleet managed database resize'. Services are managed by the
-mcp, rag and service subcommands.
+mcp, rag, postgrest and service subcommands.
 
 With --deletion-protection, the API refuses to delete the database
 until it is turned off again. That is enforced server-side, so it

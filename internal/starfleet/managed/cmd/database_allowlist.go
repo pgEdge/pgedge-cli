@@ -27,7 +27,7 @@ connection; a database with no rules is closed and reaches nobody.
 
 A database has one list for its Postgres endpoint and one more for
 each service deployed on it. Every verb edits the Postgres list unless
---service names a service type (mcp or rag), in which case
+--service names a service type (mcp, rag or postgrest), in which case
 it edits that service's own list. Nothing is shared between them.
 
 A rule is an IPv4 address or CIDR block. The API stores a bare address
@@ -60,7 +60,7 @@ Example:
 func addServiceFlag(cmd *cobra.Command, svcType *string) {
 	cmd.Flags().StringVar(svcType, "service", "",
 		"Edit this service's own allowlist instead of the Postgres "+
-			"endpoint's: mcp or rag")
+			"endpoint's: mcp, rag or postgrest")
 }
 
 var allowlistRuleColumns = []string{"CIDR", "LABEL"}

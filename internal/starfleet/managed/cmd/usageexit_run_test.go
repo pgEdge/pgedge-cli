@@ -29,6 +29,25 @@ func TestManagedClientSideRefusalsExitTwo(t *testing.T) {
 		want string
 	}{
 		{
+			name: "postgrest deploy, --served-schemas explicitly empty",
+			args: []string{"database", "postgrest", "deploy", usageExitUUID,
+				"--served-schemas", ""},
+			want: "--served-schemas takes 1 to 16 schemas, got 0",
+		},
+		{
+			name: "postgrest deploy, --served-schemas bad name",
+			args: []string{"database", "postgrest", "deploy", usageExitUUID,
+				"--served-schemas", "public,My-Schema"},
+			want: `"My-Schema" is not a schema name the API accepts`,
+		},
+		{
+			name: "postgrest deploy, --cors-allowed-origins over 255",
+			args: []string{"database", "postgrest", "deploy", usageExitUUID,
+				"--cors", "--cors-allowed-origins",
+				"https://" + strings.Repeat("a", 248)},
+			want: "an origin is at most 255 characters, got 256",
+		},
+		{
 			name: "rag update, --embedding-llm-provider anthropic",
 			args: []string{"database", "rag", "update", usageExitUUID,
 				"--embedding-llm-provider", "anthropic"},
@@ -65,13 +84,12 @@ func TestManagedClientSideRefusalsExitTwo(t *testing.T) {
 		})
 	}
 
-	t.Run("control: a valid rag update reaches credentials",
+	t.Run("control: a complete postgrest deploy reaches credentials",
 		func(t *testing.T) {
 			rt, _, _ := testsupport.NewRuntime(t, "", "text")
 			var out bytes.Buffer
-			err := runManaged(t, rt, &out, "database", "rag",
-				"update", usageExitUUID, "--embedding-llm-provider",
-				"voyage")
+			err := runManaged(t, rt, &out, "database", "postgrest",
+				"deploy", usageExitUUID, "--served-schemas", "public")
 			if err == nil {
 				t.Fatal("want a credential failure, got nil")
 			}

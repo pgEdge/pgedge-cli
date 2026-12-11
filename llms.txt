@@ -31,7 +31,7 @@ in rather than the whole module:
 | Sub-reference | Print with | Covers |
 |---------------|-----------|--------|
 | `starfleet byoc` | `pgedge llms starfleet byoc` | pgEdge BYOC clusters, databases, backups, ingresses, tasks |
-| `starfleet managed` | `pgedge llms starfleet managed` | pgEdge Managed single-master databases and their MCP and RAG services |
+| `starfleet managed` | `pgedge llms starfleet managed` | pgEdge Managed single-master databases and their MCP, RAG and PostgREST services |
 
 Each of those is itself an index ending in a Pages table, one page
 per resource, read with the command path (`pgedge llms starfleet byoc

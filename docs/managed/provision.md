@@ -134,8 +134,8 @@ database already `modifying` because of an earlier one of the six:
 - `database resize`
 - `backup restore`
 - `database rotate-password`
-- a services write: `database mcp` or `database rag` with `deploy`
-  or `update`, plus `database service remove`
+- a services write: `database mcp`, `database rag` or `database
+  postgrest` with `deploy` or `update`, plus `database service remove`
 - a `database allowlist` change
 - `backup create`
 
@@ -143,7 +143,7 @@ database already `modifying` because of an earlier one of the six:
 
     pgedge starfleet managed database service remove <db-id> mcp
 
-The type is `mcp` or `rag`. Remove is destructive, so it
+The type is `mcp`, `rag` or `postgrest`. Remove is destructive, so it
 prompts unless `--force` is given.
 
 The six share no completion signal. The first five are refused the same way:

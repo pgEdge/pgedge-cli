@@ -98,7 +98,7 @@ The asynchronous commands in each module:
 | Module | Asynchronous commands |
 |---|---|
 | byoc | `cluster create/update/delete`, `database create/delete/restore/rotate-password`, `database mcp/rag/postgrest deploy` and `update`, `database service remove`, `ingress create/delete`, `backup-store create/delete` |
-| managed | `database create/delete/resize/rotate-password`, `backup create/restore`, `database branch create/delete`, `database allowlist add/remove/set/open/clear`, `database mcp/rag deploy` and `update`, `database mcp/rag apply`, `database service remove` |
+| managed | `database create/delete/resize/rotate-password`, `backup create/restore`, `database branch create/delete`, `database allowlist add/remove/set/open/clear`, `database mcp/rag/postgrest deploy` and `update`, `database mcp/rag apply`, `database service remove` |
 | controlplane | `database create/update/delete/restore/upgrade`, `database node backup/switchover/failover`, `database instance start/stop/restart`, `host remove`, `task cancel` |
 
 byoc `backup create` looks asynchronous and is not served by a wait

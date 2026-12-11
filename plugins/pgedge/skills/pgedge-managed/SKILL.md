@@ -7,13 +7,14 @@ description: >-
   starfleet managed, managed database, creating or resizing a hosted
   pgEdge database, connecting to one, a refused connection, IP
   allowlist, allowing an address, deletion protection, managed regions
-  or sizes, deploying MCP or RAG on a managed database, branching a
-  managed database, a copy-on-write branch, a managed database's
-  backups, or another Postgres database created inside a managed
-  database. There are no clusters or nodes to place a managed database
-  on. For databases in your own cloud account use the pgedge-byoc
-  skill, for a self-hosted Control Plane use pgedge-controlplane, and
-  for authentication use pgedge-starfleet.
+  or sizes, deploying MCP, RAG or PostgREST on a managed database, a
+  PostgREST API key, branching a managed database, a copy-on-write
+  branch, a managed database's backups, or another Postgres database
+  created inside a managed database. There are no clusters or nodes
+  to place a managed database on. For databases in your own cloud
+  account use the pgedge-byoc skill, for a self-hosted Control Plane
+  use pgedge-controlplane, and for authentication use
+  pgedge-starfleet.
 ---
 
 # pgEdge Managed Skill
@@ -88,9 +89,11 @@ Each page prints with `pgedge llms starfleet managed <page>`:
 | Take, list or delete a branch | `database branch` |
 | Deploy or update an MCP server | `database mcp` |
 | Deploy or update a RAG pipeline | `database rag` |
+| Deploy or update PostgREST, or create, list or revoke its API keys | `database postgrest` |
 | Wait for a database to be available | `database wait` |
 | List, read or remove a deployed service | `database service` |
 | Call a deployed MCP or RAG service from a client | `connecting-a-client` |
+| Call a deployed PostgREST API from a client | `database postgrest` |
 | Load a schema and data, or install an extension | `loading-data` |
 | Create another Postgres database inside one, and connect to it | `loading-data` |
 | Read metrics | `database metrics` |
@@ -107,11 +110,13 @@ and connecting to it reads `database` and then `database allowlist`.
 
 Each rule is stated in full on the page named beside it.
 
-- **Pass `--wait` on every write in a script.** A write exits 0 when
+- **Pass `--wait` on every write in a script.** `postgrest key create`
+  and `key revoke` take no `--wait`: run `database wait` after them
+  instead. A write exits 0 when
   the API accepts it, not when the work finishes. With `--wait` it
   ends at exit status 0 only when the database, branch or backup has
-  reached its end status, so no follow-up read is needed. The index's "Asynchronous
-  verbs" section has the exit statuses.
+  reached its end status, so no follow-up read is needed. The
+  index's "Asynchronous verbs" section has the exit statuses.
 - **Run writes one at a time.** Most writes need the database
   `available` and refuse a busy one. Several branch creates sent
   together can fail, so create branches one at a time, each with
@@ -146,12 +151,15 @@ Each rule is stated in full on the page named beside it.
   and `database rag apply` deploy when the service is absent and
   update it otherwise, with one exit status. Never choose between
   `deploy` and `update` from a `service get` yourself. See `database
-  mcp` and `database rag`.
-- **Ask a service whether it is ready.** A service's `state` and a
-  succeeded task do not mean the endpoint answers. See
+  mcp` and `database rag`. PostgREST has no `apply`: run `postgrest
+  deploy` once, then `postgrest update`. See `database postgrest`.
+- **Ask an MCP or RAG service whether it is ready.** A service's
+  `state` and a succeeded task do not mean the endpoint answers. See
   `connecting-a-client`.
 - **Attach to a known task with `task wait`.** Do not run `task list`
   in a shell loop to follow a task whose ID you already have. See
   `task`.
-- **Offer only `mcp` and `rag` as services.** They are the managed
-  service types.
+- **Run `database wait` after a PostgREST key create or revoke.**
+  Either one leaves the database briefly busy. A deploy, update,
+  allowlist write or service removal sent in that window is refused.
+  Further key creates and revokes are not. See `database postgrest`.

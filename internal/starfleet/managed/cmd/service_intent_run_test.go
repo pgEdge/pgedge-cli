@@ -23,7 +23,7 @@ import (
 // regression in either direction surfaces here rather than only in a
 // service-specific test that happens to also exercise it.
 //
-// ragOnlyServiceJSON lets the mcp cases
+// ragOnlyServiceJSON and postgrestOnlyServiceJSON let the mcp cases
 // prove the guard matches on TYPE, not on "any service is deployed" —
 // cell 5 of the matrix below.
 
@@ -36,9 +36,14 @@ const ragOnlyServiceJSON = `[
 			{"table":"t","text_column":"c","vector_column":"v"}]}]}}
 ]`
 
+const postgrestOnlyServiceJSON = `[
+	{"service_id":"pgr00001","service_type":"postgrest","state":"running",
+	 "postgrest_config":{"served_schemas":["public","api"],"cors":{"enabled":true,"allowed_origins":["https://app.example.com"]}}}
+]`
+
 // requireExitOne asserts err is an *ExitError with ExitGeneral (1) —
-// the precedent set by the existing "no RAG service deployed" sibling
-// error (database_rag.go).
+// the precedent set by the existing "no RAG/PostgREST service
+// deployed" sibling errors (database_rag.go, database_postgrest.go).
 func requireExitOne(t *testing.T, err error) {
 	t.Helper()
 	if err == nil {
@@ -311,6 +316,97 @@ func TestServiceIntentRAG(t *testing.T) {
 			args := ragDeployArgs(t, testDatabaseID)
 			if err := runAuthed(t, rt, out, url, args...); err != nil {
 				t.Fatalf("rag deploy alongside an existing mcp "+
+					"service: %v", err)
+			}
+			if rec.Calls != 1 {
+				t.Errorf("Calls = %d, want exactly 1 PATCH — the guard "+
+					"must match on type, not on \"any service exists\"",
+					rec.Calls)
+			}
+		})
+}
+
+// --- postgrest ---
+
+func TestServiceIntentPostgREST(t *testing.T) {
+	t.Run("cell 1: deploy, absent -> one PATCH", func(t *testing.T) {
+		rec := &captureRequest{}
+		url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+			rec, databaseJSON(testDatabaseID, ""),
+			http.StatusOK, databaseJSON(testDatabaseID, "")))
+		rt, out, _ := testsupport.NewRuntime(t, "", "text")
+		if err := runAuthed(t, rt, out, url, "database", "postgrest",
+			"deploy", testDatabaseID, "--served-schemas", "public"); err != nil {
+			t.Fatalf("postgrest deploy: %v", err)
+		}
+		if rec.Calls != 1 {
+			t.Errorf("Calls = %d, want exactly 1 PATCH", rec.Calls)
+		}
+	})
+
+	t.Run("cell 2: deploy, present -> exit 1, names update, no writes",
+		func(t *testing.T) {
+			rec := &captureRequest{}
+			url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+				rec, databaseJSON(testDatabaseID, postgrestOnlyServiceJSON),
+				http.StatusOK, databaseJSON(testDatabaseID, "")))
+			rt, out, _ := testsupport.NewRuntime(t, "", "text")
+			err := runAuthed(t, rt, out, url, "database", "postgrest",
+				"deploy", testDatabaseID, "--served-schemas", "public")
+			requireExitOne(t, err)
+			if !strings.Contains(err.Error(), "postgrest update") {
+				t.Errorf("error does not name postgrest update: %v", err)
+			}
+			if rec.Calls != 0 {
+				t.Errorf("Calls = %d, want 0 — a write reached the "+
+					"stub despite the guard", rec.Calls)
+			}
+		})
+
+	t.Run("cell 3: update, present -> one PATCH", func(t *testing.T) {
+		rec := &captureRequest{}
+		url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+			rec, databaseJSON(testDatabaseID, postgrestOnlyServiceJSON),
+			http.StatusOK, databaseJSON(testDatabaseID, "")))
+		rt, out, _ := testsupport.NewRuntime(t, "", "text")
+		if err := runAuthed(t, rt, out, url, "database", "postgrest",
+			"update", testDatabaseID, "--cors=false"); err != nil {
+			t.Fatalf("postgrest update: %v", err)
+		}
+		if rec.Calls != 1 {
+			t.Errorf("Calls = %d, want exactly 1 PATCH", rec.Calls)
+		}
+	})
+
+	t.Run("cell 4: update, absent -> exit 1, names deploy, no writes",
+		func(t *testing.T) {
+			rec := &captureRequest{}
+			url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+				rec, databaseJSON(testDatabaseID, ""),
+				http.StatusOK, databaseJSON(testDatabaseID, "")))
+			rt, out, _ := testsupport.NewRuntime(t, "", "text")
+			err := runAuthed(t, rt, out, url, "database", "postgrest",
+				"update", testDatabaseID, "--cors=false")
+			requireExitOne(t, err)
+			if !strings.Contains(err.Error(), "postgrest deploy") {
+				t.Errorf("error does not name postgrest deploy: %v", err)
+			}
+			if rec.Calls != 0 {
+				t.Errorf("Calls = %d, want 0 — a write reached the "+
+					"stub despite the guard", rec.Calls)
+			}
+		})
+
+	t.Run("cell 5: deploy, a different type deployed -> allowed",
+		func(t *testing.T) {
+			rec := &captureRequest{}
+			url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+				rec, databaseJSON(testDatabaseID, mcpServiceJSON),
+				http.StatusOK, databaseJSON(testDatabaseID, "")))
+			rt, out, _ := testsupport.NewRuntime(t, "", "text")
+			if err := runAuthed(t, rt, out, url, "database", "postgrest",
+				"deploy", testDatabaseID, "--served-schemas", "public"); err != nil {
+				t.Fatalf("postgrest deploy alongside an existing mcp "+
 					"service: %v", err)
 			}
 			if rec.Calls != 1 {

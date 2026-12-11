@@ -17,13 +17,14 @@ Manage branches of a managed database
 
 A branch is a copy-on-write copy of a managed database: its size,
 Postgres version, options and service configuration at the moment it
-is taken. Nothing propagates afterward in either direction, so a
+is taken, except PostgREST. A branch gets no PostgREST service, even
+when the source runs one. Nothing propagates afterward in either direction, so a
 write to the source after branching never reaches the branch and a
 write to the branch never reaches the source.
 
 A branch's Postgres allowlist copies the source's current rules at
-creation and is then fixed; each AI service's own allowlist is copied
-the same way with its service config. To change either, recreate the
+creation and is then fixed; each copied service's own allowlist is
+copied the same way with its service config. To change either, recreate the
 branch. `source_branch_id` (branching a branch) is reserved and
 refused until that ships, so every branch today is taken directly
 from a database.

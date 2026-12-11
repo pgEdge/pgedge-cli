@@ -103,6 +103,45 @@ func (e MCPServiceConfigEmbeddingProvider) Valid() bool {
 	}
 }
 
+// Defines values for PostgRESTKeyKind.
+const (
+	Publishable PostgRESTKeyKind = "publishable"
+	Secret      PostgRESTKeyKind = "secret"
+)
+
+// Valid indicates whether the value is a known member of the PostgRESTKeyKind enum.
+func (e PostgRESTKeyKind) Valid() bool {
+	switch e {
+	case Publishable:
+		return true
+	case Secret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostgRESTKeyStatus.
+const (
+	PostgRESTKeyStatusActive  PostgRESTKeyStatus = "active"
+	PostgRESTKeyStatusPending PostgRESTKeyStatus = "pending"
+	PostgRESTKeyStatusRefused PostgRESTKeyStatus = "refused"
+)
+
+// Valid indicates whether the value is a known member of the PostgRESTKeyStatus enum.
+func (e PostgRESTKeyStatus) Valid() bool {
+	switch e {
+	case PostgRESTKeyStatusActive:
+		return true
+	case PostgRESTKeyStatusPending:
+		return true
+	case PostgRESTKeyStatusRefused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RAGCompletionLLMConfigProvider.
 const (
 	RAGCompletionLLMConfigProviderAnthropic RAGCompletionLLMConfigProvider = "anthropic"
@@ -180,19 +219,19 @@ func (e SizeQosClass) Valid() bool {
 
 // Defines values for SizeStatus.
 const (
-	Active     SizeStatus = "active"
-	Deprecated SizeStatus = "deprecated"
-	Retired    SizeStatus = "retired"
+	SizeStatusActive     SizeStatus = "active"
+	SizeStatusDeprecated SizeStatus = "deprecated"
+	SizeStatusRetired    SizeStatus = "retired"
 )
 
 // Valid indicates whether the value is a known member of the SizeStatus enum.
 func (e SizeStatus) Valid() bool {
 	switch e {
-	case Active:
+	case SizeStatusActive:
 		return true
-	case Deprecated:
+	case SizeStatusDeprecated:
 		return true
-	case Retired:
+	case SizeStatusRetired:
 		return true
 	default:
 		return false
@@ -374,7 +413,7 @@ type Branch struct {
 	Port   *int   `json:"port,omitempty"`
 	Region string `json:"region"`
 
-	// Services AI services on the branch, copied from the source's configuration at creation with the branch's own secrets: each MCP service gets a freshly minted bearer token (the source's tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source's provider API keys are inherited so embedding and completion calls work as they do on the source. Like every branch property, the services are fixed at creation.
+	// Services AI services on the branch, copied from the source's configuration at creation, except PostgREST, which branches don't run yet, with the branch's own secrets: each MCP service gets a freshly minted bearer token (the source's tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source's provider API keys are inherited so embedding and completion calls work as they do on the source. Like every branch property, the services are fixed at creation.
 	Services *[]ServiceConfig `json:"services,omitempty"`
 
 	// Size Managed size name, copied from the source at creation.
@@ -440,6 +479,18 @@ type CreateManagedDatabaseInput struct {
 
 // CreateManagedDatabaseInputPgVersion PostgreSQL major version. Fixed for the life of the database; defaults to the newest supported version when omitted.
 type CreateManagedDatabaseInputPgVersion string
+
+// CreatePostgRESTKeyRequest defines model for CreatePostgRESTKeyRequest.
+type CreatePostgRESTKeyRequest struct {
+	// Kind publishable keys act as anon and are meant for browsers; secret keys act as a role you choose and are meant for your own servers.
+	Kind PostgRESTKeyKind `json:"kind"`
+
+	// Name A name for the key, unique among the database's keys.
+	Name string `json:"name"`
+
+	// Role The role a secret key acts as: a role you created. Required for a secret key; not accepted for a publishable key, which always acts as anon.
+	Role *string `json:"role,omitempty"`
+}
 
 // CreateRestoreRequest defines model for CreateRestoreRequest.
 type CreateRestoreRequest struct {
@@ -632,6 +683,39 @@ type PostgRESTCorsConfig struct {
 	Enabled bool `json:"enabled"`
 }
 
+// PostgRESTKey defines model for PostgRESTKey.
+type PostgRESTKey struct {
+	// CreatedAt When the key was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Id The key's ID.
+	Id string `json:"id"`
+
+	// Kind publishable keys act as anon and are meant for browsers; secret keys act as a role you choose and are meant for your own servers.
+	Kind PostgRESTKeyKind `json:"kind"`
+
+	// Name The key's name.
+	Name string `json:"name"`
+
+	// Role The role the key acts as.
+	Role string `json:"role"`
+
+	// Status Whether the database lets the key act as its role: "active" once the role is accepted, "refused" when it isn't (status_message says why), and "pending" until the role has been checked. A publishable key is active before its first check. When a refused setup takes the API down, every key is refused with that reason. Fix what a refusal names, then create a new key for its role to have it checked again.
+	Status PostgRESTKeyStatus `json:"status"`
+
+	// StatusMessage Why the database refused the key's role, or PostgREST's setup. Present only when status is "refused".
+	StatusMessage *string `json:"status_message,omitempty"`
+
+	// Token The key itself, sent in the apikey or Authorization header. Always present for a publishable key; for a secret key, present only in the response that creates it.
+	Token *string `json:"token,omitempty"`
+}
+
+// PostgRESTKeyKind publishable keys act as anon and are meant for browsers; secret keys act as a role you choose and are meant for your own servers.
+type PostgRESTKeyKind string
+
+// PostgRESTKeyStatus Whether the database lets the key act as its role: "active" once the role is accepted, "refused" when it isn't (status_message says why), and "pending" until the role has been checked. A publishable key is active before its first check. When a refused setup takes the API down, every key is refused with that reason. Fix what a refusal names, then create a new key for its role to have it checked again.
+type PostgRESTKeyStatus string
+
 // PostgRESTServiceConfig PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
 type PostgRESTServiceConfig struct {
 	// Cors Browser origins allowed to call the API. Off by default; enable when a browser-hosted client calls the API from another origin.
@@ -785,8 +869,11 @@ type ServiceConfig struct {
 	// ServiceType Type of service to deploy.
 	ServiceType ServiceConfigServiceType `json:"service_type"`
 
-	// State Runtime state of the service, observed on the deployment actually serving it: "running" once it is serving its current configuration, "failed" if it did not come up, and "pending" while a change to the database is still being applied. A configuration change is live on a service only once this reads "running" again.
+	// State Runtime state of the service, observed on the deployment actually serving it: "running" once it is serving its current configuration, "failed" if it did not come up, and "pending" while a change to the database is still being applied. A PostgREST service reads "refused" when the database refused its saved configuration and it is still serving the previous one; state_message says why. A configuration change is live on a service only once this reads "running" again.
 	State *string `json:"state,omitempty"`
+
+	// StateMessage Why the service isn't serving its saved configuration, for example the reason the database refused a PostgREST change. Fix what it names and save the services again. Present only alongside a "refused" or "failed" state.
+	StateMessage *string `json:"state_message,omitempty"`
 
 	// TargetNodes Ordered list of database node names to include in the MCP service connection string. Nodes are tried in the order listed. Omit to connect to all nodes with the local node first.
 	TargetNodes *[]string `json:"target_nodes,omitempty"`
@@ -1141,6 +1228,12 @@ type CreateBackupJSONRequestBody = CreateBackupRequest
 // CreateBranchJSONRequestBody defines body for CreateBranch for application/json ContentType.
 type CreateBranchJSONRequestBody = CreateBranchRequest
 
+// CreateBranchPostgRESTKeyJSONRequestBody defines body for CreateBranchPostgRESTKey for application/json ContentType.
+type CreateBranchPostgRESTKeyJSONRequestBody = CreatePostgRESTKeyRequest
+
+// CreatePostgRESTKeyJSONRequestBody defines body for CreatePostgRESTKey for application/json ContentType.
+type CreatePostgRESTKeyJSONRequestBody = CreatePostgRESTKeyRequest
+
 // RestoreManagedDatabaseJSONRequestBody defines body for RestoreManagedDatabase for application/json ContentType.
 type RestoreManagedDatabaseJSONRequestBody = CreateRestoreRequest
 
@@ -1273,11 +1366,33 @@ type ClientInterface interface {
 	// GetBranchMetrics request
 	GetBranchMetrics(ctx context.Context, id UUID, branchId UUID, params *GetBranchMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListBranchPostgRESTKeys request
+	ListBranchPostgRESTKeys(ctx context.Context, id UUID, branchId UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateBranchPostgRESTKeyWithBody request with any body
+	CreateBranchPostgRESTKeyWithBody(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateBranchPostgRESTKey(ctx context.Context, id UUID, branchId UUID, body CreateBranchPostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeBranchPostgRESTKey request
+	RevokeBranchPostgRESTKey(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetManagedDatabaseLogs request
 	GetManagedDatabaseLogs(ctx context.Context, id UUID, params *GetManagedDatabaseLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetManagedDatabaseMetrics request
 	GetManagedDatabaseMetrics(ctx context.Context, id UUID, params *GetManagedDatabaseMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPostgRESTKeys request
+	ListPostgRESTKeys(ctx context.Context, id UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePostgRESTKeyWithBody request with any body
+	CreatePostgRESTKeyWithBody(ctx context.Context, id UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreatePostgRESTKey(ctx context.Context, id UUID, body CreatePostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokePostgRESTKey request
+	RevokePostgRESTKey(ctx context.Context, id UUID, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RestoreManagedDatabaseWithBody request with any body
 	RestoreManagedDatabaseWithBody(ctx context.Context, id UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1542,6 +1657,54 @@ func (c *Client) GetBranchMetrics(ctx context.Context, id UUID, branchId UUID, p
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListBranchPostgRESTKeys(ctx context.Context, id UUID, branchId UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBranchPostgRESTKeysRequest(c.Server, id, branchId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateBranchPostgRESTKeyWithBody(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBranchPostgRESTKeyRequestWithBody(c.Server, id, branchId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateBranchPostgRESTKey(ctx context.Context, id UUID, branchId UUID, body CreateBranchPostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBranchPostgRESTKeyRequest(c.Server, id, branchId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RevokeBranchPostgRESTKey(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeBranchPostgRESTKeyRequest(c.Server, id, branchId, keyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetManagedDatabaseLogs(ctx context.Context, id UUID, params *GetManagedDatabaseLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetManagedDatabaseLogsRequest(c.Server, id, params)
 	if err != nil {
@@ -1556,6 +1719,54 @@ func (c *Client) GetManagedDatabaseLogs(ctx context.Context, id UUID, params *Ge
 
 func (c *Client) GetManagedDatabaseMetrics(ctx context.Context, id UUID, params *GetManagedDatabaseMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetManagedDatabaseMetricsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListPostgRESTKeys(ctx context.Context, id UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPostgRESTKeysRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreatePostgRESTKeyWithBody(ctx context.Context, id UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePostgRESTKeyRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreatePostgRESTKey(ctx context.Context, id UUID, body CreatePostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePostgRESTKeyRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RevokePostgRESTKey(ctx context.Context, id UUID, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokePostgRESTKeyRequest(c.Server, id, keyId)
 	if err != nil {
 		return nil, err
 	}
@@ -2704,6 +2915,149 @@ func NewGetBranchMetricsRequest(server string, id UUID, branchId UUID, params *G
 	return req, nil
 }
 
+// NewListBranchPostgRESTKeysRequest generates requests for ListBranchPostgRESTKeys
+func NewListBranchPostgRESTKeysRequest(server string, id UUID, branchId UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "branch_id", branchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/branches/%s/postgrest/keys", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateBranchPostgRESTKeyRequest calls the generic CreateBranchPostgRESTKey builder with application/json body
+func NewCreateBranchPostgRESTKeyRequest(server string, id UUID, branchId UUID, body CreateBranchPostgRESTKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateBranchPostgRESTKeyRequestWithBody(server, id, branchId, "application/json", bodyReader)
+}
+
+// NewCreateBranchPostgRESTKeyRequestWithBody generates requests for CreateBranchPostgRESTKey with any type of body
+func NewCreateBranchPostgRESTKeyRequestWithBody(server string, id UUID, branchId UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "branch_id", branchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/branches/%s/postgrest/keys", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevokeBranchPostgRESTKeyRequest generates requests for RevokeBranchPostgRESTKey
+func NewRevokeBranchPostgRESTKeyRequest(server string, id UUID, branchId UUID, keyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "branch_id", branchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "key_id", keyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/branches/%s/postgrest/keys/%s", pathParam0, pathParam1, pathParam2)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetManagedDatabaseLogsRequest generates requests for GetManagedDatabaseLogs
 func NewGetManagedDatabaseLogsRequest(server string, id UUID, params *GetManagedDatabaseLogsParams) (*http.Request, error) {
 	var err error
@@ -2867,6 +3221,128 @@ func NewGetManagedDatabaseMetricsRequest(server string, id UUID, params *GetMana
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListPostgRESTKeysRequest generates requests for ListPostgRESTKeys
+func NewListPostgRESTKeysRequest(server string, id UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/postgrest/keys", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePostgRESTKeyRequest calls the generic CreatePostgRESTKey builder with application/json body
+func NewCreatePostgRESTKeyRequest(server string, id UUID, body CreatePostgRESTKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePostgRESTKeyRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCreatePostgRESTKeyRequestWithBody generates requests for CreatePostgRESTKey with any type of body
+func NewCreatePostgRESTKeyRequestWithBody(server string, id UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/postgrest/keys", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRevokePostgRESTKeyRequest generates requests for RevokePostgRESTKey
+func NewRevokePostgRESTKeyRequest(server string, id UUID, keyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "key_id", keyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/postgrest/keys/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -3427,11 +3903,33 @@ type ClientWithResponsesInterface interface {
 	// GetBranchMetricsWithResponse request
 	GetBranchMetricsWithResponse(ctx context.Context, id UUID, branchId UUID, params *GetBranchMetricsParams, reqEditors ...RequestEditorFn) (*GetBranchMetricsResponse, error)
 
+	// ListBranchPostgRESTKeysWithResponse request
+	ListBranchPostgRESTKeysWithResponse(ctx context.Context, id UUID, branchId UUID, reqEditors ...RequestEditorFn) (*ListBranchPostgRESTKeysResponse, error)
+
+	// CreateBranchPostgRESTKeyWithBodyWithResponse request with any body
+	CreateBranchPostgRESTKeyWithBodyWithResponse(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBranchPostgRESTKeyResponse, error)
+
+	CreateBranchPostgRESTKeyWithResponse(ctx context.Context, id UUID, branchId UUID, body CreateBranchPostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBranchPostgRESTKeyResponse, error)
+
+	// RevokeBranchPostgRESTKeyWithResponse request
+	RevokeBranchPostgRESTKeyWithResponse(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*RevokeBranchPostgRESTKeyResponse, error)
+
 	// GetManagedDatabaseLogsWithResponse request
 	GetManagedDatabaseLogsWithResponse(ctx context.Context, id UUID, params *GetManagedDatabaseLogsParams, reqEditors ...RequestEditorFn) (*GetManagedDatabaseLogsResponse, error)
 
 	// GetManagedDatabaseMetricsWithResponse request
 	GetManagedDatabaseMetricsWithResponse(ctx context.Context, id UUID, params *GetManagedDatabaseMetricsParams, reqEditors ...RequestEditorFn) (*GetManagedDatabaseMetricsResponse, error)
+
+	// ListPostgRESTKeysWithResponse request
+	ListPostgRESTKeysWithResponse(ctx context.Context, id UUID, reqEditors ...RequestEditorFn) (*ListPostgRESTKeysResponse, error)
+
+	// CreatePostgRESTKeyWithBodyWithResponse request with any body
+	CreatePostgRESTKeyWithBodyWithResponse(ctx context.Context, id UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePostgRESTKeyResponse, error)
+
+	CreatePostgRESTKeyWithResponse(ctx context.Context, id UUID, body CreatePostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePostgRESTKeyResponse, error)
+
+	// RevokePostgRESTKeyWithResponse request
+	RevokePostgRESTKeyWithResponse(ctx context.Context, id UUID, keyId string, reqEditors ...RequestEditorFn) (*RevokePostgRESTKeyResponse, error)
 
 	// RestoreManagedDatabaseWithBodyWithResponse request with any body
 	RestoreManagedDatabaseWithBodyWithResponse(ctx context.Context, id UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RestoreManagedDatabaseResponse, error)
@@ -3972,6 +4470,106 @@ func (r GetBranchMetricsResponse) ContentType() string {
 	return ""
 }
 
+type ListBranchPostgRESTKeysResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]PostgRESTKey
+	JSON401      *Error
+	JSON404      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBranchPostgRESTKeysResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBranchPostgRESTKeysResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListBranchPostgRESTKeysResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateBranchPostgRESTKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *PostgRESTKey
+	JSON400      *Error
+	JSON401      *Error
+	JSON404      *Error
+	JSON409      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateBranchPostgRESTKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateBranchPostgRESTKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateBranchPostgRESTKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeBranchPostgRESTKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON401      *Error
+	JSON404      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeBranchPostgRESTKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeBranchPostgRESTKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeBranchPostgRESTKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetManagedDatabaseLogsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4034,6 +4632,106 @@ func (r GetManagedDatabaseMetricsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetManagedDatabaseMetricsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPostgRESTKeysResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]PostgRESTKey
+	JSON401      *Error
+	JSON404      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPostgRESTKeysResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPostgRESTKeysResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPostgRESTKeysResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePostgRESTKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *PostgRESTKey
+	JSON400      *Error
+	JSON401      *Error
+	JSON404      *Error
+	JSON409      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePostgRESTKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePostgRESTKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePostgRESTKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokePostgRESTKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON401      *Error
+	JSON404      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokePostgRESTKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokePostgRESTKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokePostgRESTKeyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -4535,6 +5233,41 @@ func (c *ClientWithResponses) GetBranchMetricsWithResponse(ctx context.Context, 
 	return ParseGetBranchMetricsResponse(rsp)
 }
 
+// ListBranchPostgRESTKeysWithResponse request returning *ListBranchPostgRESTKeysResponse
+func (c *ClientWithResponses) ListBranchPostgRESTKeysWithResponse(ctx context.Context, id UUID, branchId UUID, reqEditors ...RequestEditorFn) (*ListBranchPostgRESTKeysResponse, error) {
+	rsp, err := c.ListBranchPostgRESTKeys(ctx, id, branchId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBranchPostgRESTKeysResponse(rsp)
+}
+
+// CreateBranchPostgRESTKeyWithBodyWithResponse request with arbitrary body returning *CreateBranchPostgRESTKeyResponse
+func (c *ClientWithResponses) CreateBranchPostgRESTKeyWithBodyWithResponse(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBranchPostgRESTKeyResponse, error) {
+	rsp, err := c.CreateBranchPostgRESTKeyWithBody(ctx, id, branchId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateBranchPostgRESTKeyResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateBranchPostgRESTKeyWithResponse(ctx context.Context, id UUID, branchId UUID, body CreateBranchPostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBranchPostgRESTKeyResponse, error) {
+	rsp, err := c.CreateBranchPostgRESTKey(ctx, id, branchId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateBranchPostgRESTKeyResponse(rsp)
+}
+
+// RevokeBranchPostgRESTKeyWithResponse request returning *RevokeBranchPostgRESTKeyResponse
+func (c *ClientWithResponses) RevokeBranchPostgRESTKeyWithResponse(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*RevokeBranchPostgRESTKeyResponse, error) {
+	rsp, err := c.RevokeBranchPostgRESTKey(ctx, id, branchId, keyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeBranchPostgRESTKeyResponse(rsp)
+}
+
 // GetManagedDatabaseLogsWithResponse request returning *GetManagedDatabaseLogsResponse
 func (c *ClientWithResponses) GetManagedDatabaseLogsWithResponse(ctx context.Context, id UUID, params *GetManagedDatabaseLogsParams, reqEditors ...RequestEditorFn) (*GetManagedDatabaseLogsResponse, error) {
 	rsp, err := c.GetManagedDatabaseLogs(ctx, id, params, reqEditors...)
@@ -4551,6 +5284,41 @@ func (c *ClientWithResponses) GetManagedDatabaseMetricsWithResponse(ctx context.
 		return nil, err
 	}
 	return ParseGetManagedDatabaseMetricsResponse(rsp)
+}
+
+// ListPostgRESTKeysWithResponse request returning *ListPostgRESTKeysResponse
+func (c *ClientWithResponses) ListPostgRESTKeysWithResponse(ctx context.Context, id UUID, reqEditors ...RequestEditorFn) (*ListPostgRESTKeysResponse, error) {
+	rsp, err := c.ListPostgRESTKeys(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPostgRESTKeysResponse(rsp)
+}
+
+// CreatePostgRESTKeyWithBodyWithResponse request with arbitrary body returning *CreatePostgRESTKeyResponse
+func (c *ClientWithResponses) CreatePostgRESTKeyWithBodyWithResponse(ctx context.Context, id UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePostgRESTKeyResponse, error) {
+	rsp, err := c.CreatePostgRESTKeyWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePostgRESTKeyResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreatePostgRESTKeyWithResponse(ctx context.Context, id UUID, body CreatePostgRESTKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePostgRESTKeyResponse, error) {
+	rsp, err := c.CreatePostgRESTKey(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePostgRESTKeyResponse(rsp)
+}
+
+// RevokePostgRESTKeyWithResponse request returning *RevokePostgRESTKeyResponse
+func (c *ClientWithResponses) RevokePostgRESTKeyWithResponse(ctx context.Context, id UUID, keyId string, reqEditors ...RequestEditorFn) (*RevokePostgRESTKeyResponse, error) {
+	rsp, err := c.RevokePostgRESTKey(ctx, id, keyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokePostgRESTKeyResponse(rsp)
 }
 
 // RestoreManagedDatabaseWithBodyWithResponse request with arbitrary body returning *RestoreManagedDatabaseResponse
@@ -5427,6 +6195,154 @@ func ParseGetBranchMetricsResponse(rsp *http.Response) (*GetBranchMetricsRespons
 	return response, nil
 }
 
+// ParseListBranchPostgRESTKeysResponse parses an HTTP response from a ListBranchPostgRESTKeysWithResponse call
+func ParseListBranchPostgRESTKeysResponse(rsp *http.Response) (*ListBranchPostgRESTKeysResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBranchPostgRESTKeysResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []PostgRESTKey
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateBranchPostgRESTKeyResponse parses an HTTP response from a CreateBranchPostgRESTKeyWithResponse call
+func ParseCreateBranchPostgRESTKeyResponse(rsp *http.Response) (*CreateBranchPostgRESTKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateBranchPostgRESTKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PostgRESTKey
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeBranchPostgRESTKeyResponse parses an HTTP response from a RevokeBranchPostgRESTKeyWithResponse call
+func ParseRevokeBranchPostgRESTKeyResponse(rsp *http.Response) (*RevokeBranchPostgRESTKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeBranchPostgRESTKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetManagedDatabaseLogsResponse parses an HTTP response from a GetManagedDatabaseLogsWithResponse call
 func ParseGetManagedDatabaseLogsResponse(rsp *http.Response) (*GetManagedDatabaseLogsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -5509,6 +6425,154 @@ func ParseGetManagedDatabaseMetricsResponse(rsp *http.Response) (*GetManagedData
 		}
 		response.JSON400 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListPostgRESTKeysResponse parses an HTTP response from a ListPostgRESTKeysWithResponse call
+func ParseListPostgRESTKeysResponse(rsp *http.Response) (*ListPostgRESTKeysResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPostgRESTKeysResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []PostgRESTKey
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePostgRESTKeyResponse parses an HTTP response from a CreatePostgRESTKeyWithResponse call
+func ParseCreatePostgRESTKeyResponse(rsp *http.Response) (*CreatePostgRESTKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePostgRESTKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PostgRESTKey
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokePostgRESTKeyResponse parses an HTTP response from a RevokePostgRESTKeyWithResponse call
+func ParseRevokePostgRESTKeyResponse(rsp *http.Response) (*RevokePostgRESTKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokePostgRESTKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {

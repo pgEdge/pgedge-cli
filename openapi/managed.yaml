@@ -86,7 +86,7 @@ components:
         region:
           type: string
         services:
-          description: 'AI services on the branch, copied from the source''s configuration at creation with the branch''s own secrets: each MCP service gets a freshly minted bearer token (the source''s tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source''s provider API keys are inherited so embedding and completion calls work as they do on the source. Like every branch property, the services are fixed at creation.'
+          description: 'AI services on the branch, copied from the source''s configuration at creation, except PostgREST, which branches don''t run yet, with the branch''s own secrets: each MCP service gets a freshly minted bearer token (the source''s tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source''s provider API keys are inherited so embedding and completion calls work as they do on the source. Like every branch property, the services are fixed at creation.'
           items:
             $ref: '#/components/schemas/ServiceConfig'
           type: array
@@ -526,6 +526,11 @@ components:
         role:
           description: The role the key acts as.
           type: string
+        status:
+          $ref: '#/components/schemas/PostgRESTKeyStatus'
+        status_message:
+          description: Why the database refused the key's role, or PostgREST's setup. Present only when status is "refused".
+          type: string
         token:
           description: The key itself, sent in the apikey or Authorization header. Always present for a publishable key; for a secret key, present only in the response that creates it.
           type: string
@@ -535,12 +540,20 @@ components:
         - kind
         - role
         - created_at
+        - status
       type: object
     PostgRESTKeyKind:
       description: publishable keys act as anon and are meant for browsers; secret keys act as a role you choose and are meant for your own servers.
       enum:
         - publishable
         - secret
+      type: string
+    PostgRESTKeyStatus:
+      description: 'Whether the database lets the key act as its role: "active" once the role is accepted, "refused" when it isn''t (status_message says why), and "pending" until the role has been checked. A publishable key is active before its first check. When a refused setup takes the API down, every key is refused with that reason. Fix what a refusal names, then create a new key for its role to have it checked again.'
+      enum:
+        - pending
+        - active
+        - refused
       type: string
     PostgRESTServiceConfig:
       description: PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
@@ -758,7 +771,11 @@ components:
             - postgrest
           type: string
         state:
-          description: 'Runtime state of the service, observed on the deployment actually serving it: "running" once it is serving its current configuration, "failed" if it did not come up, and "pending" while a change to the database is still being applied. A configuration change is live on a service only once this reads "running" again.'
+          description: 'Runtime state of the service, observed on the deployment actually serving it: "running" once it is serving its current configuration, "failed" if it did not come up, and "pending" while a change to the database is still being applied. A PostgREST service reads "refused" when the database refused its saved configuration and it is still serving the previous one; state_message says why. A configuration change is live on a service only once this reads "running" again.'
+          readOnly: true
+          type: string
+        state_message:
+          description: Why the service isn't serving its saved configuration, for example the reason the database refused a PostgREST change. Fix what it names and save the services again. Present only alongside a "refused" or "failed" state.
           readOnly: true
           type: string
         target_nodes:
@@ -1918,6 +1935,175 @@ paths:
       summary: Retrieve metrics for a branch.
       tags:
         - branches
+  /managed/v1/databases/{id}/branches/{branch_id}/postgrest/keys:
+    get:
+      description: List the branch's keys, oldest first. Revoked keys are not listed. Publishable keys include their token; secret keys never do.
+      operationId: ListBranchPostgRESTKeys
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+        - description: ID of the branch.
+          in: path
+          name: branch_id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PostgRESTKey'
+                type: array
+          description: The branch's keys.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database or branch does not exist under this tenant, or the branch is not a branch of this database.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: List a branch's PostgREST keys.
+      tags:
+        - postgrest
+    post:
+      description: 'Create a named key for the branch''s PostgREST API. It works the same way as a database key, but only on this branch: the parent''s keys don''t work here, and this key doesn''t work on the parent.'
+      operationId: CreateBranchPostgRESTKey
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+        - description: ID of the branch.
+          in: path
+          name: branch_id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostgRESTKeyRequest'
+        description: The key's name, kind and, for a secret key, role.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostgRESTKey'
+          description: The new key, including its token.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request. The input is invalid, the role can't be used by a key, PostgREST isn't enabled on the branch, the branch is deleted, or the branch has its maximum number of keys.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database or branch does not exist under this tenant, or the branch is not a branch of this database.
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict. The branch already has a key with this name.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: Create a PostgREST key for a branch.
+      tags:
+        - postgrest
+  /managed/v1/databases/{id}/branches/{branch_id}/postgrest/keys/{key_id}:
+    delete:
+      description: Revoke the key. Other keys are unaffected. A revoked key can't be restored; create a new one instead.
+      operationId: RevokeBranchPostgRESTKey
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+        - description: ID of the branch.
+          in: path
+          name: branch_id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+        - description: ID of the key to revoke.
+          in: path
+          name: key_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Empty response indicating the key was revoked.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database or branch does not exist under this tenant, or the branch has no such key.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: Revoke a branch's PostgREST key.
+      tags:
+        - postgrest
   /managed/v1/databases/{id}/logs:
     get:
       description: Retrieve logs for a managed database.
@@ -2052,6 +2238,157 @@ paths:
       summary: Retrieve metrics for a managed database.
       tags:
         - databases
+  /managed/v1/databases/{id}/postgrest/keys:
+    get:
+      description: List the database's keys, oldest first. Revoked keys are not listed. Publishable keys include their token; secret keys never do.
+      operationId: ListPostgRESTKeys
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PostgRESTKey'
+                type: array
+          description: The database's keys.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database does not exist under this tenant.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: List a managed database's PostgREST keys.
+      tags:
+        - postgrest
+    post:
+      description: |-
+        Create a named key for the database's PostgREST API. A publishable key acts as anon and is meant for browsers; a secret key acts as the role you choose and is meant for your own servers. The response includes the key's token. A secret key's token is never shown again, so store it now.
+
+        PostgREST must be enabled on the database. A database can have up to 100 keys, and each key's name must be unique among them.
+      operationId: CreatePostgRESTKey
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostgRESTKeyRequest'
+        description: The key's name, kind and, for a secret key, role.
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostgRESTKey'
+          description: The new key, including its token.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request. The input is invalid, the role can't be used by a key, PostgREST isn't enabled on the database, or the database has its maximum number of keys.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database does not exist under this tenant.
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict. The database already has a key with this name.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: Create a PostgREST key for a managed database.
+      tags:
+        - postgrest
+  /managed/v1/databases/{id}/postgrest/keys/{key_id}:
+    delete:
+      description: Revoke the key. Other keys are unaffected. A revoked key can't be restored; create a new one instead.
+      operationId: RevokePostgRESTKey
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+        - description: ID of the key to revoke.
+          in: path
+          name: key_id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Empty response indicating the key was revoked.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database does not exist under this tenant, or it has no such key.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: Revoke a PostgREST key.
+      tags:
+        - postgrest
   /managed/v1/databases/{id}/restore:
     post:
       description: |

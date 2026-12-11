@@ -28,6 +28,18 @@
 # CAPTURES (newest first; devapi compared with `-base
 # https://devapi.pgedge.com -check`)
 #
+#   2026-12-11  DEVELOPMENT BRANCH ONLY, not a production capture.
+#               managed.yaml built from the spec embedded in saas
+#               origin/main da4732b7 (oapi/managed/api.gen.go,
+#               GetSwagger: what the API serves before its public
+#               filter), with the filter's own steps applied: the
+#               x-go-type-import pair stripped and servers set to
+#               production; and the four PostgREST key paths kept by
+#               dropping their x-pgedge-omit-public. Diff against
+#               the prod capture: those four paths and two
+#               descriptions. Recapture from production with
+#               `make vendor-spec` before release, once saas
+#               publishes the key paths.
 #   2026-11-30  devapi agreed with prod apart from servers. account
 #               unchanged. managed: PostgRESTServiceConfig reshaped to
 #               served_schemas + cors, RAG LLM config split into

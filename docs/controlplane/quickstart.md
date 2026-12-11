@@ -47,6 +47,9 @@ and 6 write files into it:
         pgedge controlplane config set --base-url http://localhost:3000
         pgedge controlplane doctor
 
+    Until you finish step 4, `doctor` reports the cluster as
+    uninitialized. That error is expected here.
+
 4. Initialize the cluster:
 
         pgedge controlplane cluster init
@@ -81,6 +84,23 @@ and 6 write files into it:
     of `pgedge controlplane database get mydb`. On Docker Desktop,
     those addresses belong to Docker's virtual machine, which your
     machine cannot reach.
+
+## Removing the Control Plane
+
+When you finish, run these commands from the same directory. They
+delete the database, the server and its data, and the two files the
+steps wrote. The CLI asks you to confirm the delete, and a deleted
+database cannot be recovered:
+
+    pgedge controlplane database delete mydb --wait
+    docker rm -f cp
+    rm -rf "$HOME/cpdata"
+    rm mydb.yaml config.json
+
+If step 1 turned on swarm mode and nothing else on your machine uses
+it, turn it off:
+
+    docker swarm leave --force
 
 ## Next Steps
 

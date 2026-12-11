@@ -6,9 +6,8 @@ you can connect to.
 
 ## Installing the CLI
 
-To have a coding agent, such as Claude Code or Cursor, do the install,
-paste this line into it. On Windows, the agent installs with npm, so
-it needs Node.js:
+A coding agent, such as Claude Code or Cursor, can do the install for
+you. On Windows, the agent needs Node.js. Paste this line into it:
 
 <!-- install-prompt: begin -->
 

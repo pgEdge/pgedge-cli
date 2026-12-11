@@ -26,8 +26,8 @@ Managed, BYOC and the Control Plane.
 
 ## Installing the CLI
 
-To have a coding agent, such as Claude Code or Cursor, do the install,
-paste this line into it:
+A coding agent, such as Claude Code or Cursor, can do the install for
+you. Paste this line into it:
 
 <!-- install-prompt: begin -->
 

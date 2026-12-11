@@ -12,8 +12,11 @@ required key is `data_dir`, and serves plain HTTP on port 3000
 unless the config says otherwise.
 
 1. Start the server. Three of these arguments carry requirements
-   the server does not check at startup, explained below:
+   the server does not check at startup, explained below. The
+   Control Plane needs Docker Swarm mode, so `docker swarm init`
+   runs first:
 
+        docker swarm init
         CP_DATA="$HOME/cpdata"
         mkdir -p "$CP_DATA"
         printf '{"data_dir":"%s"}\n' "$CP_DATA" > config.json
@@ -22,6 +25,11 @@ unless the config says otherwise.
             -v "$CP_DATA:$CP_DATA" \
             -v "$(pwd)/config.json:/config.json:ro" \
             ghcr.io/pgedge/control-plane:latest run -c /config.json
+
+    If `docker swarm init` reports that it could not choose an IP
+    address, add `--advertise-addr <host-ip>`, using one of this
+    machine's IP addresses. If it reports that this node is already
+    part of a swarm, carry on.
 
     Writing the config with `printf` keeps one variable in the
     config, in the bind mount and inside the container, which the

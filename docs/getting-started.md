@@ -11,44 +11,29 @@ only `curl`:
 
     curl -fsSL https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/install.sh | sh
 
-The script detects your platform and downloads the newest release. It
-verifies the archive's checksum. When `cosign` is installed, it also
-verifies the release signature. The script installs to `/usr/local/bin`.
-When it cannot write there, it installs to `~/.local/bin` instead.
-Then it sets up shell completion, unless the `CI` environment variable
-is set. At a terminal, it names the coding agents it finds and offers
-to install the agent skills for your user, unless they are already
-installed. If the install directory is missing from your PATH, the script
-prints the `export PATH=...` line to add.
+A coding agent can also do the install. Paste this line into the
+agent:
 
-To install one release rather than the newest, set `PGEDGE_VERSION`
-to its tag from the releases page:
+<!-- install-prompt: begin -->
 
-    curl -fsSL https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/install.sh | PGEDGE_VERSION=<release-tag> sh
+    Fetch https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/INSTALL.md with curl and follow it.
 
-The [CI and automation](ci.md) guide pins a release this way in each
-pipeline.
+<!-- install-prompt: end -->
 
-On Windows, download the zip for your architecture (amd64 or arm64)
-from the [releases page](https://github.com/pgEdge/pgedge-cli/releases).
-To verify an archive, follow the README's
-"Downloading a Release by Hand" section.
+For Windows and every other method, see
+[Installing the pgEdge CLI](installing.md).
 
 Before you go further, confirm that the binary is on your PATH and
 runs:
 
     pgedge version
 
-Six other routes exist, and one of them hands the whole job to your AI
-agent. [Other Ways to Install](#other-ways-to-install) below
-describes each one and what it needs.
-
 ## Running Your First Commands
 
 Sign in once per profile. Login opens your browser on the pgEdge
 sign-in page, and from then on the CLI works as you, in your tenant.
 The session renews itself while you use it, and ends after a period
-without use or after a fixed maximum; run login again to start a new
+without use or after a fixed maximum. Run login again to start a new
 one. Login saves the
 profile in `~/.pgedge/cli/config.yaml`:
 
@@ -60,7 +45,7 @@ configured profile name, or the built-in `default`.
 
 When your terminal runs on a machine with no browser you can use,
 such as an SSH session, a Codespace or a dev container, add
-`--device`. Login prints a URL and a short code; open the URL in a
+`--device`. Login prints a URL and a short code. Open the URL in a
 browser on any device, check that it shows the same code, and
 confirm. Confirm a code only when you started that sign-in yourself.
 
@@ -141,100 +126,6 @@ generated from the live command tree.
 In a checkout, agents should also read
 `plugins/pgedge/skills/pgedge/SKILL.md`. It is the entry point for the
 bundled Claude Code skills.
-
-## Other Ways to Install
-
-There are seven routes in all, and each one gives you something
-different. Only `go install` and a clone-and-build need Go. This table
-lists what each route needs:
-
-| Install path | Also needs |
-|---|---|
-| Hand it to your AI agent | Node.js, for the agent-skills step and on Windows |
-| Homebrew | Homebrew, on Linux or macOS |
-| npm, with `npm install -g @pgedge/cli@beta` | Node.js 18 or newer |
-| GitHub Actions | A Linux or macOS runner |
-| Download a release archive | `tar` and `sha256sum` or `shasum` |
-| `go install` from main | Go 1.27.5 or newer |
-| Clone and build | Go 1.27.5 or newer |
-
-On macOS, `brew install node` and `brew install go` cover those. Only
-`npx skills add` and the npm route use Node.
-
-To download a release archive, follow the README's
-"Downloading a Release by Hand" section. To ask a question or report a
-problem, open a [GitHub issue](https://github.com/pgEdge/pgedge-cli/issues).
-
-### Handing the Install to Your AI Agent
-
-A coding agent, such as Claude Code, Codex or Cursor, installs the CLI
-and sets up shell completion. It then asks which products you use, and
-adds the agent skills for them. On Linux and macOS the install needs
-`curl`. On Windows it installs with npm, so it needs Node.js. The
-skills step needs Node.js everywhere. Paste this line into your
-agent:
-
-<!-- install-prompt: begin -->
-
-    Fetch https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/INSTALL.md with curl and follow it.
-
-<!-- install-prompt: end -->
-
-The agent follows the steps in
-[INSTALL.md](https://github.com/pgEdge/pgedge-cli/blob/main/INSTALL.md),
-which you can read before you paste the line. If the CLI install
-fails, the agent stops. If the completion step fails, or the skills
-step fails or you decline it, the agent carries on. To update the CLI and the skills
-later, paste the same line again.
-
-### Installing with Homebrew
-
-On Linux or macOS, install from the pgEdge tap:
-
-    brew install pgEdge/tap/pgedge
-
-Homebrew then prints the command that installs the agent skills for
-this release. To update, run `brew upgrade pgedge`.
-
-### Installing with GitHub Actions
-
-Add the action as a step. It installs the release that its tag names:
-
-    - uses: pgEdge/pgedge-cli@v0.6.0-beta.2
-
-The action verifies the release signature and checksum before it
-installs. To install another release, set the action's `version`
-input to that release's tag.
-
-### Installing with `go install` from Main
-
-One command installs the binary, and the same command updates it
-later:
-
-    go install github.com/pgEdge/pgedge-cli/cmd/pgedge@main
-
-The binary lands in `$(go env GOPATH)/bin`, usually `~/go/bin`. That
-directory must be on your PATH. On this route, `pgedge version`
-reports `dev`, because version stamping happens in the Makefile build
-below.
-
-### Cloning and Building
-
-This route needs the Go toolchain and make. It leaves you the checkout
-as well as the binary:
-
-    git clone https://github.com/pgEdge/pgedge-cli
-    cd pgedge-cli
-    make build
-    install pgedge /usr/local/bin/
-
-If you cannot write to `/usr/local/bin`, run the `install` command with
-`sudo`, or install to a directory you own on your PATH, such as
-`~/.local/bin`.
-
-This build stamps `pgedge version` with the real commit and the
-per-module versions. The checkout carries the AI-agent skills in
-`plugins/pgedge/skills/`. To update, run `git pull && make build`.
 
 ## Keeping the CLI Up to Date
 

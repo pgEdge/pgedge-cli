@@ -50,7 +50,9 @@ repo_url: https://github.com/pgEdge/pgedge-cli
 
 nav:
   - Overview: index.md
+  - Quickstart: quickstart.md
   - Getting Started: getting-started.md
+  - Installing the CLI: installing.md
   - Authentication and profiles: auth-and-profiles.md
   - Inspect a database: inspect-a-database.md
   - ORM and framework integration: orm-and-frameworks.md
@@ -77,6 +79,7 @@ nav:
       - Rotate the CLI's own credential: starfleet/rotate-credentials.md
       - Command reference: reference/starfleet.md
   - Managed:
+      - Quickstart: managed/quickstart.md
       - Provision a managed database: managed/provision.md
       - Controlling network access: managed/network-access.md
       - Connect an application: managed/connect-an-application.md
@@ -97,6 +100,7 @@ nav:
       - Troubleshooting: managed/troubleshooting.md
       - Command reference: reference/starfleet-managed.md
   - BYOC:
+      - Quickstart: byoc/quickstart.md
       - Provision a BYOC cluster: byoc/provision.md
       - Register a cloud account: byoc/cloud-accounts.md
       - Manage clusters: byoc/clusters.md
@@ -113,6 +117,7 @@ nav:
       - Troubleshooting: byoc/troubleshooting.md
       - Command reference: reference/starfleet-byoc.md
   - Control Plane:
+      - Quickstart: controlplane/quickstart.md
       - Stand up a local server: controlplane/local-server.md
       - Manage databases: controlplane/databases.md
       - High availability operations: controlplane/ha.md

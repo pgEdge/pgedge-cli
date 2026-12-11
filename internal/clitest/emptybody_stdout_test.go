@@ -61,6 +61,7 @@ var emptyBodyMustCover = []string{
 	"pgedge starfleet client delete",
 	"pgedge starfleet invite delete",
 	"pgedge starfleet managed database branch delete",
+	"pgedge starfleet managed database postgrest key revoke",
 	"pgedge starfleet managed database delete",
 	"pgedge starfleet managed database resize",
 	"pgedge starfleet managed database rotate-password",

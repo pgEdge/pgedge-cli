@@ -61,6 +61,9 @@ var uuidPositionalExempt = map[string]idExempt{
 	// ("SaaS-generated 8-char hex ID, assigned server-side") and as
 	// `database service list` prints it.
 	"service_id": {why: "8-char hex assigned server-side, not a UUID"},
+	// A PostgREST key's ID is pgedge_pk_ or pgedge_sk_ ahead of a
+	// UUID, measured on devapi; the spec types it as a plain string.
+	"key_id": {why: "PostgREST key IDs carry a pgedge_pk_/pgedge_sk_ prefix"},
 }
 
 // idExempt records why an ID-shaped input is not a pgEdge resource
@@ -256,8 +259,10 @@ func TestEveryIDPositionalRefusesANonUUID(t *testing.T) {
 	// take one each.
 	// 102 -> 106: byoc `database wait`, `mcp apply`, `rag apply` and
 	// `postgrest apply` take one each.
-	if checked != 106 {
-		t.Errorf("%d ID positionals swept, want exactly 106. Adding or "+
+	// 106 -> 109: managed `database postgrest key list`, `create` and
+	// `revoke` take one `<database_id>` each.
+	if checked != 109 {
+		t.Errorf("%d ID positionals swept, want exactly 109. Adding or "+
 			"removing one is a deliberate edit here.", checked)
 	}
 }

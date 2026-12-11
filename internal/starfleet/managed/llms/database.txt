@@ -401,7 +401,7 @@ Each resource below has its own page. Read only the one you need.
 | `logs` | `pgedge llms starfleet managed database logs` | Read a managed database's logs |
 | `mcp` | `pgedge llms starfleet managed database mcp` | Manage the MCP server on a database |
 | `metrics` | `pgedge llms starfleet managed database metrics` | Read a managed database's metrics |
-| `postgrest` | `pgedge llms starfleet managed database postgrest` | Manage PostgREST on a database (not yet supported) |
+| `postgrest` | `pgedge llms starfleet managed database postgrest` | Manage PostgREST on a database |
 | `rag` | `pgedge llms starfleet managed database rag` | Manage the RAG server on a database |
 | `rotate-password` | `pgedge llms starfleet managed database rotate-password` | Rotate a built-in role's password |
 | `service` | `pgedge llms starfleet managed database service` | Manage services deployed on a database |

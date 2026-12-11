@@ -40,17 +40,15 @@ type postgrestServiceOpts struct {
 func NewDatabasePostgRESTCmd(rt *module.Runtime) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "postgrest",
-		Short: "Manage PostgREST on a database (not yet supported)",
+		Short: "Manage PostgREST on a database",
 		Long: `postgrest manages the PostgREST API deployed alongside a
 managed database: the REST interface generated from its schemas.
 
-PostgREST is not yet supported on managed databases: the platform
-rejects the service type outright, so deploy and update currently
-fail. mcp and rag are the service types that deploy today.
-
 deploy creates the service; update reconfigures it. Each refuses to
 run in the other's place: deploy fails if one is already deployed,
-update fails if none is.
+update fails if none is. key manages the API keys that requests
+carry. 'database service remove <database_id> postgrest' removes the
+service.
 
 Example:
   pgedge starfleet managed database postgrest deploy <database_id> \
@@ -65,6 +63,7 @@ Example:
 	cmd.AddCommand(
 		newDatabasePostgRESTDeployCmd(rt),
 		newDatabasePostgRESTUpdateCmd(rt),
+		NewDatabasePostgRESTKeyCmd(rt),
 	)
 	return cmd
 }
@@ -75,13 +74,9 @@ func newDatabasePostgRESTDeployCmd(rt *module.Runtime) *cobra.Command {
 	opts := &postgrestServiceOpts{}
 	cmd := &cobra.Command{
 		Use:   "deploy <database_id>",
-		Short: "Deploy PostgREST on a database (not yet supported)",
+		Short: "Deploy PostgREST on a database",
 		Long: `deploy stands up a PostgREST API alongside a managed
 database.
-
-PostgREST is not yet supported on managed databases: the platform
-rejects the service type, so this command currently fails with a
-400. mcp and rag are the service types that deploy today.
 
 Use it to expose the database's schemas over REST. Every flag is
 optional: --served-schemas defaults to public, and CORS is off by
@@ -90,6 +85,12 @@ follow from the database's size, and requests are authenticated with
 the database's API keys. deploy creates the service: if one is
 already deployed on this database, it fails and points you at update
 instead of reconfiguring it.
+
+The service answers at the ENDPOINT that 'database service get
+<database_id> postgrest' shows, ending in /rest/v1. Each request
+needs an API key: create one with 'postgrest key create'. The
+service's allowlist starts closed; open it with 'database allowlist
+add <database_id> --my-ip --service postgrest'.
 
 Example:
   pgedge starfleet managed database postgrest deploy <database_id>
@@ -115,7 +116,7 @@ func newDatabasePostgRESTUpdateCmd(rt *module.Runtime) *cobra.Command {
 	opts := &postgrestServiceOpts{}
 	cmd := &cobra.Command{
 		Use:   "update <database_id>",
-		Short: "Update PostgREST on a database (not yet supported)",
+		Short: "Update PostgREST on a database",
 		Long: `update changes the PostgREST configuration on a managed
 database.
 
@@ -126,16 +127,6 @@ creating one.
 Only the flags you pass are changed; every other setting is read
 from the deployed service and preserved. --served-schemas and
 --cors-allowed-origins each replace the whole list.
-
-PostgREST is not yet supported on managed databases: the platform
-rejects the service type outright, so deploy always fails with a
-400 and no PostgREST service can ever be deployed to update. update
-therefore always ends in the guard that fires whenever this database
-has no PostgREST service, at exit 1, provided it gets that far. A
-malformed ID or an out-of-range flag value is refused at exit 2
-first, and credential resolution and the database read both come
-before the guard, so unconfigured credentials answer 5 instead.
-mcp and rag are the service types that deploy today.
 
 Example:
   pgedge starfleet managed database postgrest update <database_id> \

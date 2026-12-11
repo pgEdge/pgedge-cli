@@ -144,12 +144,13 @@ func TestEveryGroupCommandSuggestsANearMiss(t *testing.T) {
 	// 50 -> 52 and 48 -> 50 when root `env` and `managed database env`
 	// landed: two new group commands, each offering a near-miss.
 	// 52 -> 53 and 50 -> 51 when `byoc database env` landed.
-	if groups != 53 {
-		t.Errorf("walked %d group commands, expected 53; update this "+
+	// 53 -> 54 and 51 -> 52 for managed `database postgrest key`.
+	if groups != 54 {
+		t.Errorf("walked %d group commands, expected 54; update this "+
 			"number deliberately and say why", groups)
 	}
-	if suggested != 51 {
-		t.Errorf("%d group commands offered a near-miss, expected 51",
+	if suggested != 52 {
+		t.Errorf("%d group commands offered a near-miss, expected 52",
 			suggested)
 	}
 	if len(sawNilArgs) != len(groupCommandsWithoutAnArgsValidator) {

@@ -893,7 +893,7 @@ pgedge starfleet managed database metrics e5f6a7b8-c9d0-1234-efab-567890123456 \
 
 **Usage:** `pgedge starfleet managed database postgrest <command>`
 
-Manage PostgREST on a database (not yet supported)
+Manage PostgREST on a database
 
 **Example:**
 
@@ -908,7 +908,7 @@ pgedge starfleet managed database postgrest update <database_id> \
 
 **Usage:** `pgedge starfleet managed database postgrest deploy <database_id> [flags]`
 
-Deploy PostgREST on a database (not yet supported)
+Deploy PostgREST on a database
 
 **Flags:**
 
@@ -932,11 +932,81 @@ pgedge starfleet managed database postgrest deploy <database_id> \
   --cors --cors-allowed-origins https://app.example.com
 ```
 
+##### pgedge starfleet managed database postgrest key
+
+**Usage:** `pgedge starfleet managed database postgrest key <command>`
+
+Manage a database's PostgREST API keys
+
+**Example:**
+
+```
+pgedge starfleet managed database postgrest key create <database_id> \
+  --name browser --kind publishable
+pgedge starfleet managed database postgrest key list <database_id>
+```
+
+##### pgedge starfleet managed database postgrest key create
+
+**Usage:** `pgedge starfleet managed database postgrest key create <database_id> [flags]`
+
+Create a PostgREST API key
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--kind string` | Yes |  | Key kind: publishable (acts as anon) or secret (acts as --role) |
+| `--name string` | Yes |  | Name for the key, unique among the database's keys (1-64 characters) |
+| `--role string` | No |  | Role a secret key acts as; not accepted for a publishable key |
+
+**Example:**
+
+```
+pgedge starfleet managed database postgrest key create <database_id> \
+  --name browser --kind publishable
+pgedge starfleet managed database postgrest key create <database_id> \
+  --name server --kind secret --role api_writer > server.key
+```
+
+##### pgedge starfleet managed database postgrest key list
+
+**Usage:** `pgedge starfleet managed database postgrest key list [<database_id>]`
+
+List a database's PostgREST API keys
+
+**Example:**
+
+```
+pgedge starfleet managed database postgrest key list <database_id>
+pgedge starfleet managed database postgrest key list <database_id> -o json
+```
+
+##### pgedge starfleet managed database postgrest key revoke
+
+**Usage:** `pgedge starfleet managed database postgrest key revoke <database_id> <key_id> [flags]`
+
+Revoke a PostgREST API key
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--force` | No |  | Skip the confirmation prompt |
+
+**Example:**
+
+```
+pgedge starfleet managed database postgrest key revoke <database_id> <key_id>
+```
+
 ##### pgedge starfleet managed database postgrest update
 
 **Usage:** `pgedge starfleet managed database postgrest update <database_id> [flags]`
 
-Update PostgREST on a database (not yet supported)
+Update PostgREST on a database
 
 **Flags:**
 

@@ -173,6 +173,13 @@ var stderrComposedMessages = map[string]struct {
 	why   string
 	files map[string]bool
 }{
+	"*k.Token": {"a PostgREST key token, written alone to stdout; " +
+		"postgrestTokenChars refuses any byte outside [A-Za-z0-9_.-] " +
+		"first, and output.Sanitize is absent because an escaped " +
+		"token no longer authenticates",
+		map[string]bool{
+			"../starfleet/managed/cmd/database_postgrest_key.go": true,
+		}},
 	"cs.URI": {"url.URL percent-encodes the host, the userinfo and " +
 		"the path, so no server byte reaches stdout unescaped; " +
 		"output.Sanitize is deliberately absent, since it would " +
@@ -325,9 +332,11 @@ var stderrComposedMessages = map[string]struct {
 // 253 -> 250: managed database and branch logs share one record loop.
 // 250 -> 251: env pull says when it restricted an existing file.
 // 251 -> 255: the update notice and its --debug failure line.
+// 255 -> 263, 23 -> 24: managed `postgrest key` list's refusal lines,
+// create's summary and token, and revoke's confirmation.
 const (
-	stderrArgSites      = 255
-	stderrComposedSites = 23
+	stderrArgSites      = 263
+	stderrComposedSites = 24
 )
 
 var stderrArgIndexRe = regexp.MustCompile(`%\[\d`)

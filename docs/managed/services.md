@@ -1,17 +1,17 @@
 # Deploy managed services
 
-A managed database can run two services beside Postgres, and this page
-describes deploying, reaching and removing them. The MCP server gives
-an LLM a query interface over the database. The RAG server answers
-questions from retrieval pipelines built over the database's own
-tables. PostgREST is a third service type in the API, but the platform
-refuses one on a managed database.
+A managed database can run three services beside Postgres, and this
+page describes deploying, reaching and removing them. The MCP server
+gives an LLM a query interface over the database. The RAG server
+answers questions from retrieval pipelines built over the database's
+own tables. PostgREST serves the database's schemas as a REST API,
+and each request carries an API key.
 
 A service is addressed by type rather than by an identifier, because a
 database carries at most one of each. The read commands and `remove`
 live under `database service`, and the write commands live under
-`database mcp` and `database rag`. A deployed service is closed to
-every address until you allow one, and
+`database mcp`, `database rag` and `database postgrest`. A deployed
+service is closed to every address until you allow one, and
 [Allowing a client to reach a service](#allowing-a-client-to-reach-a-service)
 says how.
 
@@ -38,10 +38,16 @@ The following table lists the service commands.
 | `database rag update <db>` | Reconfigures the deployed RAG service. |
 | `database mcp apply <db>` | Creates the MCP service, or reconfigures the deployed one. |
 | `database rag apply <db>` | Creates the RAG service, or reconfigures the deployed one. |
+| `database postgrest deploy <db>` | Creates the PostgREST service. |
+| `database postgrest update <db>` | Reconfigures the deployed PostgREST service. |
+| `database postgrest key list <db>` | Lists the PostgREST API keys, oldest first. |
+| `database postgrest key create <db>` | Creates a PostgREST API key and prints its token. |
+| `database postgrest key revoke <db> <key-id>` | Revokes one PostgREST API key. Destructive, and prompts unless `--force` is given. |
 
-Every write above is asynchronous and takes `--wait`, `--follow`,
-`--wait-timeout` and `--wait-interval`. An unknown type, or a malformed database identifier, is refused at
-exit status 2 before any request leaves. The unknown-type refusal
+Every write above except the `key` commands is asynchronous and takes
+`--wait`, `--follow`, `--wait-timeout` and `--wait-interval`. An
+unknown type, or a malformed database identifier, is refused at exit
+status 2 before any request leaves. The unknown-type refusal
 names the three types the CLI knows.
 
 Every write also takes `--dry-run`, which runs the client-side checks,
@@ -220,6 +226,163 @@ answers 200. Every request spends the tenant's own embedding and
 completion credits, on the keys supplied at deploy time. Point a
 pipeline only at data you would publish to every address you allow.
 
+## Serving a REST API with PostgREST
+
+PostgREST answers HTTP requests against the tables in the schemas it
+serves. Every request carries an API key, and the key decides which
+Postgres role the request runs as. There are two kinds of key:
+
+- A publishable key acts as the `anon` role and is meant for code that
+  runs in a browser.
+- A secret key acts as a role you create and is meant for your own
+  servers.
+
+A request can do only what its role is granted in the database. Grant
+`anon` and each secret key's role USAGE on every served schema, plus
+only the table privileges that key needs. A request outside those
+privileges answers 403 with `permission denied for table`.
+
+PostgREST has no `apply` command, so run `deploy` once and `update`
+after that. A branch runs no PostgREST service.
+
+To set up a working endpoint:
+
+1.  Deploy the service and wait for it:
+
+        pgedge starfleet managed database postgrest deploy \
+            <database-id> --wait
+
+    `--served-schemas` defaults to `public`. The first schema listed is
+    served when a request names none.
+2.  Open the service's allowlist, which starts closed, to your
+    address:
+
+        pgedge starfleet managed database allowlist add <database-id> \
+            --my-ip --service postgrest --wait
+
+3.  For a secret key, create its role first. The `app` role cannot
+    create roles, so follow
+    [Creating and Managing Roles on a pgEdge Starfleet Managed Database](roles.md).
+    A secret key cannot act as `admin`, `app`, `postgres`,
+    <!-- doc-gate: deliberately-wrong pgedge_admin — a reserved
+    Postgres role name, not an API field -->
+    <!-- doc-gate: deliberately-wrong pgedge_postgrest — a reserved
+    Postgres role name, not an API field -->
+    `pgedge_admin` or `pgedge_postgrest`.
+4.  Create a key and write its token to a file:
+
+        umask 077
+        pgedge starfleet managed database postgrest key create \
+            <database-id> --name server --kind secret \
+            --role <role> > server.key || exit 1
+
+    The token goes to stdout alone, and a summary goes to stderr. A
+    secret key's token appears only in this output, so a lost file
+    means creating a new key. For a publishable key, pass
+    `--kind publishable` and omit `--role`.
+5.  Wait for the database to settle before the next write:
+
+        pgedge starfleet managed database wait <database-id>
+
+    A key create or revoke leaves the database `modifying` for a
+    short while. In that window a deploy, an update, an allowlist
+    write or a service removal is refused as busy. Key creates and
+    revokes are not refused.
+6.  Check the key's status:
+
+        pgedge starfleet managed database postgrest key list \
+            <database-id>
+
+    STATUS reads `pending` until the database has checked the role,
+    then `active` or `refused`. A refused key's reason prints on
+    stderr. A refused key stays refused, so fix the cause and create a
+    new key.
+7.  Read the endpoint, shown as ENDPOINT and ending in `/rest/v1`:
+
+        pgedge starfleet managed database service get <database-id> \
+            postgrest
+
+A key name is 1 to 64 characters and unique among the database's
+keys, and a database holds at most 100 keys. A name already taken
+fails at exit status 1.
+
+### Calling the PostgREST Endpoint
+
+Send the key in the `apikey` header, or as `Authorization: Bearer
+<key>`. This request reads one table, where `<endpoint>` is the
+ENDPOINT value from step 7:
+
+    curl -sS "<endpoint>/<table>" \
+        -H "apikey: $(cat server.key)"
+
+A request with no key, or with a key the database does not hold,
+answers 401. To read a served schema other than the first, name it in
+the `Accept-Profile` header. A schema that is not served answers 406
+with code PGRST106.
+
+### Changing Served Schemas and CORS
+
+`postgrest update` changes only the flags you pass. `--served-schemas`
+and `--cors-allowed-origins` each replace the whole list, so name
+every value to keep:
+
+    pgedge starfleet managed database postgrest update <database-id> \
+        --served-schemas public,api --wait
+
+`--cors` lets a web page on another origin call the API, from the
+origins `--cors-allowed-origins` lists. Each origin is
+`scheme://host[:port]`, with no wildcard or path:
+
+    pgedge starfleet managed database postgrest update <database-id> \
+        --cors --cors-allowed-origins https://app.example.com --wait
+
+`--cors=false` turns CORS off and keeps the origin list. An update
+keeps the service's allowlist rules.
+`--served-schemas` takes 1 to 16 schema names, and
+`--cors-allowed-origins` at most 32 origins. The CLI checks both
+before any request, so `--served-schemas ""` is exit status 2.
+
+### Recovering From a Refused Configuration
+
+The database can refuse a PostgREST configuration that the API
+accepted, such as a served schema that does not exist. The task still
+succeeds. The service's state becomes `refused`, and the service keeps
+serving its previous configuration.
+
+With `--wait`, `postgrest deploy` and `postgrest update` read the
+service afterward and fail at exit status 1 with "the database
+refused this PostgREST configuration and is still serving the previous
+one", followed by the reason. Without `--wait`, the CLI checks
+nothing. `service get` and `service list` print the reason on stderr
+as "postgrest is refused: <reason>".
+
+To recover, create each schema you serve as `app`, then run
+`postgrest update` with the corrected configuration:
+
+    pgedge starfleet managed database postgrest update <database-id> \
+        --served-schemas public --wait
+
+### Revoking a PostgREST Key
+
+Revoking stops one key and leaves the others working. The command
+prompts before it acts, and `<key-id>` is the ID column of `key list`:
+
+    pgedge starfleet managed database postgrest key revoke \
+        <database-id> <key-id>
+
+A revoked key cannot be restored, so a client still using it fails
+until it gets a new key. Requests carrying the key are refused shortly
+after the command returns, not at once. A revoke leaves the database
+busy as a key create does, so run `database wait` before any write
+other than another key change.
+
+### Removing PostgREST
+
+`service remove <database-id> postgrest` revokes every key, and the
+endpoint then answers 404. Every client loses access at that point. A
+later `deploy` starts with no keys and a closed allowlist, and the old
+keys never work again.
+
 ## Allowing a client to reach a service
 
 Each service has its own allowlist: the IPv4 addresses and blocks that
@@ -240,7 +403,8 @@ wait flags as the writes above.
 `--service` takes `mcp`, `rag` or `postgrest`, and a type not deployed
 on the database is exit status 4 with nothing sent. Without
 `--service` the command edits the Postgres endpoint's list instead.
-`mcp update` and `rag update` leave the service's rules unchanged.
+`mcp update`, `rag update` and `postgrest update` leave the
+service's rules unchanged.
 Removing a service also removes its rules. `--my-ip` in place of
 `<cidr>` adds the address the API sees this command arrive from. That
 address may differ from the address your client connects from. The
@@ -250,8 +414,9 @@ Database](network-access.md).
 
 ## Where the secrets show
 
-MCP's secrets come back from a read, and RAG's never do. The following
-table lists where each one appears.
+MCP's secrets come back from a read, and RAG's never do. A PostgREST
+secret key's token appears once, when the key is created. The
+following table lists where each one appears.
 
 | Field | Service | Returned by |
 |---|---|---|
@@ -259,6 +424,8 @@ table lists where each one appears.
 | `mcp_config.init_users` | MCP | As above. |
 | `mcp_config.embedding_api_key` | MCP | As above. |
 | The RAG LLM API keys | RAG | Nothing. Both are write-only. |
+| A publishable key's `token` | PostgREST | `postgrest key create`, and `postgrest key list` under `-o json` or `-o yaml`. |
+| A secret key's `token` | PostgREST | Only the `postgrest key create` that makes the key. |
 
 `database list` omits them, so a configuration built from a list entry
 arrives with its secrets blank. That blank looks the same as a service
@@ -269,7 +436,7 @@ reads one of those.
 
 ## The endpoint to dial
 
-Both services answer outside the CLI, at the URL the API reports in
+Every service answers outside the CLI, at the URL the API reports in
 the service's `uri`. `service list`, `service get` and `database get`
 all print that value as ENDPOINT, and `-o json` carries the field
 itself. Ask the API for it instead of assembling it, because the path
@@ -277,7 +444,8 @@ segment is the platform's to choose. PostgREST, for instance, routes
 under `rest`, not under its own type name.
 
 A reported `uri` carries the service's version segment, so it reads
-`https://<domain>/mcp/v1` or `https://<domain>/rag/v1`. The URL has no
+`https://<domain>/mcp/v1`, `https://<domain>/rag/v1` or
+`https://<domain>/rest/v1`. The URL has no
 port, because a managed service is always reached over HTTPS on 443.
 The field is nullable, and the API omits it until the database's
 domain is assigned. The CLI then composes a fallback from the
@@ -406,29 +574,6 @@ check, so removing a type that is not deployed asks first and then
 exits at exit status 4. The endpoint keeps answering for a few seconds
 after the command returns. An immediate check can therefore still
 reach a service on its way out.
-
-## PostgREST on managed
-
-The `postgrest` command group exists and its flags are documented,
-but the platform rejects the `postgrest` service type outright, so
-`postgrest deploy` answers 400. Every deploy flag is optional:
-`--served-schemas` defaults to `public`, and `--cors` with
-`--cors-allowed-origins` opens the API to browser-hosted clients on
-the origins listed.
-
-`postgrest update` does reach the platform. The command resolves
-credentials and reads the database before it checks whether a
-PostgREST service exists. The command therefore needs a working
-profile to fail the way it does: with no credentials it exits at exit
-status 5. When the read succeeds, the client-side guard exits at exit
-status 1 and names `deploy`, because no PostgREST service can exist for it to
-update.
-
-A bad flag value is the exception to that ordering.
-`--served-schemas` takes 1 to 16 schema names and
-`--cors-allowed-origins` at most 32 origins, and both are checked
-before the client is built. `postgrest update --served-schemas ""` is
-therefore exit status 2 even with no credentials configured.
 
 ## Next steps
 

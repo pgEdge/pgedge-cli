@@ -8,8 +8,9 @@ Three terms run through the page:
 
 - The source database is the Managed database you branch.
 - A branch is a separate database that starts as a copy of the
-  source's data, size, Postgres version, options and services. Changes
-  never pass between a branch and its source, in either direction.
+  source's data, size, Postgres version, options and services, except
+  PostgREST. A branch gets no PostgREST service. Changes never pass
+  between a branch and its source, in either direction.
 - A task is the platform's record of one asynchronous operation, such
   as creating or deleting a branch.
 

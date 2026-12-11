@@ -113,6 +113,10 @@ fire most often:
 | `--max-rows must be between <min> and <max>, got <n>` | 2 | The same class of refusal on the row ceiling. | [Deploy BYOC services](byoc/services.md) |
 | `--jwt-secret must be at least <n> characters` | 2 | The secret is too short for the service to accept it. | [Deploy BYOC services](byoc/services.md) |
 | `--served-schemas takes <min> to <max> schemas, got <n>` | 2 | A managed PostgREST service serves 1 to 16 schemas. | [Deploy managed services](managed/services.md) |
+| `--kind must be publishable or secret, got "<value>"` | 2 | A managed PostgREST key is one of those two kinds, in any case. | [Deploy managed services](managed/services.md) |
+| `--kind secret needs --role, the role the key acts as` | 2 | A secret key acts as a role you create. Pass that role with `--role`. | [Deploy managed services](managed/services.md) |
+| `--role is not accepted with --kind publishable, which always acts as anon` | 2 | A publishable key always acts as the `anon` role. Drop `--role`. | [Deploy managed services](managed/services.md) |
+| `--name must be 1 to <max> characters, got <n>` | 2 | A managed PostgREST key name is 1 to 64 characters. | [Deploy managed services](managed/services.md) |
 | `unknown Postgres version "<value>" (expected one of: 18, 17, 16); see 'pgedge starfleet managed pg-version list'` | 2 | `--pg-version` takes a major version the catalog publishes. | [Provision a managed database](managed/provision.md) |
 | `database name "<name>" is invalid: must be lowercase letters and digits only, starting with a letter (no hyphens, underscores, or other characters)` | 2 | A managed database name is narrower than a BYOC one, which does accept underscores. | [Provision a managed database](managed/provision.md) |
 | `--region is required: the API publishes <n> regions (<list>). A region is fixed for the life of the database, so the CLI will not choose one for you` | 2 | More than one region is available and the choice cannot be undone later, so name one. | [Provision a managed database](managed/provision.md) |

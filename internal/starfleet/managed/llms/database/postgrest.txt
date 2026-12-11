@@ -16,30 +16,63 @@ Manage PostgREST on a database
 ##### pgedge starfleet managed database postgrest
 
 Manage the PostgREST API deployed alongside a managed database: the
-REST interface generated from its schemas.
+REST interface generated from its schemas. `deploy` creates the
+service, `update` reconfigures it, and `key` manages the API keys
+that every request carries.
 
-**Not yet supported on managed databases.** The platform rejects the
-`postgrest` service type outright, so `deploy` always fails with a
-400. Since no PostgREST service can ever be deployed, `update` always
-ends in the deploy/update guard at exit 1, but only if it gets that
-far, and three things come first. A malformed database id, an
-out-of-range `--served-schemas` or `--cors-allowed-origins` list, or a
-schema name the API does not accept is refused at exit 2 with no
-request sent at all. Then credentials resolve, so
-`update` with none configured exits 5. Then the database is read, so
-an unreachable API or an id that does not exist answers there. The
-guard is last. `mcp` and `rag` are the service types
-that deploy. The commands stay documented below for their
-intended usage once the platform accepts the service type.
+**A working endpoint takes these steps, in this order:**
+
+1. Deploy the service with `postgrest deploy <database_id> --wait`.
+2. Open the service's own allowlist, which starts closed, with
+   `database allowlist add <database_id> --my-ip --service postgrest
+   --wait`.
+3. For a secret key, create the role it acts as, from a role
+   manager.
+4. Create a key with `postgrest key create`.
+5. Run `database wait <database_id>` before the next write.
+6. Read the endpoint from `database service get <database_id>
+   postgrest`. ENDPOINT ends in `/rest/v1`.
 
 **Example:**
 
 ```bash
-pgedge starfleet managed database postgrest deploy <database_id> \
-  --served-schemas public,api
-pgedge starfleet managed database postgrest update <database_id> \
-  --cors --cors-allowed-origins https://app.example.com
+pgedge starfleet managed database postgrest deploy <database_id> --wait
+pgedge starfleet managed database allowlist add <database_id> \
+  --my-ip --service postgrest --wait
+pgedge starfleet managed database postgrest key create <database_id> \
+  --name browser --kind publishable > browser.key
+pgedge starfleet managed database wait <database_id>
+pgedge starfleet managed database service get <database_id> postgrest
 ```
+
+**Send the key with every request.** Put it in the `apikey` header or
+in `Authorization: Bearer <key>`. A request with no key, or with a key
+the database does not hold, answers 401.
+
+**A request can do only what its key's role is granted.** A
+publishable key acts as the `anon` role. A secret key acts as the role
+named by `--role`. A request the role has no privilege for answers 403
+`permission denied for table`. Grant each role USAGE on every served
+schema, and only the table privileges its key needs.
+
+**A request for a schema that is not served answers 406** with code
+PGRST106. Add the schema with `postgrest update --served-schemas`,
+listing every schema to keep. A request names a schema other than the
+first served one with the `Accept-Profile` header.
+
+**Wait after every key change.** A key create or a key revoke leaves
+the database `modifying` for a short while. In that window `deploy`,
+`update`, an allowlist write and `service remove` are refused as busy.
+Further key creates and revokes are not. Run `pgedge starfleet managed
+database wait <database_id>` after a key change and before any other
+write.
+
+**Removing the service revokes every key.** `database service remove
+<database_id> postgrest` makes the endpoint answer 404. A later
+`deploy` starts with no keys and a closed allowlist, and the old keys
+never work again.
+
+A branch runs no PostgREST service.
 
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest deploy -->
 ###### pgedge starfleet managed database postgrest deploy
@@ -67,26 +100,19 @@ Deploy PostgREST on a database
 
 Stand up a PostgREST API on a database.
 
-Not yet supported on managed databases: the platform rejects the
-service type, so this currently fails with a 400. `mcp` and `rag`
-are the service types that deploy.
-
-**`deploy` creates the service.** The deploy/update guard applies
-unchanged even though the service type is not yet accepted: if a
-PostgREST service were already deployed on this database, `deploy`
-would exit 1 and name `postgrest update` as the fix, rather than
-silently reconfiguring it.
+**`deploy` creates the service.** If a PostgREST service is already
+deployed on this database, `deploy` exits 1 and names `postgrest
+update` as the fix, rather than reconfiguring it.
 
 Every flag is optional. `--served-schemas` names the Postgres schemas
-exposed as REST endpoints and defaults to `public`; the first schema
+exposed as REST endpoints and defaults to `public`. The first schema
 is served when a request does not name one. The connection pool, row
-limits, timeouts and rate limits follow from the database's size, and
-requests are authenticated with the database's API keys.
+limits, timeouts and rate limits follow from the database's size.
 
 `--cors` lets browser-hosted clients on other origins call the API,
 and is off by default. `--cors-allowed-origins` lists the exact
 origins allowed while it is on, each as `scheme://host[:port]`, such
-as `https://app.example.com`; wildcards and paths are not accepted.
+as `https://app.example.com`. Wildcards and paths are not accepted.
 
 `--served-schemas` takes 1 to 16 names, each lowercase letters, digits
 and underscores, not starting with a digit, and at most 63 characters.
@@ -94,6 +120,21 @@ and underscores, not starting with a digit, and at most 63 characters.
 characters each. The CLI refuses anything outside those bounds at exit
 2, before a credential is resolved, so `--served-schemas ""` is refused
 too.
+
+The new service holds no keys. Open its allowlist with `database
+allowlist add <database_id> --my-ip --service postgrest`, then create a
+key with `postgrest key create`.
+
+**A configuration the database refuses leaves the old one serving.**
+A served schema that does not exist is one such case. The task still
+succeeds, the service's state becomes `refused`, and the service keeps
+serving its previous configuration. With `--wait`, `deploy` and
+`update` read the service afterward and exit 1 with "the database
+refused this PostgREST configuration and is still serving the previous
+one: <reason>". Without `--wait`, nothing is checked. `database service
+get` and `service list` print the reason on stderr as "postgrest is
+refused: <reason>". Create each schema to serve as `app`, then correct
+the configuration with `postgrest update`.
 
 **Example:**
 
@@ -130,25 +171,24 @@ Update PostgREST on a database
 
 Change the PostgREST API's configuration.
 
-Not yet supported on managed databases: the platform rejects the
-service type outright, so `deploy` always fails with a 400 and no
-PostgREST service can ever be deployed to update. `mcp` and `rag`
-are the service types that deploy.
+**`update` requires a deployed PostgREST service.** If none is
+deployed, `update` exits 1 and names `postgrest deploy` as the fix,
+rather than creating one.
 
-**`update` requires a deployed PostgREST service.** Since none can be
-deployed, `update` exits 1 client-side (naming `postgrest
-deploy`) rather than reaching the platform's 400, because the guard
-fires first.
-
-One check comes before that guard: `--served-schemas` and
-`--cors-allowed-origins` are checked at exit 2 before a credential is
-resolved, so a value outside its bounds answers 2 and never reaches
-the guard at all. The same bounds apply on `deploy`.
-
-Only the flags you pass are changed; everything else is read from the
+Only the flags you pass are changed. Everything else is read from the
 deployed service and preserved. `--served-schemas` and
 `--cors-allowed-origins` each replace the whole list. `--cors=false`
 turns CORS off and keeps the origin list.
+
+The bounds `deploy` lists apply unchanged, and a value outside them is
+refused at exit 2 before a credential is resolved. `update` keeps the
+service's allowlist rules.
+
+A configuration the database refuses leaves the service `refused` and
+still serving its previous configuration, as on `deploy`. With
+`--wait`, `update` exits 1 and names the reason. Run `postgrest
+update` again with a corrected value, such as `--served-schemas
+public --wait`.
 
 **Example:**
 
@@ -165,6 +205,17 @@ pgedge starfleet managed database postgrest update e5f6a7b8-c9d0-1234-efab-56789
 Manage a database's PostgREST API keys
 
 <!-- END GENERATED -->
+
+###### pgedge starfleet managed database postgrest key
+
+Manage the API keys that authenticate requests to a database's
+PostgREST API. `keys` is accepted as a plural alias.
+
+A publishable key acts as the `anon` role and is meant for browsers.
+A secret key acts as a role you created and is meant for your own
+servers. PostgREST must be deployed on the database first: a key
+create before `deploy` answers 400 "enable PostgREST before creating
+keys".
 
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest key create -->
 ###### pgedge starfleet managed database postgrest key create
@@ -184,6 +235,58 @@ Create a PostgREST API key
 
 <!-- END GENERATED -->
 
+###### pgedge starfleet managed database postgrest key create
+
+Create a named API key and print its token.
+
+**The token is printed alone on stdout.** Redirect stdout to a file
+to capture exactly the key. A summary naming the key's ID, role and
+status goes to stderr.
+
+**A secret key's token is shown only once.** Store it from this
+output, because `key list` never shows it. The CLI warns on stderr
+when a secret key's token goes to a terminal. A publishable key's
+token can be read again with `key list -o json`.
+
+`--kind` takes `publishable` or `secret`, in any case. Any other value
+is refused at exit 2. `--kind secret` needs `--role`, and
+`--kind publishable` refuses it, both at exit 2.
+
+**The role must exist before you create a secret key for it.** Create
+it from a role manager: a role with CREATEROLE, created once as
+`admin`. A role created directly as `admin` costs `admin` the ADMIN
+OPTION on it at the next reconcile, after which nothing can alter,
+grant or drop it. `app` cannot create roles. `docs/managed/roles.md`
+of the pgEdge/pgedge-cli repository has the steps. A secret key cannot
+act as `admin` or `app`, or as the reserved roles `postgres`,
+<!-- doc-gate: deliberately-wrong pgedge_admin — a reserved Postgres
+role name, not an API field -->
+<!-- doc-gate: deliberately-wrong pgedge_postgrest — a reserved
+Postgres role name, not an API field -->
+`pgedge_admin` and `pgedge_postgrest`. Create a role with only the
+privileges the key needs.
+
+A new secret key is `pending` until the database has checked its role,
+then `active` or `refused`. Read `key list` to see which. A refused
+key stays refused: fix the cause its reason names, then create a new
+key. A publishable key is `active` at once.
+
+`--name` takes 1 to 64 characters, and a name outside that is refused
+at exit 2. Names are unique among a database's keys: a name already
+taken exits 1 with "this database already has a PostgREST key named
+...". A database holds at most 100 keys.
+
+Run `database wait <database_id>` before the next write.
+
+**Example:**
+
+```bash
+pgedge starfleet managed database postgrest key create <database_id> \
+  --name browser --kind publishable > browser.key
+pgedge starfleet managed database postgrest key create <database_id> \
+  --name server --kind secret --role api_writer > server.key
+```
+
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest key list -->
 ###### pgedge starfleet managed database postgrest key list
 
@@ -192,6 +295,30 @@ Create a PostgREST API key
 List a database's PostgREST API keys
 
 <!-- END GENERATED -->
+
+###### pgedge starfleet managed database postgrest key list
+
+List a database's PostgREST API keys, oldest first. Revoked keys are
+not listed.
+
+The table shows ID, NAME, KIND, ROLE, STATUS and CREATED. STATUS is
+`active` once the database accepts the key's role, `pending` until the
+role has been checked, and `refused` when it is not accepted. In text
+output, each refused key's reason prints on stderr as "Key <name> is
+refused: <message>".
+
+Under `-o json` or `-o yaml`, a publishable key carries its `token`. A
+secret key's token is never listed.
+
+In a folder linked with `database link`, the database ID can be left
+out.
+
+**Example:**
+
+```bash
+pgedge starfleet managed database postgrest key list <database_id>
+pgedge starfleet managed database postgrest key list <database_id> -o json
+```
 
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest key revoke -->
 ###### pgedge starfleet managed database postgrest key revoke
@@ -208,5 +335,25 @@ Revoke a PostgREST API key
 | `--force` | No |  | Skip the confirmation prompt |
 
 <!-- END GENERATED -->
+
+###### pgedge starfleet managed database postgrest key revoke
+
+Stop one PostgREST API key from working. Other keys are unaffected.
+
+**A revoked key cannot be restored.** Create a new key instead. The
+command prompts for confirmation. The key ID is the ID column of
+`key list`.
+
+On success stdout stays empty and stderr reads "PostgREST key <key_id>
+revoked." Requests carrying the key are refused shortly after the
+command returns, not at once.
+
+Run `database wait <database_id>` before the next write.
+
+**Example:**
+
+```bash
+pgedge starfleet managed database postgrest key revoke <database_id> <key_id>
+```
 
 ---

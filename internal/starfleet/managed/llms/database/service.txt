@@ -18,9 +18,7 @@ Manage services deployed on a database
 Manage the services deployed alongside a managed database.
 
 These commands read and remove services. To deploy or configure one,
-use the per-type subgroups: `mcp` and `rag`. `postgrest` exists too,
-but is not yet supported on managed databases — see the `postgrest`
-command group below.
+use the per-type subgroups: `mcp`, `rag` and `postgrest`.
 
 A database carries at most one service of each type, so these commands
 name a service by type.
@@ -44,6 +42,9 @@ status, and a failed read never leads to a deploy:
 pgedge starfleet managed database mcp apply <database_id> \
     --allow-writes --wait
 ```
+
+PostgREST has no `apply`. Run `postgrest deploy` once, then
+`postgrest update` for every later change.
 
 Two unrelated failures share a message prefix at different exit
 statuses. `service get` and `service remove` on an absent type, and
@@ -168,6 +169,9 @@ unrecoverable — so it prompts unless `--force` is given. Exits 4 if that
 type is not deployed.
 
 The other service types on the database are preserved.
+
+Removing `postgrest` revokes every PostgREST key. A later `postgrest
+deploy` starts with no keys and a closed allowlist.
 
 Removal converges after the command exits. The endpoint keeps
 answering for a short while and then stops, so a check made

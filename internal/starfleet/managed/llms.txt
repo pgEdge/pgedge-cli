@@ -1,9 +1,8 @@
 # pgedge starfleet managed
 
 > pgEdge Starfleet Managed: single-master Postgres hosted and operated
-> by pgEdge, with the MCP and RAG services deployed alongside a
-> database. PostgREST is a third service type in the API that the
-> platform does not accept on a managed database.
+> by pgEdge, with the MCP, RAG and PostgREST services deployed
+> alongside a database.
 
 This is the managed sub-reference of the `starfleet` module, printed by
 `pgedge llms starfleet managed`. It describes only
@@ -110,7 +109,7 @@ The two trees read alike, and these are the rules byoc does not share:
   `rag update` and `service remove` need no keys. Deploying a new
   service still does.
 - **A service is addressed by type**, at most one of each per
-  database. The platform refuses `postgrest` on a managed database.
+  database: `mcp`, `rag` or `postgrest`.
 - **No built-in role is a Postgres superuser**, unlike byoc's admin.
   The `loading-data` page says what that means for extensions and a
   data load.

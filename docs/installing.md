@@ -19,7 +19,7 @@ Each install method suits a different platform and update routine:
 | [npm](#installing-with-npm) | Linux, macOS, Windows | Node.js 18 or newer | Re-run `npm install -g` |
 | [go install](#installing-with-go-install) | Linux, macOS, Windows | Go 1.27.5 or newer | Re-run `go install` |
 | [Release by hand](#downloading-a-release-by-hand) | Linux, macOS, Windows | `tar`, and `sha256sum` or `shasum` | `pgedge self update` |
-| [Build from source](#building-from-source) | Linux, macOS | Go 1.27.5 or newer, `make` | `git pull && make build` |
+| [Build from source](#building-from-source) | Linux, macOS | Go 1.27.5 or newer, `make` | `git pull && make build`, then reinstall |
 
 On macOS, `brew install node` and `brew install go` install Node.js
 and Go. Only `npx skills add` and the npm method use Node.js.
@@ -121,12 +121,25 @@ be on your PATH. A binary installed this way reports its version as
 
 ## Downloading a Release by Hand
 
-Download the archive for your platform from
-[GitHub Releases](https://github.com/pgEdge/pgedge-cli/releases),
-then verify and extract it:
+pgEdge publishes builds for `linux` and `darwin` (amd64, arm64) and
+`windows` (amd64, arm64). Archive names are lowercase and use Go's
+spelling for each architecture. The output of `uname` maps to those
+names irregularly across platforms and shells, so take the archive
+name from the releases page. Windows archives are `.zip`, and all
+others are `.tar.gz`.
 
-    # verify integrity
+From [GitHub Releases](https://github.com/pgEdge/pgedge-cli/releases),
+download three files into one directory:
+
+- the archive for your platform
+- `checksums.txt`
+- `checksums.txt.sigstore.json`, for the optional signature check
+
+On Linux or macOS, verify and extract the archive from that directory:
+
+    # verify integrity: sha256sum on Linux, shasum on macOS
     sha256sum -c checksums.txt --ignore-missing
+    shasum -a 256 -c checksums.txt --ignore-missing
 
     # verify authenticity (optional, requires cosign)
     cosign verify-blob \
@@ -144,12 +157,15 @@ If you cannot write to `/usr/local/bin`, run the `install` command with
 `sudo`, or install to a directory you own on your PATH, such as
 `~/.local/bin`.
 
-pgEdge publishes builds for `linux` and `darwin` (amd64, arm64) and
-`windows` (amd64, arm64). Archive names are lowercase and use Go's
-spelling for each architecture. The output of `uname` maps to those
-names irregularly across platforms and shells, so take the archive
-name from the releases page. Windows archives are `.zip`, and all
-others are `.tar.gz`.
+On Windows, check the archive in PowerShell. Compare the hash this
+command prints with the archive's line in `checksums.txt`:
+
+    Get-FileHash <archive-name>.zip
+
+Then extract the archive, and move `pgedge.exe` to a folder on your
+PATH:
+
+    Expand-Archive <archive-name>.zip -DestinationPath pgedge
 
 ## Building from Source
 
@@ -166,7 +182,8 @@ If you cannot write to `/usr/local/bin`, run the `install` command with
 
 This build stamps `pgedge version` with the real commit and the
 per-module versions. The checkout carries the agent skills in
-`plugins/pgedge/skills/`. To update, run `git pull && make build`.
+`plugins/pgedge/skills/`. To update, run `git pull && make build`,
+then run the `install` command again to replace the installed binary.
 
 ## Setting Up Shell Completion
 

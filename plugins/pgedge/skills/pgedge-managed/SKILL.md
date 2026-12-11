@@ -110,7 +110,9 @@ and connecting to it reads `database` and then `database allowlist`.
 
 Each rule is stated in full on the page named beside it.
 
-- **Pass `--wait` on every write in a script.** A write exits 0 when
+- **Pass `--wait` on every write in a script.** `postgrest key create`
+  and `key revoke` take no `--wait`: run `database wait` after them
+  instead. A write exits 0 when
   the API accepts it, not when the work finishes. With `--wait` it
   ends at exit status 0 only when the database, branch or backup has
   reached its end status, so no follow-up read is needed. The

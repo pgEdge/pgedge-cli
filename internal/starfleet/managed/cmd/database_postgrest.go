@@ -88,7 +88,7 @@ already deployed on this database, it fails and points you at update
 instead of reconfiguring it.
 
 The service answers at the ENDPOINT that 'database service get
-<database_id> postgrest' shows, ending in /rest/v1. Each request
+<database_id> postgrest' shows. Each request
 needs an API key: create one with 'postgrest key create'. The
 service's allowlist starts closed; open it with 'database allowlist
 add <database_id> --my-ip --service postgrest'.
@@ -327,7 +327,9 @@ func applyPostgRESTFlags(
 		cors.Enabled = opts.cors
 	}
 	if f.Changed("cors-allowed-origins") {
-		origins := append([]string(nil), opts.corsAllowedOrigins...)
+		// Non-nil, so an empty flag sends [] and clears the list; a nil
+		// slice would marshal as null, which the spec does not allow.
+		origins := append([]string{}, opts.corsAllowedOrigins...)
 		cors.AllowedOrigins = &origins
 	}
 	cfg.Cors = &cors

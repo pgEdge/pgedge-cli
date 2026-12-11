@@ -172,8 +172,9 @@ The argument takes a full UUID.
 Example:
   pgedge starfleet managed database postgrest key create <database_id> \
     --name browser --kind publishable
-  pgedge starfleet managed database postgrest key create <database_id> \
-    --name server --kind secret --role api_writer > server.key`,
+  (umask 077; set -C; pgedge starfleet managed database postgrest key \
+    create <database_id> --name server --kind secret --role api_writer \
+    > server.key)`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := parseUUIDArg(args[0], "database ID")

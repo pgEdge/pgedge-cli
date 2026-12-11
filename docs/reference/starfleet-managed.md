@@ -966,8 +966,9 @@ Create a PostgREST API key
 ```
 pgedge starfleet managed database postgrest key create <database_id> \
   --name browser --kind publishable
-pgedge starfleet managed database postgrest key create <database_id> \
-  --name server --kind secret --role api_writer > server.key
+(umask 077; set -C; pgedge starfleet managed database postgrest key \
+  create <database_id> --name server --kind secret --role api_writer \
+  > server.key)
 ```
 
 ##### pgedge starfleet managed database postgrest key list

@@ -272,10 +272,12 @@ To set up a working endpoint:
 4.  Create a key and write its token to a file:
 
         umask 077
+        set -C
         pgedge starfleet managed database postgrest key create \
             <database-id> --name server --kind secret \
             --role <role> > server.key || exit 1
 
+    `set -C` stops the shell from overwriting an existing key file.
     The token goes to stdout alone, and a summary goes to stderr. A
     secret key's token appears only in this output, so a lost file
     means creating a new key. For a publishable key, pass
@@ -297,7 +299,7 @@ To set up a working endpoint:
     then `active` or `refused`. A refused key's reason prints on
     stderr. A refused key stays refused, so fix the cause and create a
     new key.
-7.  Read the endpoint, shown as ENDPOINT and ending in `/rest/v1`:
+7.  Read the endpoint, shown as ENDPOINT:
 
         pgedge starfleet managed database service get <database-id> \
             postgrest
@@ -352,8 +354,8 @@ serving its previous configuration.
 With `--wait`, `postgrest deploy` and `postgrest update` read the
 service afterward and fail at exit status 1 with "the database
 refused this PostgREST configuration and is still serving the previous
-one", followed by the reason. Without `--wait`, the CLI checks
-nothing. `service get` and `service list` print the reason on stderr
+one", followed by the reason. `--follow` does the same. Without
+either flag, the CLI checks nothing. `service get` and `service list` print the reason on stderr
 as "postgrest is refused: <reason>".
 
 To recover, create each schema you serve as `app`, then run

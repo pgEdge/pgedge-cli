@@ -31,7 +31,7 @@ that every request carries.
 4. Create a key with `postgrest key create`.
 5. Run `database wait <database_id>` before the next write.
 6. Read the endpoint from `database service get <database_id>
-   postgrest`. ENDPOINT ends in `/rest/v1`.
+   postgrest`. Use ENDPOINT as shown.
 
 **Example:**
 
@@ -128,10 +128,10 @@ key with `postgrest key create`.
 **A configuration the database refuses leaves the old one serving.**
 A served schema that does not exist is one such case. The task still
 succeeds, the service's state becomes `refused`, and the service keeps
-serving its previous configuration. With `--wait`, `deploy` and
+serving its previous configuration. With `--wait` or `--follow`, `deploy` and
 `update` read the service afterward and exit 1 with "the database
 refused this PostgREST configuration and is still serving the previous
-one: <reason>". Without `--wait`, nothing is checked. `database service
+one: <reason>". Without either flag, nothing is checked. `database service
 get` and `service list` print the reason on stderr as "postgrest is
 refused: <reason>". Create each schema to serve as `app`, then correct
 the configuration with `postgrest update`.
@@ -286,6 +286,10 @@ pgedge starfleet managed database postgrest key create <database_id> \
 pgedge starfleet managed database postgrest key create <database_id> \
   --name server --kind secret --role api_writer > server.key
 ```
+
+Write a secret token to a new file only you can read, for example
+`(umask 077; set -C; ... > server.key)`: `set -C` refuses to
+overwrite an existing key file.
 
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest key list -->
 ###### pgedge starfleet managed database postgrest key list

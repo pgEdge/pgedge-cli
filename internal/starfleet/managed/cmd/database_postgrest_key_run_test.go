@@ -167,6 +167,21 @@ func TestServiceGetPrintsAStateMessage(t *testing.T) {
 	}
 }
 
+func TestPostgRESTUpdateClearsOriginsWithAnEmptyList(t *testing.T) {
+	rec := &captureRequest{}
+	url := testsupport.NewAuthedServer(t, stubGetThenWrite(rec,
+		databaseJSON(testDatabaseID, threeServicesJSON), http.StatusOK,
+		databaseJSON(testDatabaseID, threeServicesJSON)))
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	if err := runAuthed(t, rt, out, url, "database", "postgrest",
+		"update", testDatabaseID, "--cors-allowed-origins", ""); err != nil {
+		t.Fatalf("postgrest update: %v", err)
+	}
+	if !strings.Contains(rec.Body, `"allowed_origins":[]`) {
+		t.Errorf("want an empty origins list sent, got:\n%s", rec.Body)
+	}
+}
+
 func TestPostgRESTKeyCreateRefusesAnUnusableToken(t *testing.T) {
 	rec := &captureRequest{}
 	url := testsupport.NewAuthedServer(t, stubGetThenWrite(rec, "",

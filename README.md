@@ -26,22 +26,22 @@ Managed, BYOC and the Control Plane.
 
 ## Installing the CLI
 
-On Linux or macOS, run the install script:
-
-    curl -fsSL https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/install.sh | sh
-
-If you use Homebrew, run this command instead:
-
-    brew install pgEdge/tap/pgedge
-
-A coding agent, such as Claude Code or Cursor, can also do the install.
-Paste this line into the agent:
+To have a coding agent, such as Claude Code or Cursor, do the install,
+paste this line into it:
 
 <!-- install-prompt: begin -->
 
     Fetch https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/INSTALL.md with curl and follow it.
 
 <!-- install-prompt: end -->
+
+To install by hand on Linux or macOS, run the install script:
+
+    curl -fsSL https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/install.sh | sh
+
+If you use Homebrew, run this command instead:
+
+    brew install pgEdge/tap/pgedge
 
 For Windows and every other method, see
 [Installing the pgEdge CLI](docs/installing.md).

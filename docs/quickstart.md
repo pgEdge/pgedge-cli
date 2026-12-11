@@ -6,23 +6,23 @@ you can connect to.
 
 ## Installing the CLI
 
-On macOS or Linux, run the install script:
-
-    curl -fsSL https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/install.sh | sh
-
-If you use Homebrew, run this command instead:
-
-    brew install pgEdge/tap/pgedge
-
-A coding agent, such as Claude Code or Cursor, can also do the
-install. On Windows, the agent installs with npm, so it needs Node.js.
-Paste this line into the agent:
+To have a coding agent, such as Claude Code or Cursor, do the install,
+paste this line into it. On Windows, the agent installs with npm, so
+it needs Node.js:
 
 <!-- install-prompt: begin -->
 
     Fetch https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/INSTALL.md with curl and follow it.
 
 <!-- install-prompt: end -->
+
+To install by hand on macOS or Linux, run the install script:
+
+    curl -fsSL https://raw.githubusercontent.com/pgEdge/pgedge-cli/main/install.sh | sh
+
+If you use Homebrew, run this command instead:
+
+    brew install pgEdge/tap/pgedge
 
 Confirm that the CLI runs:
 

@@ -118,6 +118,11 @@ var externalToolFlags = map[string]struct {
 		map[string]bool{"../../docs/installing.md": true}},
 	"--ignore-missing": {"sha256sum -c",
 		map[string]bool{"../../docs/installing.md": true}},
+	"--advertise-addr": {"docker swarm init",
+		map[string]bool{
+			"../../docs/controlplane/local-server.md": true,
+			"../../docs/controlplane/quickstart.md":   true,
+		}},
 	"--env": {"docker run",
 		map[string]bool{"../../docs/ci.md": true}},
 	"--prefix": {"brew",

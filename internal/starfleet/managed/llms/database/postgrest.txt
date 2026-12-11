@@ -283,13 +283,13 @@ Run `database wait <database_id>` before the next write.
 ```bash
 pgedge starfleet managed database postgrest key create <database_id> \
   --name browser --kind publishable > browser.key
-pgedge starfleet managed database postgrest key create <database_id> \
-  --name server --kind secret --role api_writer > server.key
+(umask 077; set -C; pgedge starfleet managed database postgrest key \
+  create <database_id> --name server --kind secret --role api_writer \
+  > server.key)
 ```
 
-Write a secret token to a new file only you can read, for example
-`(umask 077; set -C; ... > server.key)`: `set -C` refuses to
-overwrite an existing key file.
+The subshell writes the secret token to a new file only you can
+read: `set -C` refuses to overwrite an existing key file.
 
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest key list -->
 ###### pgedge starfleet managed database postgrest key list

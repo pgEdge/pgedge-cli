@@ -106,6 +106,20 @@ func TestPostgRESTKeyCreateRefusesBadFlagsBeforeTheClient(t *testing.T) {
 	}
 }
 
+func TestPostgRESTKeyCreateNamesATakenName(t *testing.T) {
+	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+		&captureRequest{}, "", http.StatusConflict,
+		`{"code":409,"message":"a key with that name already exists"}`))
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"create", testDatabaseID, "--name", "browser", "--kind",
+		"publishable")
+	wantExit(t, err, ExitGeneral, `already has a PostgREST key named "browser"`)
+	if strings.Contains(err.Error(), "busy") {
+		t.Errorf("a taken name read as a busy resource: %v", err)
+	}
+}
+
 func TestPostgRESTKeyCreateRefusesAnUnusableToken(t *testing.T) {
 	rec := &captureRequest{}
 	url := testsupport.NewAuthedServer(t, stubGetThenWrite(rec, "",

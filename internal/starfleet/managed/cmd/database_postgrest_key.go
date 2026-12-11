@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -188,6 +189,13 @@ Example:
 				context.Background(), id, body)
 			if err != nil {
 				return fmt.Errorf("create PostgREST key: %w", err)
+			}
+			// The shared 409 reading is "busy, retry"; here the only
+			// 409 is a taken name, which a retry never clears.
+			if resp.StatusCode() == http.StatusConflict {
+				return newExitError(fmt.Sprintf("this database already "+
+					"has a PostgREST key named %q; choose another --name",
+					name), ExitGeneral)
 			}
 			if err := checkResponse(resp.StatusCode(),
 				string(resp.Body)); err != nil {

@@ -244,6 +244,18 @@ The
 guide describes writing the credentials for both roles into `.pgpass`
 entries. Neither password then reaches a command line.
 
+## Calling the Database over HTTP
+
+An application can call the database over HTTPS through PostgREST,
+with no connection string or Postgres driver. Code running in a
+browser is the usual case. Each request carries an API key, and the
+key decides which role the request runs as. The PostgREST endpoint
+has an allowlist of its own, which starts closed.
+
+The "Serving a REST API with PostgREST" section of
+[Deploy managed services](services.md) describes deploying the
+service, creating a key and calling the endpoint.
+
 ## Troubleshooting
 
 `connection-string` prints each refusal below on stderr, and writes

@@ -275,22 +275,19 @@ To set up a working endpoint:
         set -C
         pgedge starfleet managed database postgrest key create \
             <database-id> --name server --kind secret \
-            --role <role> > server.key || exit 1
+            --role <role> --wait > server.key || exit 1
 
     `set -C` stops the shell from overwriting an existing key file.
     The token goes to stdout alone, and a summary goes to stderr. A
     secret key's token appears only in this output, so a lost file
     means creating a new key. For a publishable key, pass
     `--kind publishable` and omit `--role`.
-5.  Wait for the database to settle before the next write:
 
-        pgedge starfleet managed database wait <database-id>
-
-    A key create or revoke leaves the database `modifying` for a
-    short while. In that window a deploy, an update, an allowlist
-    write or a service removal is refused as busy. Key creates and
-    revokes are not refused.
-6.  Check the key's status:
+    `--wait` returns when the database is available again. Until
+    then, a deploy, an update, an allowlist write or a service
+    removal is refused as busy. Key creates and revokes are not
+    refused.
+5.  Check the key's status:
 
         pgedge starfleet managed database postgrest key list \
             <database-id>
@@ -299,7 +296,7 @@ To set up a working endpoint:
     then `active` or `refused`. A refused key's reason prints on
     stderr. A refused key stays refused, so fix the cause and create a
     new key.
-7.  Read the endpoint, shown as ENDPOINT:
+6.  Read the endpoint, shown as ENDPOINT:
 
         pgedge starfleet managed database service get <database-id> \
             postgrest
@@ -312,7 +309,7 @@ fails at exit status 1.
 
 Send the key in the `apikey` header, or as `Authorization: Bearer
 <key>`. This request reads one table, where `<endpoint>` is the
-ENDPOINT value from step 7:
+ENDPOINT value from step 6:
 
     curl -sS "<endpoint>/<table>" \
         -H "apikey: $(cat server.key)"
@@ -370,13 +367,14 @@ Revoking stops one key and leaves the others working. The command
 prompts before it acts, and `<key-id>` is the ID column of `key list`:
 
     pgedge starfleet managed database postgrest key revoke \
-        <database-id> <key-id>
+        <database-id> <key-id> --wait
 
 A revoked key cannot be restored, so a client still using it fails
-until it gets a new key. Requests carrying the key are refused shortly
-after the command returns, not at once. A revoke leaves the database
-busy as a key create does, so run `database wait` before any write
-other than another key change.
+until it gets a new key. With `--wait`, the command returns once
+requests carrying the key are refused and the database is available
+for other changes. Without it, the key keeps working for a short
+while, and other changes are refused as busy until the database is
+available again.
 
 ### Removing PostgREST
 

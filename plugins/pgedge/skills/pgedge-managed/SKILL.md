@@ -110,9 +110,7 @@ and connecting to it reads `database` and then `database allowlist`.
 
 Each rule is stated in full on the page named beside it.
 
-- **Pass `--wait` on every write in a script.** `postgrest key create`
-  and `key revoke` take no `--wait`: run `database wait` after them
-  instead. A write exits 0 when
+- **Pass `--wait` on every write in a script.** A write exits 0 when
   the API accepts it, not when the work finishes. With `--wait` it
   ends at exit status 0 only when the database, branch or backup has
   reached its end status, so no follow-up read is needed. The
@@ -159,7 +157,7 @@ Each rule is stated in full on the page named beside it.
 - **Attach to a known task with `task wait`.** Do not run `task list`
   in a shell loop to follow a task whose ID you already have. See
   `task`.
-- **Run `database wait` after a PostgREST key create or revoke.**
-  Either one leaves the database briefly busy. A deploy, update,
-  allowlist write or service removal sent in that window is refused.
-  Further key creates and revokes are not. See `database postgrest`.
+- **Pass `--wait` on PostgREST `key create` and `key revoke`.** Either
+  one leaves the database briefly busy. A deploy, update, allowlist
+  write or service removal sent in that window is refused. Further key
+  creates and revokes are not. See `database postgrest`.

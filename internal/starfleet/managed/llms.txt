@@ -182,7 +182,7 @@ platform uses:
 |---|---|
 | `creating` | Being provisioned. |
 | `available` | Ready. The only status every write is admissible from. |
-| `modifying` | A restore, resize, services or allowlist write, or rotation is in flight. |
+| `modifying` | A restore, resize, services or allowlist write, PostgREST key change, or rotation is in flight. |
 | `deleting` | Being torn down. |
 | `failed` | The last create, teardown, suspend or resume failed, or a restore reported success without a committed cutover. The row is kept. |
 | `degraded` | A resize or allowlist write failed after the database was up. |

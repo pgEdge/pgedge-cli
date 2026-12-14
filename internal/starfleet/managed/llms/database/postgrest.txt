@@ -28,9 +28,8 @@ that every request carries.
    --wait`.
 3. For a secret key, create the role it acts as, from a role
    manager.
-4. Create a key with `postgrest key create`.
-5. Run `database wait <database_id>` before the next write.
-6. Read the endpoint from `database service get <database_id>
+4. Create a key with `postgrest key create --wait`.
+5. Read the endpoint from `database service get <database_id>
    postgrest`. Use ENDPOINT as shown.
 
 **Example:**
@@ -40,8 +39,7 @@ pgedge starfleet managed database postgrest deploy <database_id> --wait
 pgedge starfleet managed database allowlist add <database_id> \
   --my-ip --service postgrest --wait
 pgedge starfleet managed database postgrest key create <database_id> \
-  --name browser --kind publishable > browser.key
-pgedge starfleet managed database wait <database_id>
+  --name browser --kind publishable --wait > browser.key
 pgedge starfleet managed database service get <database_id> postgrest
 ```
 
@@ -60,12 +58,13 @@ PGRST106. Add the schema with `postgrest update --served-schemas`,
 listing every schema to keep. A request names a schema other than the
 first served one with the `Accept-Profile` header.
 
-**Wait after every key change.** A key create or a key revoke leaves
-the database `modifying` for a short while. In that window `deploy`,
-`update`, an allowlist write and `service remove` are refused as busy.
-Further key creates and revokes are not. Run `pgedge starfleet managed
-database wait <database_id>` after a key change and before any other
-write.
+**Pass `--wait` on every key change.** A key create or a key revoke
+leaves the database `modifying` for a short while. In that window
+`deploy`, `update`, an allowlist write and `service remove` are refused
+as busy. Further key creates and revokes are not. `--wait` returns
+once the database is `available` again. A key's own status does not
+show this: a publishable key is `active` while the database is still
+`modifying`.
 
 **Removing the service revokes every key.** `database service remove
 <database_id> postgrest` makes the endpoint answer 404. A later
@@ -229,9 +228,13 @@ Create a PostgREST API key
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
 | `--kind string` | Yes |  | Key kind: publishable (acts as anon) or secret (acts as --role) |
 | `--name string` | Yes |  | Name for the key, unique among the database's keys (1-64 characters) |
 | `--role string` | No |  | Role a secret key acts as; not accepted for a publishable key |
+| `--wait` | No |  | Wait until the database is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
 
 <!-- END GENERATED -->
 
@@ -276,16 +279,17 @@ at exit 2. Names are unique among a database's keys: a name already
 taken exits 1 with "this database already has a PostgREST key named
 ...". A database holds at most 100 keys.
 
-Run `database wait <database_id>` before the next write.
+Pass `--wait` before the next write. It prints the token first, so a
+wait that fails at exit 1 or 3 still leaves the token on stdout.
 
 **Example:**
 
 ```bash
 pgedge starfleet managed database postgrest key create <database_id> \
-  --name browser --kind publishable > browser.key
+  --name browser --kind publishable --wait > browser.key
 (umask 077; set -C; pgedge starfleet managed database postgrest key \
   create <database_id> --name server --kind secret --role api_writer \
-  > server.key)
+  --wait > server.key)
 ```
 
 The subshell writes the secret token to a new file only you can
@@ -336,7 +340,11 @@ Revoke a PostgREST API key
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
 | `--force` | No |  | Skip the confirmation prompt |
+| `--wait` | No |  | Wait until the database is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
 
 <!-- END GENERATED -->
 
@@ -349,10 +357,10 @@ command prompts for confirmation. The key ID is the ID column of
 `key list`.
 
 On success stdout stays empty and stderr reads "PostgREST key <key_id>
-revoked." Requests carrying the key are refused shortly after the
-command returns, not at once.
-
-Run `database wait <database_id>` before the next write.
+revoked." Without `--wait`, requests carrying the key are refused
+shortly after the command returns, not at once. With `--wait`, the
+command returns once the key no longer works and the database is
+`available`.
 
 **Example:**
 

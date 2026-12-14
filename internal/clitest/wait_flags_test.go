@@ -74,6 +74,10 @@ var managedWaitVerbs = []string{
 	// the same way `database delete` does.
 	"starfleet managed database branch create",
 	"starfleet managed database branch delete",
+	// No task to follow: they wait for the database the key request
+	// marked modifying, through awaitPostgRESTKeyDelivery.
+	"starfleet managed database postgrest key create",
+	"starfleet managed database postgrest key revoke",
 }
 
 // waitFlags are what addWaitFlags registers. All four or none: a verb
@@ -399,7 +403,8 @@ func TestManagedWaitFlagsFollowTheCode(t *testing.T) {
 	// every comparison holds, and the gate passes while every verb in
 	// the module has lost its flags.
 	for _, sentinel := range []string{
-		"trackMutation", "awaitBackupRecord", "addWaitFlags",
+		"trackMutation", "awaitBackupRecord",
+		"awaitPostgRESTKeyDelivery", "addWaitFlags",
 	} {
 		if !src.funcs[sentinel] {
 			t.Fatalf("%s is not a func in %s — this gate is built on it "+
@@ -422,7 +427,8 @@ func TestManagedWaitFlagsFollowTheCode(t *testing.T) {
 		// awaitBackupRecord is backup create's wait: it follows the
 		// record, whose task succeeds early.
 		tracks := reachesFn(src, name, "trackMutation") ||
-			reachesFn(src, name, "awaitBackupRecord")
+			reachesFn(src, name, "awaitBackupRecord") ||
+			reachesFn(src, name, "awaitPostgRESTKeyDelivery")
 		waits := reachesFn(src, name, "addWaitFlags")
 		if waits {
 			declarers = append(declarers, name)

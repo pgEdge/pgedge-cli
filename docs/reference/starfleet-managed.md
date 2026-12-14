@@ -957,9 +957,13 @@ Create a PostgREST API key
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
 | `--kind string` | Yes |  | Key kind: publishable (acts as anon) or secret (acts as --role) |
 | `--name string` | Yes |  | Name for the key, unique among the database's keys (1-64 characters) |
 | `--role string` | No |  | Role a secret key acts as; not accepted for a publishable key |
+| `--wait` | No |  | Wait until the database is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
 
 **Example:**
 
@@ -995,12 +999,17 @@ Revoke a PostgREST API key
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
 | `--force` | No |  | Skip the confirmation prompt |
+| `--wait` | No |  | Wait until the database is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
 
 **Example:**
 
 ```
-pgedge starfleet managed database postgrest key revoke <database_id> <key_id>
+pgedge starfleet managed database postgrest key revoke <database_id> <key_id> \
+  --wait
 ```
 
 ##### pgedge starfleet managed database postgrest update

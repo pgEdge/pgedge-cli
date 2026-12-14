@@ -285,3 +285,88 @@ func TestPostgRESTKeyRevokeRefusesAPathChangingIDBeforeThePrompt(t *testing.T) {
 		"revoke", testDatabaseID, "../other/keys/x")
 	wantExit(t, err, ExitUsage, "is not one 'key list' shows")
 }
+
+// keyWaitServer answers the key write with writeStatus and writeBody,
+// then each database GET with the next of statuses, repeating the last.
+func keyWaitServer(
+	t *testing.T, writeStatus int, writeBody string, statuses ...string,
+) (url string, gets *int) {
+	gets = new(int)
+	url = testsupport.NewAuthedServer(t,
+		func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method != http.MethodGet {
+				w.WriteHeader(writeStatus)
+				_, _ = w.Write([]byte(writeBody))
+				return
+			}
+			s := statuses[min(*gets, len(statuses)-1)]
+			*gets++
+			_, _ = w.Write([]byte(strings.Replace(
+				databaseJSON(testDatabaseID, ""),
+				`"status":"available"`, `"status":"`+s+`"`, 1)))
+		})
+	return url, gets
+}
+
+func TestPostgRESTKeyWaitPollsTheDatabaseUntilAvailable(t *testing.T) {
+	created := keyJSON("publishable", "anon", "active", "pgedge_pk_ey.a")
+	cases := map[string]struct {
+		args   []string
+		status int
+		body   string
+	}{
+		"create": {[]string{"create", testDatabaseID, "--name", "server",
+			"--kind", "publishable"}, http.StatusCreated, created},
+		"revoke": {[]string{"revoke", testDatabaseID, testKeyID,
+			"--force"}, http.StatusNoContent, ""},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			url, gets := keyWaitServer(t, tc.status, tc.body,
+				"modifying", "available")
+			rt, out, _ := testsupport.NewRuntime(t, "", "text")
+			args := append([]string{"database", "postgrest", "key"},
+				tc.args...)
+			args = append(args, "--wait", "--wait-interval", "1")
+			if err := runAuthed(t, rt, out, url, args...); err != nil {
+				t.Fatalf("%s --wait: %v", name, err)
+			}
+			if *gets != 2 {
+				t.Errorf("database read %d times, want 2: once "+
+					"modifying, once available", *gets)
+			}
+		})
+	}
+}
+
+func TestPostgRESTKeyCreateWithoutWaitReadsNothing(t *testing.T) {
+	url, gets := keyWaitServer(t, http.StatusCreated,
+		keyJSON("publishable", "anon", "active", "pgedge_pk_ey.a"),
+		"modifying")
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	if err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"create", testDatabaseID, "--name", "server",
+		"--kind", "publishable"); err != nil {
+		t.Fatalf("key create: %v", err)
+	}
+	if *gets != 0 {
+		t.Errorf("database read %d times without --wait", *gets)
+	}
+}
+
+// The token is printed before the wait, so a wait that fails does not
+// lose a secret key's only showing.
+func TestPostgRESTKeyCreateWaitFailurePrintsTheTokenFirst(t *testing.T) {
+	url, _ := keyWaitServer(t, http.StatusCreated,
+		keyJSON("secret", "api_writer", "pending", "pgedge_sk_ey.a"),
+		"failed")
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"create", testDatabaseID, "--name", "server", "--kind", "secret",
+		"--role", "api_writer", "--wait")
+	wantExit(t, err, ExitGeneral, "failed")
+	if !strings.HasPrefix(out.String(), "pgedge_sk_ey.a\n") {
+		t.Errorf("stdout = %q, want the token first", out.String())
+	}
+}

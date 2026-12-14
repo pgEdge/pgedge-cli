@@ -167,6 +167,12 @@ role, then "active" or "refused"; 'key list' shows which. Names are
 unique among a database's keys, and a database holds at most 100
 keys.
 
+Creating a key leaves the database modifying until the key reaches
+it, and other changes to the database are refused as busy until
+then. --wait (or --follow, which reports the same) prints the token,
+then polls until the database is available again: exit 0, exit 1 if
+it settles on another status, exit 3 if --wait-timeout passes first.
+
 The argument takes a full UUID.
 
 Example:
@@ -212,7 +218,10 @@ Example:
 				return fmt.Errorf("create PostgREST key: the API " +
 					"returned no key")
 			}
-			return printCreatedPostgRESTKey(rt, key)
+			if err := printCreatedPostgRESTKey(rt, key); err != nil {
+				return err
+			}
+			return awaitPostgRESTKeyDelivery(rt, client, id.String())
 		},
 	}
 	f := cmd.Flags()
@@ -225,6 +234,7 @@ Example:
 		"Role a secret key acts as; not accepted for a publishable key")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("kind")
+	addPostgRESTKeyWaitFlags(cmd)
 	cli.MarkMutating(cmd)
 	return cmd
 }
@@ -300,14 +310,20 @@ are unaffected. A revoked key cannot be restored; create a new one
 instead.
 
 The API accepts the revoke at once, and requests carrying the key
-are refused shortly after.
+are refused once the change reaches the database. Until then the
+database is modifying, and other changes to it are refused as busy.
+--wait (or --follow, which reports the same) polls until the
+database is available again, when the key no longer works: exit 0,
+exit 1 if it settles on another status, exit 3 if --wait-timeout
+passes first.
 
 Revoking is destructive, so it prompts for confirmation unless
 --force is given. The database ID takes a full UUID, and the key ID
 is the ID column of 'key list'.
 
 Example:
-  pgedge starfleet managed database postgrest key revoke <database_id> <key_id>`,
+  pgedge starfleet managed database postgrest key revoke <database_id> <key_id> \
+    --wait`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := parseUUIDArg(args[0], "database ID")
@@ -339,13 +355,38 @@ Example:
 			}
 			fmt.Fprintf(rt.Stderr, "PostgREST key %s revoked.\n",
 				output.Sanitize(keyID))
-			return nil
+			return awaitPostgRESTKeyDelivery(rt, client, id.String())
 		},
 	}
 	cmd.Flags().BoolVar(&force, "force", false,
 		"Skip the confirmation prompt")
+	addPostgRESTKeyWaitFlags(cmd)
 	cli.MarkMutating(cmd)
 	return cmd
+}
+
+// --- wait ---
+
+func addPostgRESTKeyWaitFlags(cmd *cobra.Command) {
+	addWaitFlags(cmd)
+	cmd.Flags().Lookup("wait").Usage =
+		"Wait until the database is available again"
+	cmd.Flags().Lookup("follow").Usage = "Same as --wait"
+}
+
+// awaitPostgRESTKeyDelivery waits on the database, not the key: the
+// key request marks the database modifying before it answers, and a
+// publishable key reads active while delivery is still running.
+func awaitPostgRESTKeyDelivery(
+	rt *module.Runtime, client *api.ClientWithResponses, id string,
+) error {
+	if !waitFlag && !followFlag {
+		return nil
+	}
+	deadline := time.Now().Add(time.Duration(waitTimeoutFlag) * time.Second)
+	return awaitSettled(rt, databaseSettle(client, id, "available"),
+		deadline, waitTimeoutFlag,
+		time.Duration(max(waitIntervalFlag, 1))*time.Second)
 }
 
 // --- row adapter ---

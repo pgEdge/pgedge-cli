@@ -275,3 +275,18 @@ jobs:
             fi
             npm publish "$dir" --access public --tag "$tag" --provenance
           done
+      - name: Move latest to a pre-release until one is stable
+        # A bare `npm install @pgedge/cli` resolves latest, which a
+        # publish under beta never moves. Needs "Allow npm dist-tag" on
+        # each package's trusted publisher.
+        run: |
+          case "$TAG" in *-*) ;; *) exit 0 ;; esac
+          for dir in ./npm/cli-* ./npm/cli; do
+            name=$(jq -r .name "$dir/package.json")
+            version=$(jq -r .version "$dir/package.json")
+            current=$(npm view "$name" dist-tags.latest)
+            case "$current" in
+              *-*) npm dist-tag add "$name@$version" latest ;;
+              *) echo "$name latest is the stable $current; leaving it" ;;
+            esac
+          done

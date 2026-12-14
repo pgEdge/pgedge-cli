@@ -11,7 +11,7 @@
 // against it before anything is read from it.
 //
 // It also writes out/dist-tag, the tag to publish under: beta for a
-// pre-release, so `npm install @pgedge/cli` never resolves to one.
+// pre-release. release.yml moves latest separately.
 package main
 
 import (

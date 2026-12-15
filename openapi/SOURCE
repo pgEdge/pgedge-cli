@@ -28,6 +28,11 @@
 # CAPTURES (newest first; devapi compared with `-base
 # https://devapi.pgedge.com -check`)
 #
+#   2026-12-15  DEVELOPMENT BRANCH ONLY, the 2026-12-11 method
+#               repeated on saas origin/main 3c239708. Adds the branch
+#               PostgREST origins path, SetPostgRESTOriginsRequest and
+#               Branch.postgrest_keys; the branch key paths were already
+#               in the 2026-12-11 capture. Same recapture rule.
 #   2026-12-11  DEVELOPMENT BRANCH ONLY, not a production capture.
 #               managed.yaml built from the spec embedded in saas
 #               origin/main da4732b7 (oapi/managed/api.gen.go,

@@ -410,10 +410,13 @@ type Branch struct {
 	PgVersion      string                    `json:"pg_version"`
 
 	// Port Externally reachable Postgres port.
-	Port   *int   `json:"port,omitempty"`
-	Region string `json:"region"`
+	Port *int `json:"port,omitempty"`
 
-	// Services AI services on the branch, copied from the source's configuration at creation, except PostgREST, which branches don't run yet, with the branch's own secrets: each MCP service gets a freshly minted bearer token (the source's tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source's provider API keys are inherited so embedding and completion calls work as they do on the source. Like every branch property, the services are fixed at creation.
+	// PostgrestKeys The branch's own PostgREST keys, one for each live key on the source database, with the same kind, role and name. Present only in the response that creates the branch, tokens included; a secret key's token is never shown again. The source's keys never work on the branch.
+	PostgrestKeys *[]PostgRESTKey `json:"postgrest_keys,omitempty"`
+	Region        string          `json:"region"`
+
+	// Services AI services on the branch, copied from the source's configuration at creation, with the branch's own secrets: each MCP service gets a freshly minted bearer token (the source's tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source's provider API keys are inherited so embedding and completion calls work as they do on the source. PostgREST is copied only while the tenant can use it, and runs with the branch's own keys (postgrest_keys). The services are fixed at creation, except the PostgREST keys and allowed origins.
 	Services *[]ServiceConfig `json:"services,omitempty"`
 
 	// Size Managed size name, copied from the source at creation.
@@ -885,6 +888,12 @@ type ServiceConfig struct {
 // ServiceConfigServiceType Type of service to deploy.
 type ServiceConfigServiceType string
 
+// SetPostgRESTOriginsRequest defines model for SetPostgRESTOriginsRequest.
+type SetPostgRESTOriginsRequest struct {
+	// AllowedOrigins Origins exactly as a browser sends them, such as https://app.example.com: lowercase, with no path and no wildcard.
+	AllowedOrigins []string `json:"allowed_origins"`
+}
+
 // Size A single managed size definition. Shape fields (name, version,
 // rank, qos_class, connections, the resource quantities, and
 // postgres_settings) are immutable for the lifetime of a row;
@@ -1231,6 +1240,9 @@ type CreateBranchJSONRequestBody = CreateBranchRequest
 // CreateBranchPostgRESTKeyJSONRequestBody defines body for CreateBranchPostgRESTKey for application/json ContentType.
 type CreateBranchPostgRESTKeyJSONRequestBody = CreatePostgRESTKeyRequest
 
+// SetBranchPostgRESTOriginsJSONRequestBody defines body for SetBranchPostgRESTOrigins for application/json ContentType.
+type SetBranchPostgRESTOriginsJSONRequestBody = SetPostgRESTOriginsRequest
+
 // CreatePostgRESTKeyJSONRequestBody defines body for CreatePostgRESTKey for application/json ContentType.
 type CreatePostgRESTKeyJSONRequestBody = CreatePostgRESTKeyRequest
 
@@ -1376,6 +1388,11 @@ type ClientInterface interface {
 
 	// RevokeBranchPostgRESTKey request
 	RevokeBranchPostgRESTKey(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetBranchPostgRESTOriginsWithBody request with any body
+	SetBranchPostgRESTOriginsWithBody(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SetBranchPostgRESTOrigins(ctx context.Context, id UUID, branchId UUID, body SetBranchPostgRESTOriginsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetManagedDatabaseLogs request
 	GetManagedDatabaseLogs(ctx context.Context, id UUID, params *GetManagedDatabaseLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1695,6 +1712,30 @@ func (c *Client) CreateBranchPostgRESTKey(ctx context.Context, id UUID, branchId
 
 func (c *Client) RevokeBranchPostgRESTKey(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRevokeBranchPostgRESTKeyRequest(c.Server, id, branchId, keyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetBranchPostgRESTOriginsWithBody(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetBranchPostgRESTOriginsRequestWithBody(c.Server, id, branchId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetBranchPostgRESTOrigins(ctx context.Context, id UUID, branchId UUID, body SetBranchPostgRESTOriginsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetBranchPostgRESTOriginsRequest(c.Server, id, branchId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3058,6 +3099,60 @@ func NewRevokeBranchPostgRESTKeyRequest(server string, id UUID, branchId UUID, k
 	return req, nil
 }
 
+// NewSetBranchPostgRESTOriginsRequest calls the generic SetBranchPostgRESTOrigins builder with application/json body
+func NewSetBranchPostgRESTOriginsRequest(server string, id UUID, branchId UUID, body SetBranchPostgRESTOriginsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetBranchPostgRESTOriginsRequestWithBody(server, id, branchId, "application/json", bodyReader)
+}
+
+// NewSetBranchPostgRESTOriginsRequestWithBody generates requests for SetBranchPostgRESTOrigins with any type of body
+func NewSetBranchPostgRESTOriginsRequestWithBody(server string, id UUID, branchId UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "branch_id", branchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/managed/v1/databases/%s/branches/%s/postgrest/origins", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetManagedDatabaseLogsRequest generates requests for GetManagedDatabaseLogs
 func NewGetManagedDatabaseLogsRequest(server string, id UUID, params *GetManagedDatabaseLogsParams) (*http.Request, error) {
 	var err error
@@ -3914,6 +4009,11 @@ type ClientWithResponsesInterface interface {
 	// RevokeBranchPostgRESTKeyWithResponse request
 	RevokeBranchPostgRESTKeyWithResponse(ctx context.Context, id UUID, branchId UUID, keyId string, reqEditors ...RequestEditorFn) (*RevokeBranchPostgRESTKeyResponse, error)
 
+	// SetBranchPostgRESTOriginsWithBodyWithResponse request with any body
+	SetBranchPostgRESTOriginsWithBodyWithResponse(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetBranchPostgRESTOriginsResponse, error)
+
+	SetBranchPostgRESTOriginsWithResponse(ctx context.Context, id UUID, branchId UUID, body SetBranchPostgRESTOriginsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBranchPostgRESTOriginsResponse, error)
+
 	// GetManagedDatabaseLogsWithResponse request
 	GetManagedDatabaseLogsWithResponse(ctx context.Context, id UUID, params *GetManagedDatabaseLogsParams, reqEditors ...RequestEditorFn) (*GetManagedDatabaseLogsResponse, error)
 
@@ -4564,6 +4664,41 @@ func (r RevokeBranchPostgRESTKeyResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RevokeBranchPostgRESTKeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetBranchPostgRESTOriginsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *Branch
+	JSON400      *Error
+	JSON401      *Error
+	JSON404      *Error
+	JSON409      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r SetBranchPostgRESTOriginsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetBranchPostgRESTOriginsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetBranchPostgRESTOriginsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -5266,6 +5401,23 @@ func (c *ClientWithResponses) RevokeBranchPostgRESTKeyWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseRevokeBranchPostgRESTKeyResponse(rsp)
+}
+
+// SetBranchPostgRESTOriginsWithBodyWithResponse request with arbitrary body returning *SetBranchPostgRESTOriginsResponse
+func (c *ClientWithResponses) SetBranchPostgRESTOriginsWithBodyWithResponse(ctx context.Context, id UUID, branchId UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetBranchPostgRESTOriginsResponse, error) {
+	rsp, err := c.SetBranchPostgRESTOriginsWithBody(ctx, id, branchId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetBranchPostgRESTOriginsResponse(rsp)
+}
+
+func (c *ClientWithResponses) SetBranchPostgRESTOriginsWithResponse(ctx context.Context, id UUID, branchId UUID, body SetBranchPostgRESTOriginsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBranchPostgRESTOriginsResponse, error) {
+	rsp, err := c.SetBranchPostgRESTOrigins(ctx, id, branchId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetBranchPostgRESTOriginsResponse(rsp)
 }
 
 // GetManagedDatabaseLogsWithResponse request returning *GetManagedDatabaseLogsResponse
@@ -6330,6 +6482,67 @@ func ParseRevokeBranchPostgRESTKeyResponse(rsp *http.Response) (*RevokeBranchPos
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetBranchPostgRESTOriginsResponse parses an HTTP response from a SetBranchPostgRESTOriginsWithResponse call
+func ParseSetBranchPostgRESTOriginsResponse(rsp *http.Response) (*SetBranchPostgRESTOriginsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetBranchPostgRESTOriginsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Branch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest Error

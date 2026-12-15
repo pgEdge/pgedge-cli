@@ -83,10 +83,15 @@ components:
         port:
           description: Externally reachable Postgres port.
           type: integer
+        postgrest_keys:
+          description: The branch's own PostgREST keys, one for each live key on the source database, with the same kind, role and name. Present only in the response that creates the branch, tokens included; a secret key's token is never shown again. The source's keys never work on the branch.
+          items:
+            $ref: '#/components/schemas/PostgRESTKey'
+          type: array
         region:
           type: string
         services:
-          description: 'AI services on the branch, copied from the source''s configuration at creation, except PostgREST, which branches don''t run yet, with the branch''s own secrets: each MCP service gets a freshly minted bearer token (the source''s tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source''s provider API keys are inherited so embedding and completion calls work as they do on the source. Like every branch property, the services are fixed at creation.'
+          description: 'AI services on the branch, copied from the source''s configuration at creation, with the branch''s own secrets: each MCP service gets a freshly minted bearer token (the source''s tokens never authenticate against the branch), returned as mcp_config.init_tokens on the single-branch GET, while the source''s provider API keys are inherited so embedding and completion calls work as they do on the source. PostgREST is copied only while the tenant can use it, and runs with the branch''s own keys (postgrest_keys). The services are fixed at creation, except the PostgREST keys and allowed origins.'
           items:
             $ref: '#/components/schemas/ServiceConfig'
           type: array
@@ -790,6 +795,19 @@ components:
           type: string
       required:
         - service_type
+      type: object
+    SetPostgRESTOriginsRequest:
+      additionalProperties: false
+      properties:
+        allowed_origins:
+          description: 'Origins exactly as a browser sends them, such as https://app.example.com: lowercase, with no path and no wildcard.'
+          items:
+            maxLength: 255
+            type: string
+          maxItems: 32
+          type: array
+      required:
+        - allowed_origins
       type: object
     Size:
       description: |
@@ -2102,6 +2120,74 @@ paths:
       security:
         - AccessToken: []
       summary: Revoke a branch's PostgREST key.
+      tags:
+        - postgrest
+  /managed/v1/databases/{id}/branches/{branch_id}/postgrest/origins:
+    put:
+      description: Replace the list of browser origins allowed to call the branch's PostgREST API. An empty list blocks every browser origin. The branch's other PostgREST settings stay as they were copied from its parent, and the parent is not affected. The change is applied asynchronously; the branch is modifying until it's done.
+      operationId: SetBranchPostgRESTOrigins
+      parameters:
+        - description: ID of the managed database.
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+        - description: ID of the branch.
+          in: path
+          name: branch_id
+          required: true
+          schema:
+            type: string
+            x-go-type: UUID
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPostgRESTOriginsRequest'
+        description: The complete list of allowed origins.
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Branch'
+          description: The branch, with the change queued.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request. An origin is invalid or listed twice, there are too many origins, or PostgREST isn't enabled on the branch.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Authorization information is missing or invalid.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found. The database or branch does not exist under this tenant, or the branch is not a branch of this database.
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflict. The branch isn't available, for example because another change is still being applied.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Unexpected error.
+      security:
+        - AccessToken: []
+      summary: Set the browser origins allowed to call a branch's PostgREST.
       tags:
         - postgrest
   /managed/v1/databases/{id}/logs:

@@ -163,7 +163,9 @@ func (r branchCreatedKeyRow) Columns() []string {
 // printBranchCreatedKeys shows the keys branch create minted, whose
 // secret tokens no later read returns. Text mode puts them on stdout as
 // a table; structured mode already printed them inside the branch.
-func printBranchCreatedKeys(rt *module.Runtime, keys *[]api.PostgRESTKey) error {
+func printBranchCreatedKeys(
+	rt *module.Runtime, branchID string, keys *[]api.PostgRESTKey,
+) error {
 	if keys == nil || len(*keys) == 0 {
 		return nil
 	}
@@ -192,9 +194,10 @@ func printBranchCreatedKeys(rt *module.Runtime, keys *[]api.PostgRESTKey) error 
 		}
 	}
 	if len(unusable) > 0 {
-		return fmt.Errorf("create branch: the API returned no usable "+
-			"token for PostgREST key %s; revoke it with 'branch "+
-			"postgrest key revoke'", strings.Join(unusable, ", "))
+		return fmt.Errorf("create branch: branch %s was created, but "+
+			"the API returned no usable token for PostgREST key %s; "+
+			"revoke it with 'branch postgrest key revoke'",
+			output.Sanitize(branchID), strings.Join(unusable, ", "))
 	}
 	return nil
 }

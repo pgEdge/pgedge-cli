@@ -39,7 +39,9 @@ Under -o json or -o yaml, a publishable key carries its token. A
 secret key's token is never listed.
 
 The argument takes a full UUID. In a folder linked with 'database
-link', the ID can be left out.
+link', the ID can be left out. A folder linked to a branch lists the
+source database's keys, which do not work on the branch; use 'branch
+postgrest key list' for the branch's own.
 
 Example:
   pgedge starfleet managed database postgrest key list <database_id>

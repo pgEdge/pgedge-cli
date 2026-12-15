@@ -366,7 +366,7 @@ Example:
 			}
 			// Before the wait, so a wait that fails does not lose the
 			// only showing of a secret token.
-			if err := printBranchCreatedKeys(rt, b.PostgrestKeys); err != nil {
+			if err := printBranchCreatedKeys(rt, b.Id, b.PostgrestKeys); err != nil {
 				return err
 			}
 			// A brand-new branch has no prior tasks, so the first task

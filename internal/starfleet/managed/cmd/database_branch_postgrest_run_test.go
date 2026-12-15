@@ -271,8 +271,9 @@ func TestBranchCreateRefusesAnUnusableTokenAfterPrintingTheRest(t *testing.T) {
 	rt, out, _ := testsupport.NewRuntime(t, "", "text")
 	err := runAuthed(t, rt, out, url, "database", "branch", "create",
 		testDatabaseID)
-	if err == nil || !strings.Contains(err.Error(), "pgedge_sk_bad") {
-		t.Fatalf("err = %v, want it to name the unusable key", err)
+	if err == nil || !strings.Contains(err.Error(), "pgedge_sk_bad") ||
+		!strings.Contains(err.Error(), testBranchID+" was created") {
+		t.Fatalf("err = %v, want it to name the branch and the key", err)
 	}
 	if !strings.Contains(out.String(), "pgedge_pk_ey.p") {
 		t.Errorf("stdout = %q, want the usable key", out.String())

@@ -172,7 +172,7 @@ PostgREST serves, and only the table privileges the key needs:
 
 A request outside those grants answers 403 with
 `permission denied for table`. A secret key cannot act as `admin`,
-`app`, app_read_only or a role the platform reserves. The "Serving a
+`app`, `anon`, app_read_only or a role the platform reserves. The "Serving a
 REST API with PostgREST" section of
 [Deploy managed services](services.md) describes creating the key.
 

@@ -264,13 +264,13 @@ it from a role manager: a role with CREATEROLE, created once as
 OPTION on it at the next reconcile, after which nothing can alter,
 grant or drop it. `app` cannot create roles. `docs/managed/roles.md`
 of the pgEdge/pgedge-cli repository has the steps. A secret key cannot
-act as `admin` or `app`, or as the reserved roles `postgres`,
+act as `admin`, `app` or `anon`, or as the reserved roles `postgres`,
 <!-- doc-gate: deliberately-wrong pgedge_admin — a reserved Postgres
 role name, not an API field -->
 <!-- doc-gate: deliberately-wrong pgedge_postgrest — a reserved
 Postgres role name, not an API field -->
 `pgedge_admin` and `pgedge_postgrest`. Create a role with only the
-privileges the key needs.
+privileges the key needs. For `anon`, create a publishable key.
 
 A new secret key is `pending` until the database has checked its role,
 then `active` or `refused`. Read `key list` to see which. A refused

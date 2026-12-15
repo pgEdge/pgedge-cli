@@ -323,7 +323,9 @@ func TestMutatingVerbCountIsSane(t *testing.T) {
 	// 74 -> 76: `managed database mcp apply` and `rag apply`.
 	// 76 -> 79: byoc `database mcp`, `rag` and `postgrest apply`.
 	// 79 -> 81: managed `database postgrest key create` and `revoke`.
-	const census = 81
+	// 81 -> 84: managed `database branch postgrest key create`,
+	// `revoke` and `branch postgrest update`.
+	const census = 84
 	if annotated != census {
 		t.Errorf("%d annotated mutating commands, want exactly %d. If "+
 			"you added or removed a verb, update this number in the "+

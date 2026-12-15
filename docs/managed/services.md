@@ -243,7 +243,10 @@ only the table privileges that key needs. A request outside those
 privileges answers 403 with `permission denied for table`.
 
 PostgREST has no `apply` command, so run `deploy` once and `update`
-after that. A branch runs no PostgREST service.
+after that. A branch of the database runs PostgREST with its own keys,
+as
+[Branching a pgEdge Starfleet Managed Database](branching.md)
+describes.
 
 To set up a working endpoint:
 

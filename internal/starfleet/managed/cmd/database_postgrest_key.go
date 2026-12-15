@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"github.com/pgEdge/pgedge-cli/internal/cli"
 	"github.com/pgEdge/pgedge-cli/internal/module"
 	"github.com/pgEdge/pgedge-cli/internal/output"
@@ -36,65 +37,102 @@ var postgrestKeyColumns = []string{
 	"ID", "NAME", "KIND", "ROLE", "STATUS", "CREATED",
 }
 
+// keyTarget names whose keys a command manages; branch is uuid.Nil
+// for a database's own keys.
+type keyTarget struct {
+	database, branch uuid.UUID
+}
+
+// postgrestKeyScope is what differs between a database's keys and a
+// branch's: the arguments naming the target, the endpoints, the help
+// text, and what --wait polls.
+type postgrestKeyScope struct {
+	noun string // "database" or "branch"
+	args string // usage words naming the target
+	argc int
+
+	groupLong, listLong, createLong, revokeLong string
+
+	// listTarget, when set, reads the target for list, which alone may
+	// take its database from a linked folder.
+	listTarget func(rt *module.Runtime, args []string) (keyTarget, error)
+
+	list func(context.Context, *api.ClientWithResponses, keyTarget) (
+		int, []byte, *[]api.PostgRESTKey, error)
+	create func(context.Context, *api.ClientWithResponses, keyTarget,
+		api.CreatePostgRESTKeyRequest) (int, []byte, *api.PostgRESTKey, error)
+	revoke func(context.Context, *api.ClientWithResponses, keyTarget,
+		string) (*http.Response, error)
+	settle func(*api.ClientWithResponses, keyTarget) settleTarget
+}
+
+// parseTarget reads the scope's UUID arguments from args.
+func (s postgrestKeyScope) parseTarget(args []string) (keyTarget, error) {
+	var t keyTarget
+	var err error
+	if t.database, err = parseUUIDArg(args[0], "database ID"); err != nil {
+		return t, err
+	}
+	if s.argc == 2 {
+		t.branch, err = parseUUIDArg(args[1], "branch ID")
+	}
+	return t, err
+}
+
 // NewDatabasePostgRESTKeyCmd builds `database postgrest key`, which
 // manages the API keys that authenticate PostgREST requests.
 func NewDatabasePostgRESTKeyCmd(rt *module.Runtime) *cobra.Command {
+	return newPostgRESTKeyGroupCmd(rt, databaseKeyScope)
+}
+
+// newBranchPostgRESTKeyCmd builds `database branch postgrest key`.
+func newBranchPostgRESTKeyCmd(rt *module.Runtime) *cobra.Command {
+	return newPostgRESTKeyGroupCmd(rt, branchKeyScope)
+}
+
+func newPostgRESTKeyGroupCmd(
+	rt *module.Runtime, scope postgrestKeyScope,
+) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "key",
 		Aliases: []string{"keys"},
-		Short:   "Manage a database's PostgREST API keys",
-		Long: `key manages the API keys that authenticate requests to a
-managed database's PostgREST API. A request carries a key in the
-apikey header or as "Authorization: Bearer <key>".
-
-A publishable key acts as the anon role and is meant for browsers.
-A secret key acts as a role you created and is meant for your own
-servers. PostgREST must be deployed on the database first.
-
-Example:
-  pgedge starfleet managed database postgrest key create <database_id> \
-    --name browser --kind publishable
-  pgedge starfleet managed database postgrest key list <database_id>`,
-		Args: cobra.NoArgs,
+		Short:   fmt.Sprintf("Manage a %s's PostgREST API keys", scope.noun),
+		Long:    scope.groupLong,
+		Args:    cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			return c.Help()
 		},
 	}
 	cmd.AddCommand(
-		newPostgRESTKeyListCmd(rt),
-		newPostgRESTKeyCreateCmd(rt),
-		newPostgRESTKeyRevokeCmd(rt),
+		newPostgRESTKeyListCmd(rt, scope),
+		newPostgRESTKeyCreateCmd(rt, scope),
+		newPostgRESTKeyRevokeCmd(rt, scope),
 	)
 	return cmd
 }
 
 // --- list ---
 
-func newPostgRESTKeyListCmd(rt *module.Runtime) *cobra.Command {
+func newPostgRESTKeyListCmd(
+	rt *module.Runtime, scope postgrestKeyScope,
+) *cobra.Command {
+	use, args := "list "+scope.args, cobra.ExactArgs(scope.argc)
+	if scope.argc == 1 {
+		use, args = "list [<database_id>]", cobra.MaximumNArgs(1)
+	}
 	cmd := &cobra.Command{
-		Use:   "list [<database_id>]",
-		Short: "List a database's PostgREST API keys",
-		Long: `list shows a database's PostgREST API keys, oldest first.
-Revoked keys are not listed.
-
-STATUS is "active" once the database accepts the key's role,
-"pending" until the role has been checked, and "refused" when it is
-not accepted. The text output prints each refusal's reason on
-stderr. A refused key stays refused: fix what the reason names, then
-create a new key for the role.
-
-Under -o json or -o yaml, a publishable key carries its token. A
-secret key's token is never listed.
-
-The argument takes a full UUID. In a folder linked with 'database
-link', the ID can be left out.
-
-Example:
-  pgedge starfleet managed database postgrest key list <database_id>
-  pgedge starfleet managed database postgrest key list <database_id> -o json`,
-		Args: cobra.MaximumNArgs(1),
+		Use:   use,
+		Short: fmt.Sprintf("List a %s's PostgREST API keys", scope.noun),
+		Long:  scope.listLong,
+		Args:  args,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, _, err := databaseArg(rt, args, 0)
+			parse := scope.listTarget
+			if parse == nil {
+				parse = func(_ *module.Runtime, a []string) (keyTarget, error) {
+					return scope.parseTarget(a)
+				}
+			}
+			t, err := parse(rt, args)
 			if err != nil {
 				return err
 			}
@@ -102,20 +140,18 @@ Example:
 			if err != nil {
 				return err
 			}
-			resp, err := client.ListPostgRESTKeysWithResponse(
-				context.Background(), id)
+			status, body, keys, err := scope.list(
+				context.Background(), client, t)
 			if err != nil {
 				return fmt.Errorf("list PostgREST keys: %w", err)
 			}
-			if err := checkResponse(resp.StatusCode(),
-				string(resp.Body)); err != nil {
+			if err := checkResponse(status, string(body)); err != nil {
 				return err
 			}
 
 			if rt.Output.Structured() {
-				return rt.Output.Print(resp.JSON200, nil)
+				return rt.Output.Print(keys, nil)
 			}
-			keys := resp.JSON200
 			if keys == nil || len(*keys) == 0 {
 				fmt.Fprintln(rt.Stderr, "No PostgREST keys found.")
 				return nil
@@ -143,47 +179,17 @@ Example:
 
 // --- create ---
 
-func newPostgRESTKeyCreateCmd(rt *module.Runtime) *cobra.Command {
+func newPostgRESTKeyCreateCmd(
+	rt *module.Runtime, scope postgrestKeyScope,
+) *cobra.Command {
 	var name, kind, role string
 	cmd := &cobra.Command{
-		Use:   "create <database_id>",
+		Use:   "create " + scope.args,
 		Short: "Create a PostgREST API key",
-		Long: `create makes a named API key for a database's PostgREST API
-and prints its token on stdout.
-
---kind publishable makes a key that acts as the anon role, for
-browsers. --kind secret makes a key that acts as --role, for your own
-servers. The role must already exist. Create it from a role manager,
-not as admin or app, and grant it only what the key should be able
-to do. The admin and app roles, and roles the platform reserves,
-are refused.
-
-A secret key's token is shown only in this output, so store it now.
-The CLI warns on stderr when stdout is a terminal. A publishable
-key's token can be read again with 'key list -o json'.
-
-A new secret key is "pending" until the database has checked its
-role, then "active" or "refused"; 'key list' shows which. Names are
-unique among a database's keys, and a database holds at most 100
-keys.
-
-Creating a key leaves the database modifying until the key reaches
-it, and other changes to the database are refused as busy until
-then. --wait (or --follow, which reports the same) prints the token,
-then polls until the database is available again: exit 0, exit 1 if
-it settles on another status, exit 3 if --wait-timeout passes first.
-
-The argument takes a full UUID.
-
-Example:
-  pgedge starfleet managed database postgrest key create <database_id> \
-    --name browser --kind publishable
-  (umask 077; set -C; pgedge starfleet managed database postgrest key \
-    create <database_id> --name server --kind secret --role api_writer \
-    > server.key)`,
-		Args: cobra.ExactArgs(1),
+		Long:  scope.createLong,
+		Args:  cobra.ExactArgs(scope.argc),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, err := parseUUIDArg(args[0], "database ID")
+			t, err := scope.parseTarget(args)
 			if err != nil {
 				return err
 			}
@@ -196,24 +202,22 @@ Example:
 			if err != nil {
 				return err
 			}
-			resp, err := client.CreatePostgRESTKeyWithResponse(
-				context.Background(), id, body)
+			status, respBody, key, err := scope.create(
+				context.Background(), client, t, body)
 			if err != nil {
 				return fmt.Errorf("create PostgREST key: %w", err)
 			}
 			// The shared 409 reading is "busy, retry", which a taken
-			// name never clears; a busy database answers 409 too.
-			if resp.StatusCode() == http.StatusConflict &&
-				strings.Contains(string(resp.Body), postgrestKeyNameTaken) {
-				return newExitError(fmt.Sprintf("this database already "+
+			// name never clears; a busy target answers 409 too.
+			if status == http.StatusConflict &&
+				strings.Contains(string(respBody), postgrestKeyNameTaken) {
+				return newExitError(fmt.Sprintf("this %s already "+
 					"has a PostgREST key named %q; choose another --name",
-					name), ExitGeneral)
+					scope.noun, name), ExitGeneral)
 			}
-			if err := checkResponse(resp.StatusCode(),
-				string(resp.Body)); err != nil {
+			if err := checkResponse(status, string(respBody)); err != nil {
 				return err
 			}
-			key := resp.JSON201
 			if key == nil {
 				return fmt.Errorf("create PostgREST key: the API " +
 					"returned no key")
@@ -221,20 +225,20 @@ Example:
 			if err := printCreatedPostgRESTKey(rt, key); err != nil {
 				return err
 			}
-			return awaitPostgRESTKeyDelivery(rt, client, id.String())
+			return awaitAvailableAgain(rt, scope.settle(client, t))
 		},
 	}
 	f := cmd.Flags()
 	f.StringVar(&name, "name", "", fmt.Sprintf(
-		"Name for the key, unique among the database's keys "+
-			"(1-%d characters)", postgrestKeyMaxName))
+		"Name for the key, unique among the %s's keys "+
+			"(1-%d characters)", scope.noun, postgrestKeyMaxName))
 	f.StringVar(&kind, "kind", "",
 		"Key kind: publishable (acts as anon) or secret (acts as --role)")
 	f.StringVar(&role, "role", "",
 		"Role a secret key acts as; not accepted for a publishable key")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("kind")
-	addPostgRESTKeyWaitFlags(cmd)
+	addAvailableAgainWaitFlags(cmd, scope.noun)
 	cli.MarkMutating(cmd)
 	return cmd
 }
@@ -244,8 +248,8 @@ Example:
 // rather than exit 5 with no credentials configured.
 func postgrestKeyRequest(
 	name, kind, role string, roleSet bool,
-) (api.CreatePostgRESTKeyJSONRequestBody, error) {
-	var body api.CreatePostgRESTKeyJSONRequestBody
+) (api.CreatePostgRESTKeyRequest, error) {
+	var body api.CreatePostgRESTKeyRequest
 	if n := utf8.RuneCountInString(name); n < 1 || n > postgrestKeyMaxName {
 		return body, newExitError(fmt.Sprintf(
 			"--name must be 1 to %d characters, got %d",
@@ -300,37 +304,21 @@ func printCreatedPostgRESTKey(rt *module.Runtime, k *api.PostgRESTKey) error {
 
 // --- revoke ---
 
-func newPostgRESTKeyRevokeCmd(rt *module.Runtime) *cobra.Command {
+func newPostgRESTKeyRevokeCmd(
+	rt *module.Runtime, scope postgrestKeyScope,
+) *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
-		Use:   "revoke <database_id> <key_id>",
+		Use:   "revoke " + scope.args + " <key_id>",
 		Short: "Revoke a PostgREST API key",
-		Long: `revoke stops a PostgREST API key from working. Other keys
-are unaffected. A revoked key cannot be restored; create a new one
-instead.
-
-The API accepts the revoke at once, and requests carrying the key
-are refused once the change reaches the database. Until then the
-database is modifying, and other changes to it are refused as busy.
---wait (or --follow, which reports the same) polls until the
-database is available again, when the key no longer works: exit 0,
-exit 1 if it settles on another status, exit 3 if --wait-timeout
-passes first.
-
-Revoking is destructive, so it prompts for confirmation unless
---force is given. The database ID takes a full UUID, and the key ID
-is the ID column of 'key list'.
-
-Example:
-  pgedge starfleet managed database postgrest key revoke <database_id> <key_id> \
-    --wait`,
-		Args: cobra.ExactArgs(2),
+		Long:  scope.revokeLong,
+		Args:  cobra.ExactArgs(scope.argc + 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, err := parseUUIDArg(args[0], "database ID")
+			t, err := scope.parseTarget(args)
 			if err != nil {
 				return err
 			}
-			keyID := args[1]
+			keyID := args[scope.argc]
 			if !postgrestKeyIDChars.MatchString(keyID) {
 				return newExitError(fmt.Sprintf("key ID %q is not one "+
 					"'key list' shows", keyID), ExitUsage)
@@ -344,8 +332,7 @@ Example:
 			if err != nil {
 				return err
 			}
-			resp, err := client.RevokePostgRESTKey(
-				context.Background(), id, keyID)
+			resp, err := scope.revoke(context.Background(), client, t, keyID)
 			if err != nil {
 				return fmt.Errorf("revoke PostgREST key: %w", err)
 			}
@@ -355,37 +342,35 @@ Example:
 			}
 			fmt.Fprintf(rt.Stderr, "PostgREST key %s revoked.\n",
 				output.Sanitize(keyID))
-			return awaitPostgRESTKeyDelivery(rt, client, id.String())
+			return awaitAvailableAgain(rt, scope.settle(client, t))
 		},
 	}
 	cmd.Flags().BoolVar(&force, "force", false,
 		"Skip the confirmation prompt")
-	addPostgRESTKeyWaitFlags(cmd)
+	addAvailableAgainWaitFlags(cmd, scope.noun)
 	cli.MarkMutating(cmd)
 	return cmd
 }
 
 // --- wait ---
 
-func addPostgRESTKeyWaitFlags(cmd *cobra.Command) {
+func addAvailableAgainWaitFlags(cmd *cobra.Command, noun string) {
 	addWaitFlags(cmd)
 	cmd.Flags().Lookup("wait").Usage =
-		"Wait until the database is available again"
+		"Wait until the " + noun + " is available again"
 	cmd.Flags().Lookup("follow").Usage = "Same as --wait"
 }
 
-// awaitPostgRESTKeyDelivery waits on the database, not the key: the
-// key request marks the database modifying before it answers, and a
-// publishable key reads active while delivery is still running.
-func awaitPostgRESTKeyDelivery(
-	rt *module.Runtime, client *api.ClientWithResponses, id string,
-) error {
+// awaitAvailableAgain waits on the database or branch, not on a key or
+// a task: the request marks the target modifying before it answers,
+// returns no task, and a publishable key reads active while delivery
+// is still running.
+func awaitAvailableAgain(rt *module.Runtime, target settleTarget) error {
 	if !waitFlag && !followFlag {
 		return nil
 	}
 	deadline := time.Now().Add(time.Duration(waitTimeoutFlag) * time.Second)
-	return awaitSettled(rt, databaseSettle(client, id, "available"),
-		deadline, waitTimeoutFlag,
+	return awaitSettled(rt, target, deadline, waitTimeoutFlag,
 		time.Duration(max(waitIntervalFlag, 1))*time.Second)
 }
 

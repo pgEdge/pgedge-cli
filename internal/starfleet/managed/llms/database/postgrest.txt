@@ -71,7 +71,10 @@ show this: a publishable key is `active` while the database is still
 `deploy` starts with no keys and a closed allowlist, and the old keys
 never work again.
 
-A branch runs no PostgREST service.
+A branch runs PostgREST with its own keys, which `branch create`
+prints, and its own allowed origins. Revoking a database key leaves
+the branch's copy working. `pgedge llms starfleet managed database
+branch` covers both.
 
 <!-- BEGIN GENERATED: pgedge starfleet managed database postgrest deploy -->
 ###### pgedge starfleet managed database postgrest deploy

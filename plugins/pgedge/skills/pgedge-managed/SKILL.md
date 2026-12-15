@@ -87,6 +87,7 @@ Each page prints with `pgedge llms starfleet managed <page>`:
 | Write `DATABASE_URL` into a project's `.env` | `database env` |
 | Let an address reach Postgres or a service | `database allowlist` |
 | Take, list or delete a branch | `database branch` |
+| Manage a branch's PostgREST keys or allowed origins | `database branch` |
 | Deploy or update an MCP server | `database mcp` |
 | Deploy or update a RAG pipeline | `database rag` |
 | Deploy or update PostgREST, or create, list or revoke its API keys | `database postgrest` |
@@ -160,4 +161,9 @@ Each rule is stated in full on the page named beside it.
 - **Pass `--wait` on PostgREST `key create` and `key revoke`.** Either
   one leaves the database briefly busy. A deploy, update, allowlist
   write or service removal sent in that window is refused. Further key
-  creates and revokes are not. See `database postgrest`.
+  creates and revokes are not. See `database postgrest`. The branch
+  forms, and `branch postgrest update`, hold the branch the same way.
+  See `database branch`.
+- **Store the PostgREST keys `branch create` prints.** A branch of a
+  database running PostgREST gets its own keys, and no later read
+  shows a secret key's token. See `database branch`.

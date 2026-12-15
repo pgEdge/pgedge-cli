@@ -335,8 +335,9 @@ var stderrComposedMessages = map[string]struct {
 // 255 -> 263, 23 -> 24: managed `postgrest key` list's refusal lines,
 // create's summary and token, and revoke's confirmation.
 // 263 -> 266: a service's refused or failed reason on get and list.
+// 266 -> 267: managed `branch postgrest update`'s confirmation.
 const (
-	stderrArgSites      = 266
+	stderrArgSites      = 267
 	stderrComposedSites = 24
 )
 

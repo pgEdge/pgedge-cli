@@ -261,8 +261,10 @@ func TestEveryIDPositionalRefusesANonUUID(t *testing.T) {
 	// `postgrest apply` take one each.
 	// 106 -> 109: managed `database postgrest key list`, `create` and
 	// `revoke` take one `<database_id>` each.
-	if checked != 109 {
-		t.Errorf("%d ID positionals swept, want exactly 109. Adding or "+
+	// 109 -> 117: managed `database branch postgrest key list`,
+	// `create`, `revoke` and `branch postgrest update` take two each.
+	if checked != 117 {
+		t.Errorf("%d ID positionals swept, want exactly 117. Adding or "+
 			"removing one is a deliberate edit here.", checked)
 	}
 }

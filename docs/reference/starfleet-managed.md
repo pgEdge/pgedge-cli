@@ -338,6 +338,8 @@ pgedge starfleet managed database branch create <database_id> \
 pgedge starfleet managed database branch get <database_id> <branch_id>
 pgedge starfleet managed database branch metrics <database_id> <branch_id>
 pgedge starfleet managed database branch logs <database_id> <branch_id>
+pgedge starfleet managed database branch postgrest key list \
+  <database_id> <branch_id>
 pgedge starfleet managed database branch delete <database_id> <branch_id>
 ```
 
@@ -479,6 +481,130 @@ Read a branch's metrics
 pgedge starfleet managed database branch metrics e5f6a7b8-c9d0-1234-efab-567890123456 b1c2d3e4-f5a6-7890-bcde-f12345678901
 pgedge starfleet managed database branch metrics e5f6a7b8-c9d0-1234-efab-567890123456 b1c2d3e4-f5a6-7890-bcde-f12345678901 \
   --window 5,minutes
+```
+
+##### pgedge starfleet managed database branch postgrest
+
+**Usage:** `pgedge starfleet managed database branch postgrest <command>`
+
+Manage PostgREST on a branch
+
+**Example:**
+
+```
+pgedge starfleet managed database branch postgrest update \
+  <database_id> <branch_id> --cors-allowed-origins https://app.example.com
+pgedge starfleet managed database branch postgrest key list \
+  <database_id> <branch_id>
+```
+
+##### pgedge starfleet managed database branch postgrest key
+
+**Usage:** `pgedge starfleet managed database branch postgrest key <command>`
+
+Manage a branch's PostgREST API keys
+
+**Example:**
+
+```
+pgedge starfleet managed database branch postgrest key list \
+  <database_id> <branch_id>
+pgedge starfleet managed database branch postgrest key create \
+  <database_id> <branch_id> --name browser --kind publishable
+```
+
+##### pgedge starfleet managed database branch postgrest key create
+
+**Usage:** `pgedge starfleet managed database branch postgrest key create <database_id> <branch_id> [flags]`
+
+Create a PostgREST API key
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
+| `--kind string` | Yes |  | Key kind: publishable (acts as anon) or secret (acts as --role) |
+| `--name string` | Yes |  | Name for the key, unique among the branch's keys (1-64 characters) |
+| `--role string` | No |  | Role a secret key acts as; not accepted for a publishable key |
+| `--wait` | No |  | Wait until the branch is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
+
+**Example:**
+
+```
+pgedge starfleet managed database branch postgrest key create \
+  <database_id> <branch_id> --name browser --kind publishable --wait
+(umask 077; set -C; pgedge starfleet managed database branch \
+  postgrest key create <database_id> <branch_id> --name server \
+  --kind secret --role api_writer > server.key)
+```
+
+##### pgedge starfleet managed database branch postgrest key list
+
+**Usage:** `pgedge starfleet managed database branch postgrest key list <database_id> <branch_id>`
+
+List a branch's PostgREST API keys
+
+**Example:**
+
+```
+pgedge starfleet managed database branch postgrest key list \
+  <database_id> <branch_id>
+pgedge starfleet managed database branch postgrest key list \
+  <database_id> <branch_id> -o json
+```
+
+##### pgedge starfleet managed database branch postgrest key revoke
+
+**Usage:** `pgedge starfleet managed database branch postgrest key revoke <database_id> <branch_id> <key_id> [flags]`
+
+Revoke a PostgREST API key
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
+| `--force` | No |  | Skip the confirmation prompt |
+| `--wait` | No |  | Wait until the branch is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
+
+**Example:**
+
+```
+pgedge starfleet managed database branch postgrest key revoke \
+  <database_id> <branch_id> <key_id> --wait
+```
+
+##### pgedge starfleet managed database branch postgrest update
+
+**Usage:** `pgedge starfleet managed database branch postgrest update <database_id> <branch_id> [flags]`
+
+Update PostgREST on a branch
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--cors-allowed-origins strings` | Yes |  | Exact origins allowed, as scheme://host[:port], comma-separated (at most 32); empty blocks every origin |
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
+| `--wait` | No |  | Wait until the branch is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
+
+**Example:**
+
+```
+pgedge starfleet managed database branch postgrest update \
+  <database_id> <branch_id> --cors-allowed-origins https://app.example.com
+pgedge starfleet managed database branch postgrest update \
+  <database_id> <branch_id> --cors-allowed-origins "" --wait
 ```
 
 #### pgedge starfleet managed database connection-string

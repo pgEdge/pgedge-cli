@@ -48,6 +48,7 @@ var notSecrets = map[string]string{
 	"primary_key":        "column names",
 	"private_domain":     "an internal hostname",
 	"private_subnets":    "subnet identifiers",
+	"postgrest_keys":     "key metadata; each key's token is redacted by name",
 	"public_key":         "public by definition; the private half is never sent",
 	"ssh_key_id":         "an identifier",
 	"token_budget":       "an int: max completion tokens",

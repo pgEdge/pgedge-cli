@@ -54,8 +54,9 @@ and prints its token on stdout.
 browsers. --kind secret makes a key that acts as --role, for your own
 servers. The role must already exist. Create it from a role manager,
 not as admin or app, and grant it only what the key should be able
-to do. The admin, app and anon roles, and roles the platform
-reserves, are refused; a key that acts as anon is --kind publishable.
+to do. The admin, app, app_read_only and anon roles, and roles
+Postgres or the platform reserves, are refused; a key that acts as
+anon is --kind publishable.
 
 A secret key's token is shown only in this output, so store it now.
 The CLI warns on stderr when stdout is a terminal. A publishable
@@ -183,9 +184,9 @@ prints its token on stdout.
 browsers. --kind secret makes a key that acts as --role, for your own
 servers. The role must already exist on the branch. Create it from a
 role manager, not as admin or app, and grant it only what the key
-should be able to do. The admin, app and anon roles, and roles the
-platform reserves, are refused; a key that acts as anon is --kind
-publishable.
+should be able to do. The admin, app, app_read_only and anon roles,
+and roles Postgres or the platform reserves, are refused; a key that
+acts as anon is --kind publishable.
 
 A secret key's token is shown only in this output, so store it now.
 The CLI warns on stderr when stdout is a terminal. A publishable

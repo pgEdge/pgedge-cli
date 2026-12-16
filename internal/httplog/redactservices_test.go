@@ -41,6 +41,8 @@ func TestServiceBodiesAreRedacted(t *testing.T) {
 		"cp azure key": `{"azure_key":"` + leakSentinel + `"}`,
 		"cp gcs key":   `{"gcs_key":"` + leakSentinel + `"}`,
 		"invite token": `{"team_name":"t","token":"` + leakSentinel + `"}`,
+		"branch create postgrest_keys token": `{"id":"b","postgrest_keys":` +
+			`[{"id":"k","kind":"secret","token":"` + leakSentinel + `"}]}`,
 		"nested database user password": `{"database_users":[{"username":"u",` +
 			`"password":"` + leakSentinel + `"}]}`,
 	}

@@ -56,6 +56,15 @@ To add an address to the source database, see
     database id second. Under `-o json`, a script reads the branch id
     from `.id` on stdout.
 
+3. If the source runs PostgREST, store the branch's API keys from the
+   same output.
+
+    The branch gets its own key for each of the source's keys. Text
+    mode prints them as a table on stdout, with each token in the
+    TOKEN column. Under `-o json`, they are in `.postgrest_keys`. No
+    later command shows a secret key's token, so a secret key you do
+    not store now must be replaced with a new one.
+
 To check a create without sending it, add `--dry-run`. The command
 runs its client-side checks and stops before the request.
 
@@ -122,6 +131,44 @@ client set up for the source fails there with status 401:
 A client whose address is missing from the source's MCP allowlist
 when you create the branch gets status 403. Allow the address on the
 source's MCP service, then create a new branch.
+
+## Calling a Branch's PostgREST API
+
+A branch copies the source's PostgREST service with its own address
+and API keys. The source's keys return status 401 on the branch, and
+the branch's keys return status 401 on the source:
+
+1. Read the branch's `domain`:
+
+        pgedge starfleet managed database branch get \
+            <db-id> <branch-id> -o json
+
+    The branch's API is at `https://<domain>/rest/v1`.
+
+2. Send one of the branch's keys in each request's `apikey` header.
+
+    To read a publishable key's token again, run
+    `pgedge starfleet managed database branch postgrest key list
+    <db-id> <branch-id> -o json`.
+
+To add a key, pass `--wait` so the command returns when the branch
+can take other changes again:
+
+    pgedge starfleet managed database branch postgrest key create \
+        <db-id> <branch-id> --name <key-name> --kind publishable --wait
+
+`branch postgrest key revoke` removes a branch key in the same way.
+Revoking a key on the source leaves its copy on the branch working.
+
+To let a browser app on another origin call the branch, set the
+branch's allowed origins:
+
+    pgedge starfleet managed database branch postgrest update \
+        <db-id> <branch-id> \
+        --cors-allowed-origins https://app.example.com --wait
+
+The list replaces the branch's whole list, and `""` blocks every
+browser origin. The source's origins are unchanged.
 
 ## Listing a Database's Branches
 

@@ -262,7 +262,7 @@ Update a managed database
 
 Change a managed database's display name, options or deletion
 protection. Only the flags you pass are sent. Size belongs to
-`resize`, and services to the `mcp`, `rag` and `service`
+`resize`, and services to the `mcp`, `rag`, `postgrest` and `service`
 subgroups. `--deletion-protection` is enforced by the API, so it holds
 for every other client too. It is sent only when the flag is passed,
 so an update that omits it leaves the setting alone rather than
@@ -401,6 +401,7 @@ Each resource below has its own page. Read only the one you need.
 | `logs` | `pgedge llms starfleet managed database logs` | Read a managed database's logs |
 | `mcp` | `pgedge llms starfleet managed database mcp` | Manage the MCP server on a database |
 | `metrics` | `pgedge llms starfleet managed database metrics` | Read a managed database's metrics |
+| `postgrest` | `pgedge llms starfleet managed database postgrest` | Manage PostgREST on a database |
 | `rag` | `pgedge llms starfleet managed database rag` | Manage the RAG server on a database |
 | `rotate-password` | `pgedge llms starfleet managed database rotate-password` | Rotate a built-in role's password |
 | `service` | `pgedge llms starfleet managed database service` | Manage services deployed on a database |

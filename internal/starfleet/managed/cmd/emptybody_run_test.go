@@ -37,10 +37,12 @@ import (
 // ResizeManagedDatabaseResponse has no JSON200 field and the catch-all
 // is all that is left.
 var managedEmptyBodySuccess = []string{
-	"database delete",          // DeleteManagedDatabase, 204
-	"database rotate-password", // RotateManagedDatabaseRolePassword, 204
-	"database resize",          // ResizeManagedDatabase, 200 + no schema
-	"database branch delete",   // DeleteBranch, 204
+	"database delete",                      // DeleteManagedDatabase, 204
+	"database rotate-password",             // RotateManagedDatabaseRolePassword, 204
+	"database resize",                      // ResizeManagedDatabase, 200 + no schema
+	"database branch delete",               // DeleteBranch, 204
+	"database postgrest key revoke",        // RevokePostgRESTKey, 204
+	"database branch postgrest key revoke", // RevokeBranchPostgRESTKey, 204
 }
 
 // managedEmptyBodyExempt names destructive cases deliberately NOT under
@@ -204,14 +206,16 @@ func TestEveryDestructiveManagedCaseIsAccountedFor(t *testing.T) {
 	// An exact set makes adding or removing a destructive command a
 	// deliberate edit here.
 	wantDestructive := map[string]bool{
-		"database delete":           true,
-		"database resize":           true,
-		"database rotate-password":  true,
-		"database service remove":   true,
-		"backup restore":            true,
-		"database allowlist remove": true,
-		"database allowlist clear":  true,
-		"database branch delete":    true,
+		"database delete":                      true,
+		"database resize":                      true,
+		"database rotate-password":             true,
+		"database service remove":              true,
+		"backup restore":                       true,
+		"database allowlist remove":            true,
+		"database allowlist clear":             true,
+		"database branch delete":               true,
+		"database postgrest key revoke":        true,
+		"database branch postgrest key revoke": true,
 	}
 	if destructive != len(wantDestructive) {
 		t.Errorf("found %d destructive cases, expected %d — has "+

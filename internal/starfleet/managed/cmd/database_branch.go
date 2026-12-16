@@ -52,6 +52,8 @@ Example:
   pgedge starfleet managed database branch get <database_id> <branch_id>
   pgedge starfleet managed database branch metrics <database_id> <branch_id>
   pgedge starfleet managed database branch logs <database_id> <branch_id>
+  pgedge starfleet managed database branch postgrest key list \
+    <database_id> <branch_id>
   pgedge starfleet managed database branch delete <database_id> <branch_id>`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -65,6 +67,7 @@ Example:
 		newDatabaseBranchDeleteCmd(rt),
 		newDatabaseBranchMetricsCmd(rt),
 		newDatabaseBranchLogsCmd(rt),
+		newDatabaseBranchPostgRESTCmd(rt),
 	)
 	return cmd
 }
@@ -299,6 +302,14 @@ either direction.
 The branch's Postgres allowlist copies the source's current rules.
 The argument takes a full UUID.
 
+When the source runs PostgREST, the branch runs it too, with its own
+API keys: one for each of the source's keys, with the same name, kind
+and role. The text output prints them on stdout as a table with each
+key's token, and -o json or -o yaml carries them as postgrest_keys.
+A secret key's token is shown only in this output, so store it now;
+the CLI warns on stderr when stdout is a terminal. The source's keys
+never work on the branch.
+
 Example:
   pgedge starfleet managed database branch create e5f6a7b8-c9d0-1234-efab-567890123456
   pgedge starfleet managed database branch create e5f6a7b8-c9d0-1234-efab-567890123456 \
@@ -352,6 +363,11 @@ Example:
 					"Branch %s created on database %s (status: %s).\n",
 					output.Sanitize(b.Id), output.Sanitize(b.DatabaseId),
 					output.Sanitize(b.Status))
+			}
+			// Before the wait, so a wait that fails does not lose the
+			// only showing of a secret token.
+			if err := printBranchCreatedKeys(rt, b.Id, b.PostgrestKeys); err != nil {
+				return err
 			}
 			// A brand-new branch has no prior tasks, so the first task
 			// seen for it is the one this create spawned.

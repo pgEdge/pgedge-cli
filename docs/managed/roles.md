@@ -156,6 +156,26 @@ cannot create a schema of its own unless `admin` grants CREATE ON
 DATABASE to the role. With that grant the role creates schemas and
 tables inside them, though still nothing in `public`.
 
+## Creating a Role for a PostgREST Secret Key
+
+A PostgREST secret key runs each request as a role you create. The
+key selects the role, so the role needs no login or password. Create
+it from the role manager:
+
+    CREATE ROLE api_writer NOLOGIN;
+
+Then, as `admin` or as `app`, grant the role USAGE on each schema
+PostgREST serves, and only the table privileges the key needs:
+
+    GRANT USAGE ON SCHEMA public TO api_writer;
+    GRANT SELECT, INSERT ON public.<table> TO api_writer;
+
+A request outside those grants answers 403 with
+`permission denied for table`. A secret key cannot act as `admin`,
+`app`, `anon`, app_read_only or a role the platform reserves. The "Serving a
+REST API with PostgREST" section of
+[Deploy managed services](services.md) describes creating the key.
+
 ## Removing a Role
 
 A role cannot be dropped while the role owns objects or holds grants,

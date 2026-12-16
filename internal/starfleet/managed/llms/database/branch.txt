@@ -22,9 +22,10 @@ write to the source after branching never reaches the branch and a
 write to the branch never reaches the source.
 
 A branch's Postgres allowlist copies the source's current rules at
-creation and is then fixed; each AI service's own allowlist is copied
-the same way with its service config. To change either, recreate the
-branch. `source_branch_id` (branching a branch) is reserved and
+creation and is then fixed; each copied service's own allowlist is
+copied the same way with its service config. To change either, recreate the
+branch. PostgREST's keys and allowed origins are the exception:
+`branch postgrest key` and `branch postgrest update` change them. `source_branch_id` (branching a branch) is reserved and
 refused until that ships, so every branch today is taken directly
 from a database.
 
@@ -146,6 +147,14 @@ while the others succeed. Read each failed branch's task with `task
 list --subject-id <branch_id>`, delete the failed branch to free its
 slot, and create it again.
 
+**Store the branch's PostgREST keys from the create output.** When
+the source runs PostgREST, the branch gets its own keys, one for each
+of the source's keys, with the same name, kind and role and a new ID
+and token. Text mode prints them on stdout as a table whose last
+column is TOKEN; `-o json` carries them as `postgrest_keys`. No later
+read returns a secret key's token. A copied secret key can read
+`pending` here and turn `active` on its own.
+
 **Example:**
 
 ```bash
@@ -253,3 +262,131 @@ the same count and page-limit lines end text output.
 pgedge starfleet managed database branch logs e5f6a7b8-c9d0-1234-efab-567890123456 b1c2d3e4-f5a6-7890-bcde-f12345678901
 pgedge starfleet managed database branch logs e5f6a7b8-c9d0-1234-efab-567890123456 b1c2d3e4-f5a6-7890-bcde-f12345678901 --max-lines 500
 ```
+
+##### Branch PostgREST
+
+A branch of a database that runs PostgREST runs it too, at
+`https://<domain>/rest/v1`, where `domain` is the field `branch get -o
+json` returns. Its served schemas and allowlist are the source's at
+creation. Its keys are its own: a source key answers 401 at the
+branch, and a branch key answers 401 at the source. Revoking a source
+key leaves the branch's copy working.
+
+**Pass `--wait` on `branch postgrest key create`, `key revoke` and
+`update`.** Each leaves the branch `modifying`, and `--wait` returns
+once it is `available`. An `update` sent in that window is refused
+with 409 `the branch's origins can change only while it's available`.
+
+<!-- BEGIN GENERATED: pgedge starfleet managed database branch postgrest -->
+###### pgedge starfleet managed database branch postgrest
+
+**Usage:** `pgedge starfleet managed database branch postgrest <command>`
+
+Manage PostgREST on a branch
+
+<!-- END GENERATED -->
+
+<!-- BEGIN GENERATED: pgedge starfleet managed database branch postgrest update -->
+###### pgedge starfleet managed database branch postgrest update
+
+**Usage:** `pgedge starfleet managed database branch postgrest update <database_id> <branch_id> [flags]`
+
+Update PostgREST on a branch
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--cors-allowed-origins strings` | Yes |  | Exact origins allowed, as scheme://host[:port], comma-separated (at most 32); empty blocks every origin |
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
+| `--wait` | No |  | Wait until the branch is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
+
+<!-- END GENERATED -->
+
+###### pgedge starfleet managed database branch postgrest update
+
+Replaces the branch's allowed browser origins. CORS is on while the
+list holds an origin; `--cors-allowed-origins ""` turns it off. The
+branch's served schemas, and the source database, are unchanged.
+
+**Example:**
+
+```bash
+pgedge starfleet managed database branch postgrest update e5f6a7b8-c9d0-1234-efab-567890123456 b1c2d3e4-f5a6-7890-bcde-f12345678901 --cors-allowed-origins https://app.example.com --wait
+```
+
+<!-- BEGIN GENERATED: pgedge starfleet managed database branch postgrest key -->
+###### pgedge starfleet managed database branch postgrest key
+
+**Usage:** `pgedge starfleet managed database branch postgrest key <command>`
+
+Manage a branch's PostgREST API keys
+
+<!-- END GENERATED -->
+
+<!-- BEGIN GENERATED: pgedge starfleet managed database branch postgrest key list -->
+###### pgedge starfleet managed database branch postgrest key list
+
+**Usage:** `pgedge starfleet managed database branch postgrest key list <database_id> <branch_id>`
+
+List a branch's PostgREST API keys
+
+<!-- END GENERATED -->
+
+<!-- BEGIN GENERATED: pgedge starfleet managed database branch postgrest key create -->
+###### pgedge starfleet managed database branch postgrest key create
+
+**Usage:** `pgedge starfleet managed database branch postgrest key create <database_id> <branch_id> [flags]`
+
+Create a PostgREST API key
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
+| `--kind string` | Yes |  | Key kind: publishable (acts as anon) or secret (acts as --role) |
+| `--name string` | Yes |  | Name for the key, unique among the branch's keys (1-64 characters) |
+| `--role string` | No |  | Role a secret key acts as; not accepted for a publishable key |
+| `--wait` | No |  | Wait until the branch is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
+
+<!-- END GENERATED -->
+
+###### pgedge starfleet managed database branch postgrest key create
+
+Works as `database postgrest key create` does, on the branch: the
+token alone on stdout, a secret token shown only once, and the role
+must exist on the branch. A role created on the source before the
+branch was taken exists on the branch.
+
+**Example:**
+
+```bash
+pgedge starfleet managed database branch postgrest key create e5f6a7b8-c9d0-1234-efab-567890123456 b1c2d3e4-f5a6-7890-bcde-f12345678901 --name browser --kind publishable --wait
+```
+
+<!-- BEGIN GENERATED: pgedge starfleet managed database branch postgrest key revoke -->
+###### pgedge starfleet managed database branch postgrest key revoke
+
+**Usage:** `pgedge starfleet managed database branch postgrest key revoke <database_id> <branch_id> <key_id> [flags]`
+
+Revoke a PostgREST API key
+
+**Flags:**
+
+| Flag | Required | Default | Description |
+|------|----------|---------|-------------|
+| `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
+| `--follow` | No |  | Same as --wait |
+| `--force` | No |  | Skip the confirmation prompt |
+| `--wait` | No |  | Wait until the branch is available again |
+| `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
+| `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
+
+<!-- END GENERATED -->

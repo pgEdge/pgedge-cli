@@ -19,7 +19,7 @@ func NewDatabaseServiceCmd(rt *module.Runtime) *cobra.Command {
 		Aliases: []string{"services"},
 		Short:   "Manage services deployed on a database",
 		Long: `service manages the services deployed alongside a managed
-database: the MCP and RAG services attached to it.
+database: the MCP, RAG and PostgREST services attached to it.
 
 A managed database carries at most one service of each type, so
 these commands address a service by its type rather than by an ID.
@@ -88,7 +88,13 @@ Example:
 			for _, svc := range *db.Services {
 				rows = append(rows, serviceRow(svc))
 			}
-			return rt.Output.Print(rows, serviceColumns)
+			if err := rt.Output.Print(rows, serviceColumns); err != nil {
+				return err
+			}
+			for _, svc := range *db.Services {
+				printServiceStateMessage(rt, svc)
+			}
+			return nil
 		},
 	}
 }
@@ -101,7 +107,7 @@ func newDatabaseServiceGetCmd(rt *module.Runtime) *cobra.Command {
 		Short: "Show details of a service",
 		Long: `get shows the details of one service on a managed database.
 
-The service is named by type — mcp or rag — because a
+The service is named by type — mcp, rag or postgrest — because a
 managed database carries at most one of each. The database argument
 takes a full UUID.
 
@@ -140,7 +146,11 @@ Example:
 				return rt.Output.Print(svc, nil)
 			}
 			rows := []output.Row{serviceRow(*svc)}
-			return rt.Output.Print(rows, serviceColumns)
+			if err := rt.Output.Print(rows, serviceColumns); err != nil {
+				return err
+			}
+			printServiceStateMessage(rt, *svc)
+			return nil
 		},
 	}
 }
@@ -152,7 +162,7 @@ func newDatabaseServiceRemoveCmd(rt *module.Runtime) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "remove <database_id> <type>",
 		Short: "Remove a service type from a database",
-		Long: `remove tears down a service type (mcp or rag)
+		Long: `remove tears down a service type (mcp, rag or postgrest)
 from a managed database.
 
 Removal is destructive — the service's configuration and

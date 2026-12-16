@@ -229,6 +229,58 @@ func TestRAGDeployAppliesEveryFlag(t *testing.T) {
 	}
 }
 
+func TestPostgRESTDeployAppliesEveryFlag(t *testing.T) {
+	rec := &captureRequest{}
+	url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+		rec, databaseJSON(testDatabaseID, ""),
+		http.StatusOK, databaseJSON(testDatabaseID, "")))
+
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	err := runAuthed(t, rt, out, url, "database", "postgrest", "deploy",
+		testDatabaseID,
+		"--served-schemas", "api,public",
+		"--cors",
+		"--cors-allowed-origins", "https://a.example.com,https://b.example.com")
+	if err != nil {
+		t.Fatalf("postgrest deploy: %v", err)
+	}
+	for _, want := range []string{
+		`"served_schemas":["api","public"]`,
+		`"cors":{"allowed_origins":["https://a.example.com","https://b.example.com"],"enabled":true}`,
+	} {
+		if !strings.Contains(rec.Body, want) {
+			t.Errorf("body missing %s:\n%s", want, rec.Body)
+		}
+	}
+}
+
+// TestPostgRESTUpdateAcceptsBoundaryValues pins the inclusive edges, so
+// a `<` that should be `<=` is caught.
+func TestPostgRESTUpdateAcceptsBoundaryValues(t *testing.T) {
+	for _, extra := range [][]string{
+		{"--served-schemas", "a"},
+		{"--served-schemas", "_" + strings.Repeat("a", 62)},
+		{"--served-schemas", schemaList(16)},
+		{"--cors-allowed-origins", originList(32)},
+		{"--cors-allowed-origins", "https://" + strings.Repeat("a", 247)},
+		{"--cors-allowed-origins", ""},
+	} {
+		t.Run(strings.Join(extra, " "), func(t *testing.T) {
+			rec := &captureRequest{}
+			url := testsupport.NewAuthedServer(t, stubGetThenWrite(
+				rec, databaseJSON(testDatabaseID, threeServicesJSON),
+				http.StatusOK, databaseJSON(testDatabaseID, "")))
+
+			rt, out, _ := testsupport.NewRuntime(t, "", "text")
+			args := append([]string{"database", "postgrest", "update",
+				testDatabaseID}, extra...)
+			if err := runAuthed(t, rt, out, url, args...); err != nil {
+				t.Fatalf("boundary value rejected: %v", err)
+			}
+		})
+	}
+}
+
 // --- error paths on the read-modify-write helpers ---
 
 func TestServiceWriteFailsWhenTheGetFails(t *testing.T) {

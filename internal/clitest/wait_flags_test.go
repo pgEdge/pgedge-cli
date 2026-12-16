@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -49,7 +50,7 @@ var managedWaitVerbs = []string{
 	// Rotation spawns rotate-password-managed and used to return no
 	// handle; byoc's rotate had the flags all along.
 	"starfleet managed database rotate-password",
-	// All seven managed service leaves, because applyServices is
+	// Every service leaf, because applyServices is
 	// the single write behind them: registering on fewer would leave a
 	// verb reaching trackMutation, and printing `Monitor with:`,
 	// without declaring the flag it names.
@@ -59,6 +60,8 @@ var managedWaitVerbs = []string{
 	"starfleet managed database rag apply",
 	"starfleet managed database rag deploy",
 	"starfleet managed database rag update",
+	"starfleet managed database postgrest deploy",
+	"starfleet managed database postgrest update",
 	"starfleet managed database service remove",
 	// Reaches trackMutation through applyAllowlist, on both
 	// its PATCH branch and its applyServices branch.
@@ -72,6 +75,13 @@ var managedWaitVerbs = []string{
 	// the same way `database delete` does.
 	"starfleet managed database branch create",
 	"starfleet managed database branch delete",
+	// No task to follow: they wait for the database or branch the
+	// request marked modifying, through awaitAvailableAgain.
+	"starfleet managed database postgrest key create",
+	"starfleet managed database postgrest key revoke",
+	"starfleet managed database branch postgrest key create",
+	"starfleet managed database branch postgrest key revoke",
+	"starfleet managed database branch postgrest update",
 }
 
 // waitFlags are what addWaitFlags registers. All four or none: a verb
@@ -390,6 +400,14 @@ func reachesFn(src managedCmdSource, from, target string) bool {
 	return false
 }
 
+// waitCtorBuildsMany counts the commands a constructor builds when it
+// builds more than one: the PostgREST key verbs serve both a
+// database's keys and a branch's.
+var waitCtorBuildsMany = map[string]int{
+	"newPostgRESTKeyCreateCmd": 2,
+	"newPostgRESTKeyRevokeCmd": 2,
+}
+
 func TestManagedWaitFlagsFollowTheCode(t *testing.T) {
 	src := parseManagedCmdSource(t)
 
@@ -397,7 +415,8 @@ func TestManagedWaitFlagsFollowTheCode(t *testing.T) {
 	// every comparison holds, and the gate passes while every verb in
 	// the module has lost its flags.
 	for _, sentinel := range []string{
-		"trackMutation", "awaitBackupRecord", "addWaitFlags",
+		"trackMutation", "awaitBackupRecord",
+		"awaitAvailableAgain", "addWaitFlags",
 	} {
 		if !src.funcs[sentinel] {
 			t.Fatalf("%s is not a func in %s — this gate is built on it "+
@@ -420,7 +439,8 @@ func TestManagedWaitFlagsFollowTheCode(t *testing.T) {
 		// awaitBackupRecord is backup create's wait: it follows the
 		// record, whose task succeeds early.
 		tracks := reachesFn(src, name, "trackMutation") ||
-			reachesFn(src, name, "awaitBackupRecord")
+			reachesFn(src, name, "awaitBackupRecord") ||
+			reachesFn(src, name, "awaitAvailableAgain")
 		waits := reachesFn(src, name, "addWaitFlags")
 		if waits {
 			declarers = append(declarers, name)
@@ -458,12 +478,23 @@ func TestManagedWaitFlagsFollowTheCode(t *testing.T) {
 			live++
 		}
 	})
-	if live != len(declarers) {
+	built := 0
+	for _, name := range declarers {
+		built += max(waitCtorBuildsMany[name], 1)
+	}
+	for name := range waitCtorBuildsMany {
+		if !slices.Contains(declarers, name) {
+			t.Errorf("waitCtorBuildsMany names %s, which does not "+
+				"reach addWaitFlags; drop the entry", name)
+		}
+	}
+	if live != built {
 		t.Errorf("%d managed commands declare --wait in the built tree, "+
-			"but %d constructors call addWaitFlags (%v). The two must "+
-			"agree: a difference means --wait was registered by hand, or "+
-			"addWaitFlags is no longer the only thing that registers it.",
-			live, len(declarers), declarers)
+			"but the constructors that call addWaitFlags build %d (%v). "+
+			"The two must agree: a difference means --wait was "+
+			"registered by hand, addWaitFlags is no longer the only "+
+			"thing that registers it, or waitCtorBuildsMany is stale.",
+			live, built, declarers)
 	}
 	t.Logf("%d of %d parsed constructor(s) reach addWaitFlags",
 		len(declarers), len(src.ctors))

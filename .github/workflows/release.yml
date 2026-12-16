@@ -249,9 +249,12 @@ jobs:
             assets/checksums.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         # No registry-url: its _authToken line, even empty, stops npm
-        # trying trusted publishing.
+        # trying trusted publishing. check-latest skips a runner's cached
+        # Node, whose npm can predate 11.21, the first to move a dist-tag
+        # by trusted publishing.
         with:
           node-version: '24'
+          check-latest: true
           package-manager-cache: false
       - name: Publish to npm
         env:
@@ -274,4 +277,19 @@ jobs:
               continue
             fi
             npm publish "$dir" --access public --tag "$tag" --provenance
+          done
+      - name: Move latest to a pre-release until one is stable
+        # A bare `npm install @pgedge/cli` resolves latest, which a
+        # publish under beta never moves. Needs "Allow npm dist-tag" on
+        # each package's trusted publisher.
+        run: |
+          case "$TAG" in *-*) ;; *) exit 0 ;; esac
+          for dir in ./npm/cli-* ./npm/cli; do
+            name=$(jq -r .name "$dir/package.json")
+            version=$(jq -r .version "$dir/package.json")
+            current=$(npm view "$name" dist-tags.latest)
+            case "$current" in
+              *-*) npm dist-tag add "$name@$version" latest ;;
+              *) echo "$name latest is the stable $current; leaving it" ;;
+            esac
           done

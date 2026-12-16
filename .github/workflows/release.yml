@@ -249,9 +249,12 @@ jobs:
             assets/checksums.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         # No registry-url: its _authToken line, even empty, stops npm
-        # trying trusted publishing.
+        # trying trusted publishing. check-latest skips a runner's cached
+        # Node, whose npm can predate 11.21, the first to move a dist-tag
+        # by trusted publishing.
         with:
           node-version: '24'
+          check-latest: true
           package-manager-cache: false
       - name: Publish to npm
         env:

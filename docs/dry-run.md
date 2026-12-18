@@ -104,40 +104,6 @@ is the only accepted value. The CLI rejects `--dry-run=server` by
 name, with a message saying neither pgEdge Starfleet nor the Control
 Plane exposes a validate endpoint.
 
-## What a byoc cluster create checks
-
-Which checks a command has is a property of that command, and the
-report lists the ones it ran. `starfleet byoc cluster create`
-provisions real cloud infrastructure and takes minutes, and its dry
-run checks some of that command's inputs and leaves the rest alone:
-
-| Input | Checked |
-|---|---|
-| `--node-location` | Yes, against the contract's enum: only public and private are accepted. |
-| `--cloud-account-id` | Yes. It must parse as a UUID and must name an account that exists. |
-| `--firewall-rule` | Yes, the rule name, which must be one of http, https, postgres or ssh. |
-| `--volume-size` | Yes, in both the flag and the `--node` key: 1 GB or more. |
-| `--node` and `--network` keys | Yes, by name, so a typo is exit 2 rather than a silently dropped setting. |
-| `--name` | No. byoc validates a database name client-side and a cluster name not at all. |
-| `--regions` | No, and it cannot be: no endpoint enumerates the regions. |
-| `--instance-type` | No. The accepted values are the cloud provider's and no endpoint enumerates them. |
-
-The CLI checks one subnet rule too. A `--node-location private`
-cluster whose `--network` carries `public-subnets` but no
-`private-subnets` is AWS-shaped or Azure-shaped, and the CLI refuses
-it before any API call. A private cluster with no `--network` at
-all, or one using the GCP `subnets` key, passes untouched, because
-the server fills the defaults.
-
-The existence check on `--cloud-account-id` costs a read, so its
-answer depends on how far the CLI gets: a malformed identifier is
-exit 2, an identifier naming nothing is exit 4, and no configured
-credentials is exit 5, because the CLI cannot ask.
-
-`cluster update` adds one check `create` has no use for. It reads
-the cluster and refuses a `--regions` change that would strand a
-region still holding a node or a network.
-
 ## Next steps
 
 - The [CI and automation guide](ci.md) covers the rest of running

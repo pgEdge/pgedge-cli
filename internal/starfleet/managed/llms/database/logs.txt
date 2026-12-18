@@ -30,10 +30,7 @@ first, in the order the API returns them. Text output prints one line
 per record, timestamp, level and message, with the timestamp rendered as
 RFC3339 in UTC, while json and yaml carry the API's epoch in
 milliseconds. A record missing a field, or carrying an empty or mistyped
-one, prints `-` in that position rather than failing. The payload
-differs from BYOC's: a BYOC database's logs arrive as one block per
-node, each a list of plain strings, while a managed database's are one
-flat list of records, so a BYOC log parser does not carry over.
+one, prints `-` in that position rather than failing.
 `--max-lines` takes 1 to 1000, the API defaults it to 100, and a value
 outside that range is exit 2 before any request. A window with no
 records is exit 0, and text output prints `No logs found.`.

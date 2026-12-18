@@ -55,7 +55,7 @@ secret from a file. Login then saves the secret
 in the OS keychain. [CI and automation](ci.md) covers that path.
 
 One sign-in serves the whole `starfleet` module. That covers its
-account-level commands, byoc and managed, because all three share one
+account-level commands and managed, because both share one
 connection and one token.
 
 To check the installation and the connection, run:
@@ -119,8 +119,8 @@ carries routing tables of the modules and of the top-level command
 pages, such as `pgedge llms inspect`.
 
 `pgedge llms <module>` prints one module's index. That index routes
-on to one page per resource, such as `pgedge llms starfleet byoc
-cluster`. Point an AI agent at these pages first, because they are
+on to one page per resource, such as `pgedge llms starfleet managed
+backup`. Point an AI agent at these pages first, because they are
 generated from the live command tree.
 
 In a checkout, agents should also read
@@ -170,9 +170,7 @@ These guides pick up where this one ends:
   the token cache is bound to the connection that minted it.
 - The
   [Connecting an Application to a pgEdge Starfleet Managed Database](managed/connect-an-application.md)
-  and
-  [Connecting an Application to a pgEdge Starfleet BYOC Database](byoc/connect-an-application.md)
-  guides cover getting a database's host, port and credentials out of
+  guide covers getting a database's host, port and credentials out of
   the CLI and into an application.
 - The
   [Linking a Project Folder to a pgEdge Starfleet Managed Database](managed/link-a-project.md)

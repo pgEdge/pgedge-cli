@@ -15,14 +15,13 @@ can do.
 
 Two modules ship today.
 
-- **`starfleet`** (`internal/starfleet/`) is one product wearing three
+- **`starfleet`** (`internal/starfleet/`) is one product wearing two
   API namespaces. Its root owns authentication and the connection
   (`pgedge starfleet auth login`, `--api-url`, `--client-id`,
   `--client-secret`, `pgedge starfleet doctor`) along with the
   account-level resources `tenant`, `client`, `invite` and
-  `membership`. It mounts two sub-trees, `byoc` and `managed`, which
-  are separate wire namespaces with colliding resource names:
-  `database` exists in both and means different things.
+  `membership`. It mounts one sub-tree, `managed`, which is a separate
+  wire namespace.
 - **`controlplane`** (`internal/controlplane/`) drives a self-hosted
   pgEdge Control Plane. It is genuinely independent, with its own
   connection model (one or more base URLs, optional mutual TLS), its
@@ -52,7 +51,7 @@ Inside each module, `cmd/` is the Cobra tree and `llms.txt` is that
 module's embedded agent-facing reference. The generated OpenAPI client
 lives in an `api/` directory that is never hand-edited: one for
 `controlplane` (`internal/controlplane/api/`), and one per namespace
-for `starfleet` (`internal/starfleet/{account,byoc,managed}/api/`),
+for `starfleet` (`internal/starfleet/{account,managed}/api/`),
 because each namespace is its own vendored spec.
 
 ## The module contract
@@ -82,7 +81,7 @@ JSON.
 a module's tree and its documentation arrive together and a module
 cannot be registered while quietly forgetting to document itself. The
 optional `SubReferenced` extension adds the one level of nesting
-`starfleet` needs, so `byoc` and `managed` each serve their own scope.
+`starfleet` needs, so `managed` serves its own scope.
 
 `Runtime` is everything a module receives from the platform: config,
 resolved profile, renderer, standard streams, verbosity, and the

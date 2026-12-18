@@ -3,7 +3,7 @@
 This page lists the usage, description and declared flags for the root
 command and every top-level command. It covers what sits outside the
 modules. The module trees have their own pages:
-[starfleet](starfleet.md), [starfleet byoc](starfleet-byoc.md),
+[starfleet](starfleet.md),
 [starfleet managed](starfleet-managed.md) and
 [controlplane](controlplane.md).
 

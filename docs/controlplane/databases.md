@@ -50,7 +50,7 @@ first column. The server generates that ID, so read it from the output.
 
 Both reads return the whole result in one response, and each takes
 only the global flags. `task list --limit` is the module's only paging
-flag, and `--offset` exists on no command. byoc and managed print a
+flag, and `--offset` exists on no command. managed prints a
 line beginning `Showing first` to `stderr` when a page comes back full.
 controlplane prints that line on no read, so a full page may or may not
 be the whole result. To read every page of `task list`, pass `--all`
@@ -406,9 +406,12 @@ behave in ways specific to controlplane:
 ## Running Schema Migrations
 
 A self-hosted Control Plane database has three nodes by default, and
-Spock replicates it too. The DDL replication section of
-[Schema migrations on a BYOC database](../byoc/schema-migrations.md#ddl-replication)
-therefore applies to it, just as it does to a multi-node BYOC database.
+Spock replicates it too. Spock replicates rows, but a schema change
+applied through one node's connection string stays on that node unless
+DDL replication is turned on for the database. The
+[automatic DDL replication page](https://docs.pgedge.com/platform/managing/autoddl)
+covers turning it on, and the statements that stay per-node even
+with it on.
 
 ## Next Steps
 

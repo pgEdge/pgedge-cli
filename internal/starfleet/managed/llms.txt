@@ -18,8 +18,8 @@ Each resource has its own page, listed under Pages at the end, and the
 `wait` and the service pages. Two topic pages cover tasks
 that span resources: `loading-data` and `connecting-a-client`. This
 index holds what every page leans on: authentication, exit statuses,
-IDs, paging, the differences from BYOC, and the status and wait rules
-every write shares.
+IDs, paging, the rules an agent must not miss, and the status and wait
+rules every write shares.
 
 In a generated flags table on any page, Default is the value a flag is
 declared with, and a blank cell is the type's zero value (an empty
@@ -97,12 +97,11 @@ results...` hint on stderr: more rows might exist, so page with
 `--offset`. Each command's page says what it returns when `--limit` is
 omitted.
 
-### How managed differs from byoc
+### Rules an agent must not miss
 
-The two trees read alike, and these are the rules byoc does not share:
+These rules hold across the managed tree:
 
 - **Network access is per endpoint and closed by default** (above).
-  byoc opens cluster ports with `--firewall-rule` instead.
 - **There is no node placement.** pgEdge places a managed database,
   and the API discards any placement it is sent.
 - **An omitted service secret is carried forward on an update**, so
@@ -110,7 +109,7 @@ The two trees read alike, and these are the rules byoc does not share:
   service still does.
 - **A service is addressed by type**, at most one of each per
   database: `mcp`, `rag` or `postgrest`.
-- **No built-in role is a Postgres superuser**, unlike byoc's admin.
+- **No built-in role is a Postgres superuser.**
   The `loading-data` page says what that means for extensions and a
   data load.
 - **A database can be branched.** One with branches refuses `resize`

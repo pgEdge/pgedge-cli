@@ -43,14 +43,12 @@ different shapes:
 | A plan-gated command | An error naming the plan as the reason | 5 |
 | A command that is not plan-gated | A successful, empty list | 0 |
 
-Commands such as `byoc cloud-account list` and `byoc backup-store
-list` are of the first kind. The API answers `plan does not allow
+For a plan-gated command, the API answers `plan does not allow
 ...`, and the CLI reports it at exit 5 alongside the other
 authentication failures, substituting its own message and quoting the
-server's in a `(server said (400): ...)` tail. Commands such as `byoc
-cluster list` and `byoc ssh-key list` are of the second kind. They
-answer with an empty array whatever the plan, so an empty result from
-them proves nothing about entitlement.
+server's in a `(server said (400): ...)` tail. A command that is not
+plan-gated answers with an empty array whatever the plan, so an empty
+result from it proves nothing about entitlement.
 
 When a list comes back empty and you expected rows, read the plan
 before concluding the resources are gone:
@@ -62,9 +60,7 @@ omits from the JSON and renders as "unknown" in the table when the
 record carries no plan at all. Reading the tenant is an authenticated
 call, so a resolved tenant also proves the server accepts the
 credential. The [exit codes guide](../exit-codes.md) carries the full
-contract, and the
-[BYOC troubleshooting page](../byoc/troubleshooting.md) keys both
-shapes to the symptom you arrived with.
+contract.
 
 ## API clients
 

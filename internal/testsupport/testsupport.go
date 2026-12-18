@@ -178,8 +178,8 @@ func PathHandler(tb testing.TB, path string, status int,
 // BrokenHandler hijacks and immediately closes the connection so the API
 // client sees a transport error (rather than an HTTP status). It drives
 // the `if err != nil { return fmt.Errorf(...) }` branch that follows every
-// generated *WithResponse call, and is shared because the byoc and
-// account cmd tests table-test that branch across their whole
+// generated *WithResponse call, and is shared because the cmd test
+// suites table-test that branch across their whole
 // resource-command surface.
 func BrokenHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
@@ -315,8 +315,8 @@ func pureRouterViolations(root *cobra.Command) []pureRouterViolation {
 // It is the runtime half of internal/clitest's structural gate
 // (TestCommandTreeConformance), duplicated rather than called from
 // there because `go test ./...` runs with no -coverpkg: a check living
-// only in internal/clitest exercises the byoc, controlplane, account and
-// cli packages but credits none of their coverage.out entries, so each
+// only in internal/clitest exercises the managed, controlplane, account
+// and cli packages but credits none of their coverage.out entries, so each
 // runs this from its own test binary. It catches a no-op RunE (return
 // nil, print nothing), which satisfies cobra and every static check yet
 // silently succeeds on a bare invocation.

@@ -4,15 +4,15 @@
 // There is one index, one index page per module and product sub-tree,
 // and one page per resource below those (database one level further),
 // each owning exactly the commands in its scope. A command belongs to
-// the longest scope that prefixes its path, so byoc's index holds
-// `pgedge starfleet byoc` itself and llms/database/mcp.txt holds the
+// the longest scope that prefixes its path, so managed's index holds
+// `pgedge starfleet managed` itself and llms/database/mcp.txt holds the
 // mcp sub-tree. The page set is derived from the files each module
 // embeds (internal/reference), never listed here:
 //
 //	llms.txt                                       everything not under a module
 //	internal/starfleet/llms.txt                    pgedge starfleet (index)
 //	internal/starfleet/llms/client.txt             pgedge starfleet client ...
-//	internal/starfleet/byoc/llms/database/mcp.txt  pgedge starfleet byoc database mcp ...
+//	internal/starfleet/managed/llms/database/mcp.txt  pgedge starfleet managed database mcp ...
 //
 // The human reference pages in docs/reference/ each hold one
 // generated region rewritten wholesale (internal/docgen/page.go).
@@ -42,8 +42,8 @@ import (
 )
 
 // target is one reference document and the scope whose commands it
-// owns: a command-path prefix under root ("starfleet", "starfleet byoc
-// database"), or "" for the index.
+// owns: a command-path prefix under root ("starfleet", "starfleet
+// managed database"), or "" for the index.
 type target struct {
 	path   string
 	module string

@@ -406,13 +406,10 @@ sent.
 **`--debug` implies `--verbose`** — passing it alone gives you the
 superset, and passing both is the same as passing `--debug`.
 
-    $ pgedge starfleet managed database get <database-id> --debug
-    > GET https://api.pgedge.com/managed/v1/databases/<database-id>
-    > Authorization: ████
-    > Accept: application/json
-    < 200 OK (412ms)
-    < Content-Type: application/json
-    < {"id":"<database-id>","name":"prod","status":"available"}
+Under `--debug`, stderr shows each exchange, the token exchange
+included. A request is its method and URL on a `>` line, then its
+headers and body on `>` lines. The response is its status and elapsed
+time on a `<` line, then its headers and body on `<` lines.
 
 `--debug` is the tool for a question about the wire that a typed result
 cannot answer, such as whether a field arrived as an explicit `null` or

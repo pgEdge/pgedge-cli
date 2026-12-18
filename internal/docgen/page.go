@@ -19,7 +19,7 @@ const (
 
 // PageBeginMarker returns the opening marker for a page's generated
 // region. The scope is a command-path prefix under root ("starfleet
-// byoc", "controlplane"), or "" for the index page; the marker names
+// managed", "controlplane"), or "" for the index page; the marker names
 // the full path.
 func PageBeginMarker(scope string) string {
 	path := "pgedge"

@@ -26,7 +26,7 @@ import (
 //	                                                  <- span ends
 //	**Example:**                      <- prose        KEPT
 //	```bash                                           KEPT
-//	pgedge starfleet byoc cluster list --limit 20     KEPT
+//	pgedge starfleet managed database list --limit 20 KEPT
 //	```                                               KEPT
 //
 // The span runs from the heading to the last flags-table row, or to
@@ -47,8 +47,8 @@ var (
 
 // usagePathOnLine returns the command path a Usage line anchors, or ""
 // if the line is not a Usage line: the leading bare tokens, up to the
-// first placeholder or flag, so "pgedge starfleet byoc cluster get
-// <cluster_id> [flags]" yields "pgedge starfleet byoc cluster get".
+// first placeholder or flag, so "pgedge starfleet managed database get
+// <database_id> [flags]" yields "pgedge starfleet managed database get".
 //
 // The call site must compare for equality, never by prefix. A group's
 // path followed by a space prefixes every child's usage line, so a

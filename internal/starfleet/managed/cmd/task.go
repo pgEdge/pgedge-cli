@@ -21,10 +21,8 @@ var taskColumns = []string{"ID", "NAME", "STATUS", "SUBJECT", "CREATED"}
 // inspects the asynchronous tasks the platform spawns for mutations.
 // The plural "tasks" is kept as a plural alias (unlisted in help).
 //
-// The API serves the same task resource under both product prefixes, so
-// this is byoc's task group over `/managed/v1/tasks`. Tasks are scoped
-// per product: a managed database's tasks appear here, not under
-// `pgedge starfleet byoc task`.
+// The task group over `/managed/v1/tasks`: a managed database's tasks
+// appear here.
 func NewTaskCmd(rt *module.Runtime) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "task",

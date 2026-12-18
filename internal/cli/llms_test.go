@@ -75,7 +75,7 @@ func TestLLMSPrintsIndexByDefault(t *testing.T) {
 	// It must route rather than dead-end, at both levels: to a module's
 	// reference and to a sub-scope of it.
 	for _, route := range []string{
-		"pgedge llms starfleet", "pgedge llms starfleet byoc",
+		"pgedge llms starfleet", "pgedge llms starfleet managed",
 	} {
 		if !strings.Contains(out, route) {
 			t.Errorf("the index does not tell an agent how to reach %q "+
@@ -86,7 +86,7 @@ func TestLLMSPrintsIndexByDefault(t *testing.T) {
 	// And it must NOT have quietly become the monolith again. A module
 	// command that only appears in that module's own reference is the
 	// cheapest probe for that.
-	if strings.Contains(out, "cluster create") {
+	if strings.Contains(out, "allowlist add") {
 		t.Error("the index contains a module's command reference — it " +
 			"is supposed to carry only what is true CLI-wide")
 	}

@@ -136,6 +136,12 @@ var externalToolFlags = map[string]struct {
 			"../../docs/managed/link-a-project.md": true,
 			"../../internal/starfleet/managed":     true,
 		}},
+	"--network": {"docker run",
+		map[string]bool{
+			"../../docs/controlplane/local-server.md": true,
+			"../../docs/controlplane/quickstart.md":   true,
+			"../../internal/controlplane":             true,
+		}},
 	"--scope": {"Claude Code (claude plugin update)",
 		map[string]bool{"../../INSTALL.md": true}},
 	"--global": {"the skills CLI (npx skills add)",

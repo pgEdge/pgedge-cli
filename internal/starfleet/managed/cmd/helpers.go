@@ -16,9 +16,8 @@ import (
 // resource kind in the message (e.g. "database ID").
 //
 // It delegates to cli.ParseUUIDArg so every module reaches exit 2 for
-// a malformed argument through one function. byoc carries the same
-// wrapper; neither package can reach the other's ExitError, which is
-// why the shared helper returns cli.UsageError instead.
+// a malformed argument through one function. The shared helper returns
+// cli.UsageError because it cannot reach this package's ExitError.
 func parseUUIDArg(arg, kind string) (uuid.UUID, error) {
 	return cli.ParseUUIDArg(arg, kind)
 }
@@ -340,7 +339,7 @@ func pluralIs(n int) string {
 // There is no DOMAIN column: managed's ServiceConfig carries no
 // per-service domain, only the database-level one.
 //
-// There is no PORT column either, as in byoc: a managed service is
+// There is no PORT column either: a managed service is
 // always reached over HTTPS on 443 through the shared ingress, so the
 // number tells a caller nothing they can act on. It is folded into
 // ENDPOINT, the locator they can dial.

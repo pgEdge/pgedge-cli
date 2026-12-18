@@ -19,8 +19,8 @@ import (
 // plus routing tables naming every registered module and every top-level
 // command group's page (`pgedge llms inspect`). `pgedge llms <module>`
 // prints one module's reference, and `pgedge llms <module> <sub>` one
-// sub-scope of it: `pgedge llms starfleet byoc` is byoc's document
-// without the rest of starfleet.
+// sub-scope of it: `pgedge llms starfleet managed` is managed's
+// document without the rest of starfleet.
 //
 // It prints no single document covering every module, so an agent
 // needing one flag does not read every module's reference: the index

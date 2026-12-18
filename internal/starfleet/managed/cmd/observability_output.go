@@ -122,8 +122,7 @@ func renderLogs(rt *module.Runtime, resp *api.DatabaseLogsResponse,
 		return nil
 	}
 	records := databaseLogRecordsFrom(kept)
-	// Escaped, unlike byoc's log lines, which print a bare body under a
-	// `==> node <==` header. Here time, level and message share one
+	// Escaped, because time, level and message share one
 	// line, so a newline in any of them would forge a second line that
 	// reads as a real record, the hazard internal/controlplane/cmd/task.go
 	// guards against. Level is a column padded with %-*s, not content.

@@ -35,12 +35,11 @@ line listing its subcommands. An error about state, such as a profile,
 a file's contents or a prompt answer, prints neither.
 
 Neither of the last two looks like a typo. A value outside its bounds is
-spelled correctly and is still refused locally, as `--db-pool 0`, `--max-rows
-10001` and a `--jwt-secret` under 32 characters all are. An update command that
-names nothing to change is refused for the same reason: the caller described no
+spelled correctly and is still refused locally, as `--limit 0` and a
+`--display-name` over 25 characters both are. An update command that names
+nothing to change is refused for the same reason: the caller described no
 change, and nothing is sent to find that out. That covers `tenant update` with
-no `--name`, `client update` with neither of its two, and `cluster update` with
-none of its three.
+no `--name` and `client update` with neither of its two.
 
 An input document counts as part of the command. A spec file passed
 with `-f`, a `--pipeline-config` payload, and a certificate named by

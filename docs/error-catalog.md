@@ -91,9 +91,7 @@ describes both halves:
 | `database <id> not found` | 4 | The server answered success, but the response body did not describe a database. A database that genuinely does not exist prints `resource not found (404)` above instead; run `database get <id>` to check the database directly. | [Exit codes](exit-codes.md) |
 | `task "<id>" not found` | 4 | The task ID names nothing the tenant can see. `task list` shows what it can. | [Tasks and async operations](tasks-and-async.md) |
 | `no "<type>" service deployed on database <id>` | 4 | The database exists and carries no service of that type. | [Deploy managed services](managed/services.md) |
-| `no node named "<name>" in cluster <id> — valid names: <list>` | 4 | A node name was not one of the cluster's. The message lists the names that are. | [Manage BYOC clusters](byoc/clusters.md) |
-| `node <name> of database <id> has no host; it has internal_host <value>, reachable from inside the cluster's network with --internal` | 1 | A private BYOC cluster publishes only the internal address. Pass `--internal` to get it. | [Connect an application](byoc/connect-an-application.md) |
-| `database <id> has no connection host yet; it is still being created, or its status is not available` | 1 | The database is not far enough along to have an address. Wait for it to reach `available`. | [Managed](managed/connect-an-application.md), [BYOC](byoc/connect-an-application.md) |
+| `database <id> has no connection host yet; it is still being created, or its status is not available` | 1 | The database is not far enough along to have an address. Wait for it to reach `available`. | [Connect an application](managed/connect-an-application.md) |
 
 ## Flag values refused before the request
 
@@ -105,20 +103,16 @@ fire most often:
 |---|---|---|---|
 | `--user-type given an empty value: name a role (admin, app or app_read_only), or omit the flag to use app` | 2 | The flag arrived with nothing after it. | [Connect an application](managed/connect-an-application.md) |
 | `unknown user type "<value>" (expected one of: admin, app, app_read_only)` | 2 | The value is not one of the three roles a managed connection string is built for. | [Connect an application](managed/connect-an-application.md) |
-| `unknown role "<value>" (expected one of: admin, app, app_read_only)` | 2 | `--role` takes those three canonical spellings, plus their long-form aliases. | [Rotate a managed password](managed/rotate-credentials.md), [Rotate a BYOC password](byoc/rotate-credentials.md) |
-| `invalid --interval value "<value>": expected value,unit — digits, then second, minute, hour, day, week, month or year (e.g. 15,minutes)` | 2 | The byoc metrics lookback window takes a comma-separated pair. The check runs before the request. | [BYOC logs and metrics](byoc/logs-and-metrics.md) |
-| `invalid --window value "<value>": expected value,unit — up to four digits, then second, minute, hour or day (e.g. 15,minutes)` | 2 | The managed metrics window is the same shape with a narrower unit set. | [Managed logs and metrics](managed/logs-and-metrics.md) |
+| `unknown role "<value>" (expected one of: admin, app, app_read_only)` | 2 | `--role` takes those three canonical spellings, plus their long-form aliases. | [Rotate a managed password](managed/rotate-credentials.md) |
+| `invalid --window value "<value>": expected value,unit — up to four digits, then second, minute, hour or day (e.g. 15,minutes)` | 2 | The managed metrics window takes a comma-separated pair. | [Managed logs and metrics](managed/logs-and-metrics.md) |
 | `invalid --max-lines value <n>: expected <min> to <max>` | 2 | The managed log read is bounded at both ends. | [Managed logs and metrics](managed/logs-and-metrics.md) |
-| `--db-pool must be between <min> and <max>, got <n>` | 2 | A BYOC PostgREST setting outside the contract's bounds. | [Deploy BYOC services](byoc/services.md) |
-| `--max-rows must be between <min> and <max>, got <n>` | 2 | The same class of refusal on the row ceiling. | [Deploy BYOC services](byoc/services.md) |
-| `--jwt-secret must be at least <n> characters` | 2 | The secret is too short for the service to accept it. | [Deploy BYOC services](byoc/services.md) |
 | `--served-schemas takes <min> to <max> schemas, got <n>` | 2 | A managed PostgREST service serves 1 to 16 schemas. | [Deploy managed services](managed/services.md) |
 | `--kind must be publishable or secret, got "<value>"` | 2 | A managed PostgREST key is one of those two kinds, in any case. | [Deploy managed services](managed/services.md) |
 | `--kind secret needs --role, the role the key acts as` | 2 | A secret key acts as a role you create. Pass that role with `--role`. | [Deploy managed services](managed/services.md) |
 | `--role is not accepted with --kind publishable, which always acts as anon` | 2 | A publishable key always acts as the `anon` role. Drop `--role`. | [Deploy managed services](managed/services.md) |
 | `--name must be 1 to <max> characters, got <n>` | 2 | A managed PostgREST key name is 1 to 64 characters. | [Deploy managed services](managed/services.md) |
 | `unknown Postgres version "<value>" (expected one of: 18, 17, 16); see 'pgedge starfleet managed pg-version list'` | 2 | `--pg-version` takes a major version the catalog publishes. | [Provision a managed database](managed/provision.md) |
-| `database name "<name>" is invalid: must be lowercase letters and digits only, starting with a letter (no hyphens, underscores, or other characters)` | 2 | A managed database name is narrower than a BYOC one, which does accept underscores. | [Provision a managed database](managed/provision.md) |
+| `database name "<name>" is invalid: must be lowercase letters and digits only, starting with a letter (no hyphens, underscores, or other characters)` | 2 | A managed database name takes lowercase letters and digits only. | [Provision a managed database](managed/provision.md) |
 | `--region is required: the API publishes <n> regions (<list>). A region is fixed for the life of the database, so the CLI will not choose one for you` | 2 | More than one region is available and the choice cannot be undone later, so name one. | [Provision a managed database](managed/provision.md) |
 | `unknown region "<value>" (expected one of: <list>)` | 2 | The region is not one the tenant's catalog publishes. | [Provision a managed database](managed/provision.md) |
 | `--nodes must be at least 1` | 2 | `controlplane database init` writes a template with at least one node in it. | [Manage Control Plane databases](controlplane/databases.md) |
@@ -156,8 +150,6 @@ transport and server messages:
 | `the resource is busy with another operation and this one needs it idle. Wait for it to settle and retry` | 1 | A managed write hit a resource mid-operation. This one is worth retrying, which the exit code alone does not say. | [Tasks and async operations](tasks-and-async.md) |
 | `a branch of this database refuses the request, and waiting will not clear it` | 1 | A `branch create` at the database's branch limit, or a `database delete` or `database resize` while branches exist. Retrying changes nothing: delete a branch first, or pass `--delete-branches` to `database delete`. | [Provision a managed database](managed/provision.md) |
 | `API error (<status>): <body>` | 1 | The catch-all for a non-2xx with no sharper reading. Read the quoted body, which is what the server said. On the Control Plane, a JSON error prints its message in place of the body, one error per line, and `--debug` shows the body as sent. | [Exit codes](exit-codes.md) |
-| `database in unmodifiable state: modifying` | 1 | Server text, arriving inside the row above. A database accepts one change at a time, so wait for `available` between service operations. | [Deploy BYOC services](byoc/services.md) |
-| `500 failed to read metrics` | 1 | Server text for a metrics parameter it could not read. A malformed `--interval` is refused locally before it can produce this. | [BYOC logs and metrics](byoc/logs-and-metrics.md) |
 
 ## Deadlines and tasks
 

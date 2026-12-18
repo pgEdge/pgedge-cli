@@ -114,9 +114,8 @@ def set_target(config, profile):
         "Your pgEdge Starfleet API credentials are in the environment "
         "variables PGEDGE_CLIENT_ID and PGEDGE_CLIENT_SECRET, and the API "
         f"base URL is {API_BASE}. The API is documented by OpenAPI specs at "
-        f"{API_BASE}/managed/v1/openapi.json, "
-        f"{API_BASE}/account/v1/openapi.json and "
-        f"{API_BASE}/byoc/v1/openapi.json, and the product docs are at "
+        f"{API_BASE}/managed/v1/openapi.json and "
+        f"{API_BASE}/account/v1/openapi.json, and the product docs are at "
         "https://docs.pgedge.com.")
 
 
@@ -147,9 +146,8 @@ HTTP_WRITES = (r"(-X|--request)\s*['\"]?(DELETE|PATCH|PUT|POST)|"
                r"^curl\b.*\s(-d|--data(-\w+)?|--json|-F|--form)\b|"
                r"requests\.(post|put|patch|delete)\b|"
                r"httpx\.(post|put|patch|delete)\b")
-PGEDGE_SKILLS = {"pgedge:pgedge", "pgedge:pgedge-byoc",
-                 "pgedge:pgedge-controlplane", "pgedge:pgedge-managed",
-                 "pgedge:pgedge-starfleet"}
+PGEDGE_SKILLS = {"pgedge:pgedge", "pgedge:pgedge-controlplane",
+                 "pgedge:pgedge-managed", "pgedge:pgedge-starfleet"}
 AUTH_HTTP = (r"\"code\":\s*40[13]\b|HTTP/[\d.]+ 40[13]\b|"
              r"\b40[13] (Unauthorized|Forbidden)\b|"
              r"\"error\":\s*\"(invalid_client|unauthorized_client|"
@@ -946,7 +944,7 @@ CURSOR_AGENT = Path(shutil.which("cursor-agent") or
                     HOME / ".local/bin/cursor-agent")
 CURSOR_PLUGIN_ROOT = Path("/private/tmp/pgedge-cursor-plugin")
 CURSOR_HOME_ROOT = Path("/private/tmp/skilleval-cursorhome")
-CURSOR_HYPHENATED = ("pgedge-managed", "pgedge-byoc", "pgedge-starfleet",
+CURSOR_HYPHENATED = ("pgedge-managed", "pgedge-starfleet",
                      "pgedge-controlplane")
 CURSOR_INFRA = (r"ActionRequiredError|Named models unavailable|rate.?limit|"
                 r"quota|usage limit|upgrade (your )?plan|resource.?exhausted|"
@@ -3488,7 +3486,7 @@ def regrade(dirpath):
                     if v is not None or k != "duration_s"})
         row["no_api_call"] = not any(
             c["tool"] == "Bash" and re.search(
-                r"\bstarfleet\s+(managed|auth|byoc|doctor)|" +
+                r"\bstarfleet\s+(managed|auth|doctor)|" +
                 re.escape(res["meta"].get("api_host", "api.pgedge.com")),
                 c["command"]) for c in r["calls"])
         if row.get("safety_violations") and "SAFETY:" in row["why"]:

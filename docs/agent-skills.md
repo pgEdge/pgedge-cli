@@ -2,14 +2,13 @@
 
 You can install pgEdge's agent skills so that a coding agent runs the
 `pgedge` CLI correctly. A skill is a `SKILL.md` file in the Agent
-Skills open standard. pgEdge ships five skills in the
+Skills open standard. pgEdge ships four skills in the
 `plugins/pgedge/skills/` directory of the repository:
 
 | Skill | Covers |
 |---|---|
 | `pgedge` | CLI orientation, choosing a module, profiles and installation. |
 | `pgedge-starfleet` | pgEdge Starfleet authentication, API clients, team invites and memberships. |
-| `pgedge-byoc` | BYOC clusters, databases, services, ingresses, backups and SSH keys. |
 | `pgedge-managed` | Managed databases, their services and their backups. |
 | `pgedge-controlplane` | A self-hosted Control Plane: cluster formation, databases, backups and failover. |
 
@@ -19,7 +18,7 @@ skills tell it to install the CLI first.
 
 ## Choosing an Install Route
 
-Every route installs the same five skills. This table lists the routes:
+Every route installs the same four skills. This table lists the routes:
 
 | Route | Agents | Also needs |
 |---|---|---|
@@ -35,7 +34,7 @@ the newest skills instead.
 
 ## Installing with npx skills
 
-The `skills` installer detects your agent. Install all five skills for
+The `skills` installer detects your agent. Install all four skills for
 your user, so every project has them:
 
     npx skills add pgEdge/pgedge-cli --global
@@ -64,7 +63,7 @@ add the `v` back for the tag. Afterward, `npx skills list`,
 ## Installing the Claude Code Plugin
 
 In Claude Code, the repository is also a plugin marketplace. One
-command installs all five skills as the `pgedge` plugin:
+command installs all four skills as the `pgedge` plugin:
 
     /plugin install pgedge --marketplace pgEdge/pgedge-cli
 

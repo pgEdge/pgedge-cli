@@ -109,11 +109,11 @@ build a file by hand or edit code to work around it.
      `claude plugin update pgedge@pgedge-cli --scope <scope>`. Take
      `<scope>` from the scope that `claude plugin list` shows for the
      plugin. The plugin
-     carries all five skills, pinned to the newest release.
+     carries all four skills, pinned to the newest release.
    - **Codex, with the plugin installed.** If the directory
      `${CODEX_HOME:-$HOME/.codex}/plugins/cache/pgedge-cli/pgedge`
      exists, run `codex plugin marketplace upgrade pgedge-cli`, then
-     `codex plugin add pgedge@pgedge-cli`. The plugin carries all five
+     `codex plugin add pgedge@pgedge-cli`. The plugin carries all four
      skills, pinned to the newest release.
    - **Any other case.** Install with the skills CLI for the user, so
      every project has the skills. If `npx` is missing, skip this step
@@ -129,7 +129,7 @@ build a file by hand or edit code to work around it.
      drop `#<tag>` from the command. Run the command for the user's
      answer:
      - pgEdge Starfleet:
-       `npx -y skills add 'pgEdge/pgedge-cli#<tag>' -g -s pgedge -s pgedge-starfleet -s pgedge-byoc -s pgedge-managed -y`
+       `npx -y skills add 'pgEdge/pgedge-cli#<tag>' -g -s pgedge -s pgedge-starfleet -s pgedge-managed -y`
      - Control Plane:
        `npx -y skills add 'pgEdge/pgedge-cli#<tag>' -g -s pgedge -s pgedge-controlplane -y`
      - Both: `npx -y skills add 'pgEdge/pgedge-cli#<tag>' -g -y`

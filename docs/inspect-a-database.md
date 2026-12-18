@@ -2,7 +2,7 @@
 
 `database inspect` runs one read-only diagnostic against a database
 and prints the rows. It is the one place the CLI connects to Postgres
-rather than to a pgEdge API. For a managed or BYOC database the
+rather than to a pgEdge API. For a managed database the
 connection is the same block `connection-string` resolves, so nothing
 is typed in, and for a Control Plane database or any other Postgres
 the top-level `pgedge inspect` takes the connection string on
@@ -59,22 +59,12 @@ The empty result says no replica is connected, and the row says one is
 and the role cannot see its positions. `replication-slots` and
 `subscriptions` return their full content to either role.
 
-## BYOC
+## Any other Postgres
 
-A BYOC database has one connection block per node, and statistics are
-per node too, so the node is chosen the way `connection-string`
-chooses it:
+The top-level form takes a connection string, which is how a Control
+Plane database, or any Postgres the machine can reach, is inspected:
 
-    pgedge starfleet byoc database inspect <db-id> locks --node n2
-
-One node needs no flag. Several and no flag lists the nodes at exit 2.
-A node on a private cluster carries `internal_host` and no `host`, so pass
-`--internal` from inside the cluster's network, or the command exits 1 naming
-the flag.
-
-The replication analyses are per node in the same sense. A node's
-slots and the replicas connected to it describe what that node sends,
-so a picture of the whole database means one run per node.
+    pgedge inspect unused-indexes --db-url "$DATABASE_URL"
 
 Spock replicates over Postgres's own logical replication slots and
 opens its connections over the replication protocol, so a Spock node's
@@ -83,13 +73,6 @@ slots and its connected peers appear in `replication-slots` and
 issues CREATE SUBSCRIPTION, so `subscriptions` answers empty on every
 node of a Spock database. Empty there says nothing about whether
 replication is working.
-
-## Any other Postgres
-
-The top-level form takes a connection string, which is how a Control
-Plane database, or any Postgres the machine can reach, is inspected:
-
-    pgedge inspect unused-indexes --db-url "$DATABASE_URL"
 
 ## Connection and timeout failures
 
@@ -111,10 +94,8 @@ sentence on stderr and, under `-o json`, `[]`.
 
 ## Next steps
 
-- The connect an application guides for
-  [Managed](managed/connect-an-application.md) and
-  [BYOC](byoc/connect-an-application.md) cover the connection block these
-  commands resolve.
-- The [managed](managed/logs-and-metrics.md) and
-  [BYOC](byoc/logs-and-metrics.md) logs and metrics guides cover what
-  the platform reports about a database from outside it.
+- The connect an application guide for
+  [Managed](managed/connect-an-application.md) covers the connection
+  block these commands resolve.
+- The [managed](managed/logs-and-metrics.md) logs and metrics guide
+  covers what the platform reports about a database from outside it.

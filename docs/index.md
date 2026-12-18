@@ -5,8 +5,8 @@ suite. Every command takes the form `pgedge <module> <resource>
 <command>`. The two modules are the top-level command groups:
 
 - `starfleet` covers pgEdge Starfleet authentication and account
-  resources. The nested `byoc` and `managed` sub-trees of `starfleet`
-  cover infrastructure.
+  resources. The nested `managed` sub-tree of `starfleet` covers
+  infrastructure.
 - `controlplane` covers the Control Plane.
 
 ## Building the CLI and Signing In
@@ -29,7 +29,6 @@ example for every command it covers:
 |---|---|
 | `pgedge` | [pgedge command reference](reference/pgedge.md) |
 | `pgedge starfleet` | [pgedge starfleet command reference](reference/starfleet.md) |
-| `pgedge starfleet byoc` | [pgedge starfleet byoc command reference](reference/starfleet-byoc.md) |
 | `pgedge starfleet managed` | [pgedge starfleet managed command reference](reference/starfleet-managed.md) |
 | `pgedge controlplane` | [pgedge controlplane command reference](reference/controlplane.md) |
 
@@ -38,7 +37,7 @@ The core guides cover what every module shares, grouped by task:
 | Task | Core guides |
 |---|---|
 | Setting up and running commands | [Authentication and profiles](auth-and-profiles.md), [Configuration and environment](configuration.md), [Exit codes](exit-codes.md), [Output formats and paging](output-and-paging.md), [Dry runs](dry-run.md) |
-| Connecting an application | [Connecting an Application to a pgEdge Starfleet Managed Database](managed/connect-an-application.md), [Connecting an Application to a pgEdge Starfleet BYOC Database](byoc/connect-an-application.md), [ORM and framework integration](orm-and-frameworks.md) |
+| Connecting an application | [Connecting an Application to a pgEdge Starfleet Managed Database](managed/connect-an-application.md), [ORM and framework integration](orm-and-frameworks.md) |
 | Inspecting and automating | [Inspect a database](inspect-a-database.md), [AI agents](ai-agents.md), [Agent skills](agent-skills.md), [CI and automation](ci.md) |
 | Getting help | [Troubleshooting](troubleshooting.md), [Error catalog](error-catalog.md), [Versions, uninstall and support](support-versioning-and-uninstall.md) |
 
@@ -48,7 +47,6 @@ Each module also has its own guides:
 |---|---|---|
 | pgEdge Starfleet account | [Account, tenant and API clients](starfleet/account-and-clients.md) | Onboarding a teammate and rotating the CLI's own credential |
 | Managed | [Provision a managed database](managed/provision.md) | Loading, migrating and exporting data, roles, services, backups, logs and metrics, monitoring and incident runbooks |
-| BYOC | [Provision a BYOC cluster and database](byoc/provision.md) | Cloud accounts, clusters, databases, services, backups, logs and metrics, monitoring and incident runbooks |
 | Control Plane | [Stand up a local Control Plane](controlplane/local-server.md) | Databases, high availability, backups, monitoring and incident runbooks |
 
 ### Creating a Control Plane Database

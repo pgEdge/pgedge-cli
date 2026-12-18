@@ -22,8 +22,7 @@ and for `database branch create` and `delete`. A branch's tasks have
 the branch as their subject, not the database.
 
 Tasks are scoped per product. A managed database's tasks are served
-under `/managed/v1/tasks` and appear here — **not** under `pgedge
-starfleet byoc task`, which reads a different collection.
+under `/managed/v1/tasks` and appear here.
 
 Prefer `--wait` on the mutating verb over polling these by hand. These
 are for after the fact: finding out why something failed, or attaching

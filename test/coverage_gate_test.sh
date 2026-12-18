@@ -58,7 +58,7 @@ LOG="${WORK}/gate.log"
 write_raw() {
     {
         echo 'mode: atomic'
-        echo 'github.com/pgEdge/pgedge-cli/internal/starfleet/byoc/api/client.gen.go:1.1,2.2 1 0'
+        echo 'github.com/pgEdge/pgedge-cli/internal/starfleet/managed/api/client.gen.go:1.1,2.2 1 0'
         echo 'github.com/pgEdge/pgedge-cli/internal/controlplane/api/client.gen.go:1.1,2.2 1 0'
         echo 'github.com/pgEdge/pgedge-cli/internal/cli/root.go:1.1,2.2 1 1'
     } > "$RAW"
@@ -122,7 +122,7 @@ check "missing raw profile fails closed" "$(nonzero "$rc")" 1
 # T9: a raw profile whose every line is filtered away must FAIL CLOSED.
 {
     echo 'mode: atomic'
-    echo 'github.com/pgEdge/pgedge-cli/internal/starfleet/byoc/api/c.gen.go:1.1,2.2 1 0'
+    echo 'github.com/pgEdge/pgedge-cli/internal/starfleet/managed/api/c.gen.go:1.1,2.2 1 0'
 } > "${WORK}/allfiltered.raw"
 rc=0
 STUB_COVER_OUT="$TOTAL_OK" "$GATE" "${WORK}/allfiltered.raw" "$OUT" 90.0 \
@@ -132,10 +132,10 @@ check "fully-filtered profile fails closed" "$(nonzero "$rc")" 1
 # T10: the filter drops generated API packages and keeps the rest.
 rc=0; run_gate "$TOTAL_OK" || rc=$?
 kept=$(grep -c 'internal/cli/root.go' "$OUT" || true)
-byoc_dropped=$(grep -c 'internal/starfleet/byoc/api/' "$OUT" || true)
+managed_dropped=$(grep -c 'internal/starfleet/managed/api/' "$OUT" || true)
 cp_dropped=$(grep -c 'internal/controlplane/api/' "$OUT" || true)
 check "filter keeps hand-written packages" "$kept" 1
-check "filter drops internal/starfleet/byoc/api" "$byoc_dropped" 0
+check "filter drops internal/starfleet/managed/api" "$managed_dropped" 0
 check "filter drops internal/controlplane/api" "$cp_dropped" 0
 
 # T11: the computed number reaches the log, so CI shows what was gated.

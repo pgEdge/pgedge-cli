@@ -101,5 +101,4 @@ pg_restore -d "$APP_URL" --data-only --no-owner --no-acl \
 Alternatively, drop the foreign-key constraints as app, which owns them,
 load, and add them back. Either way, check row counts afterward: a
 pg_restore that exits 1 has still written everything that did not error,
-so "mostly succeeded" is not a result to act on. BYOC's admin is a real
-superuser, so a recipe carried across from BYOC loses data here.
+so "mostly succeeded" is not a result to act on.

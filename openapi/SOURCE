@@ -1,12 +1,12 @@
-# Provenance for the three per-product Starfleet OpenAPI specs in
-# this directory: byoc.yaml, managed.yaml, account.yaml.
+# Provenance for the two per-product Starfleet OpenAPI specs in
+# this directory: managed.yaml, account.yaml.
 # control-plane.json has entirely different provenance, recorded in
 # its own section at the BOTTOM of this file.
 #
-# These three are CAPTURED from the published public contracts, which
+# These two are CAPTURED from the published public contracts, which
 # the API serves unauthenticated:
 #
-#   GET https://api.pgedge.com/{account,byoc,managed}/v1/openapi.json
+#   GET https://api.pgedge.com/{account,managed}/v1/openapi.json
 #
 # Each is already filtered to the public, enterprise-maximal surface
 # by the API's own public filter on the way out — enterprise is the

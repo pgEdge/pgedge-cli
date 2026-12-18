@@ -52,8 +52,8 @@ as a profile, a file's contents or a prompt answer, prints neither.
 One code for the timeouts, with stderr naming the source:
 
 - the per-request bound (`--timeout`, default 30s, 0 disables).
-- a `--wait` running out (`--wait-timeout`), which in byoc and
-  managed also bounds `--follow`.
+- a `--wait` running out (`--wait-timeout`), which in managed also
+  bounds `--follow`.
 - a controlplane `--follow` poll hitting its own fixed 30-second bound. The
   follow as a whole has no bound and ignores `--wait-timeout`, but
   each of its log polls stops at 30 seconds regardless of
@@ -102,10 +102,6 @@ which profile is active with `pgedge profile list`. A profile is a
 tenant, so the right credential for the wrong profile is still the
 wrong tenant.
 
-[Troubleshooting BYOC](byoc/troubleshooting.md) covers the
-entitlement failures that answer with an empty list rather than an
-error.
-
 ## A failed asynchronous operation
 
 A write that was accepted and then failed reports nothing at the exit
@@ -125,9 +121,8 @@ the failed operations specific to each.
 
 A read that finds nothing exits 0, because an empty window is an
 answer rather than a fault. What it prints depends on the command.
-The [managed](managed/troubleshooting.md) and
-[BYOC](byoc/troubleshooting.md) troubleshooting pages carry the cases
-that account for most of them.
+The [managed](managed/troubleshooting.md) troubleshooting page carries
+the cases that account for most of them.
 
 ## Diagnosing with the doctors
 
@@ -142,7 +137,7 @@ their exit codes:
   nothing, so it reports that a connection is configured, never that
   it works.
 - `pgedge starfleet doctor` is the verdict on the Starfleet connection,
-  byoc and managed included. Its `verdict` names the fault, and
+  managed included. Its `verdict` names the fault, and
   `--strict` exits non-zero unless it is `ready`. The verdict
   `endpoint-unreachable` means a login will not help. Do not gate on
   `token_valid`: it

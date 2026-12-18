@@ -18,14 +18,8 @@ make third-party-licenses
                       # Regenerate THIRD_PARTY_LICENSES.txt, same trigger
 make generate         # Regenerate API clients from OpenAPI specs
 make vendor-spec      # Capture the Starfleet OpenAPI specs
-make test-integration # Env-gated tests against a live API
 make test-inspect-live # Every inspect analysis on a Postgres pair
 ```
-
-`make test-integration` requires `PGEDGE_INTEGRATION=1` and reads
-`PGEDGE_INTEGRATION_PROFILE` (default `dev`) for the config
-profile to test against. It hits the network, so it is excluded
-from `make test`.
 
 `make test-inspect-live` starts two Postgres containers from
 `test/inspectlive/compose.yaml`, runs each `inspect` analysis through
@@ -37,8 +31,8 @@ the one test that waits for a query to turn five minutes old.
 
 ## OpenAPI specs and generated clients
 
-The CLI vendors three per-product OpenAPI specs in `openapi/`
-(`byoc.yaml`, `managed.yaml`, `account.yaml`), captured from the
+The CLI vendors two per-product OpenAPI specs in `openapi/`
+(`managed.yaml`, `account.yaml`), captured from the
 published public contracts rather than fetched at build time. The
 API serves each one unauthenticated at
 `https://api.pgedge.com/{product}/v1/openapi.json`, already filtered
@@ -130,7 +124,6 @@ ruling retired.
 | Bound one request | `--timeout` |
 | Bound a wait | `--wait-timeout` (default 600 seconds everywhere) |
 | Poll cadence while waiting | `--wait-interval` |
-| Metrics lookback (byoc) | `--interval`, the API parameter's own name |
 | Metrics lookback (managed) | `--window` |
 | Absolute time window | `--start-time` / `--end-time` |
 | Filter a list by creation time | `--created-after` / `--created-before` |
@@ -146,23 +139,17 @@ the check it removes, never plain `--force`.
 Multi-value flags: a plural name that splits on commas
 (`StringSlice`); a singular, repeat-only `StringArray` for values
 that may contain a comma, or that are simply repeat-only
-(`--repository`, `--server-url`). One known stray pre-dates the
-rule: `--backup-store-id` on `cluster create`/`update` is a
-comma-splitting Slice with a singular name — unruled, so do not
-copy it.
+(`--server-url`).
 
 Deliberate non-uniformities, each ruled rather than pending: starfleet's
 `--api-url` (one URL) and controlplane's `--base-url` (a repeatable HA list)
 stay different — renaming either breaks profiles for a cosmetic win;
 task filters keep each API's own wire words (`--subject-id`/
 `--subject-kind` on starfleet, `--entity-id`/`--scope` on controlplane) so `-o
-json` agrees with the flag that filtered it; and `byoc node logs`
-speaks journald's own vocabulary (`--since`, `--until`, `--reverse`,
-`--priority`, `--grep`), because that verb wraps journalctl.
+json` agrees with the flag that filtered it.
 
-Verbs: `delete` destroys a resource, `remove` detaches a child from
-its parent, and `register`/`deregister` are the ingress-service
-pair. Positional arguments name identity — one per ancestor in the
+Verbs: `delete` destroys a resource, and `remove` detaches a child
+from its parent. Positional arguments name identity — one per ancestor in the
 ownership chain — and everything else is a flag.
 
 ## Code Style

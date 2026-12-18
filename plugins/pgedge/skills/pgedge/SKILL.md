@@ -42,9 +42,9 @@ description: >
 for you (`starfleet`), or are you running the Control Plane yourself on
 your own servers (`controlplane`)? Within `starfleet`, databases live
 in `managed`. A Postgres database created inside a managed database is
-still `managed`. `managed` borrows `starfleet`'s credential, and the
-tenant's **plan** decides whether it works — `pgedge starfleet doctor`
-reports it.
+still `managed`. `managed` borrows `starfleet`'s credential, so the
+profile decides which **tenant's** databases it sees —
+`pgedge starfleet doctor` reports the tenant.
 
 **A database the user names without saying where it runs:** look the
 name up before choosing a skill. Run `pgedge starfleet managed database

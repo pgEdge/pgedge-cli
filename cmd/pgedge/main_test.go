@@ -1468,6 +1468,19 @@ func TestDryRunSurvivesEveryErrorMappingFamily(t *testing.T) {
 			wantPath:   "/v1/databases/" + dbID,
 		},
 		{
+			// account's own checkResponse, internal/starfleet/account/cmd.
+			name: "client delete (account family)",
+			args: func(string) []string {
+				return []string{
+					"pgedge", "starfleet", "client", "delete",
+					dbID, "--force", "--dry-run",
+				}
+			},
+			starfleetCreds: true,
+			wantMethod:     "DELETE",
+			wantPath:       "/account/v1/clients/" + dbID,
+		},
+		{
 			name: "managed delete (managed family)",
 			args: func(string) []string {
 				return []string{

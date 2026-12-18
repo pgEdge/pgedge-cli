@@ -103,6 +103,9 @@ var jsonKeyClaimRe = regexp.MustCompile(`"([a-z0-9_]+)"\s*:`)
 //     connection, which is what starfleet's own docs (the former account
 //     fold) actually name fields from.
 //   - "managed" gets its own managed structs and account's.
+//   - "core", the cross-module docs, gets the same universe as
+//     managed. It is a separate scope only so the task-envelope check
+//     still runs there: managed is task-native, the core docs are not.
 //
 // cp stays fully separate from both: it is a different API, with
 // its own struct universe and no shared connection.
@@ -112,6 +115,10 @@ var scopeSourceDirs = map[string][]string{
 		"../cli", "../config", "../output", "../auth", "../module",
 	},
 	"managed": {
+		"../starfleet/managed", "../starfleet/account",
+		"../cli", "../config", "../output", "../auth", "../module",
+	},
+	"core": {
 		"../starfleet/managed", "../starfleet/account",
 		"../cli", "../config", "../output", "../auth", "../module",
 	},

@@ -66,6 +66,12 @@ Plane database, or any Postgres the machine can reach, is inspected:
 
     pgedge inspect unused-indexes --db-url "$DATABASE_URL"
 
+A Control Plane database has a connection string per node, and
+statistics are per node too. The replication analyses are per node in
+the same sense: a node's slots and the replicas connected to it
+describe what that node sends. A picture of the whole database means
+one run per node.
+
 Spock replicates over Postgres's own logical replication slots and
 opens its connections over the replication protocol, so a Spock node's
 slots and its connected peers appear in `replication-slots` and

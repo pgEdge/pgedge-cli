@@ -16,8 +16,9 @@ import (
 //
 // The five connection flags are declared here and nowhere else: one
 // product means one connection, and every managed leaf reads them
-// off its inherited flag set (connFlags in managed's client.go). --timeout bounds one HTTP exchange, as controlplane's
-// does; the wait bound is the per-leaf --wait-timeout.
+// off its inherited flag set (connFlags in managed's client.go).
+// --timeout bounds one HTTP exchange, as controlplane's does; the wait
+// bound is the per-leaf --wait-timeout.
 func NewStarfleetCmd(rt *module.Runtime) *cobra.Command {
 	f := &conn.Flags{}
 

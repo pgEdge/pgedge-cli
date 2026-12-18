@@ -530,13 +530,12 @@ func referenceSections(content string) map[string]string {
 // its section count and whether it is EXPECTED to paste Monitor lines
 // at all.
 //
-// TWO OF THE FOUR MODULES, and the scope is exact rather than
-// convenient: `Monitor with:` is printed from exactly two places in
-// the tree, internal/starfleet/{byoc,managed}/cmd/wait.go, so these
-// are the only two modules whose commands can print it. What that
-// leaves unread is a line pasted into a document belonging to a module
-// that cannot print it — the index, starfleet's and controlplane's
-// pages, and all five SKILL.md files. None contains the string today.
+// ONE MODULE, and the scope is exact rather than convenient:
+// `Monitor with:` is printed only from
+// internal/starfleet/managed/cmd/wait.go, so managed is the only module
+// whose commands can print it. What that leaves unread is a line pasted
+// into a document belonging to a module that cannot print it — the
+// index, starfleet's and controlplane's pages, and the SKILL.md files. None contains the string today.
 // Adding them needs a per-module floor and expectLines judgement, and
 // a positive control for each, so it is stated here rather than half
 // done.

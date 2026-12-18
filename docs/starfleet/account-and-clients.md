@@ -35,23 +35,13 @@ full UUID, and a malformed one fails before the CLI sends anything.
 
 ## Plan entitlement
 
-The server enforces the tenant's plan, and the refusal arrives in two
-different shapes:
+The server enforces the tenant's plan, which sets limits such as how
+many branches a managed database can have. When the API refuses a
+request with `plan does not allow ...`, the CLI exits 5 alongside the
+other authentication failures. It prints its own message and quotes
+the server's in a `(server said (400): ...)` tail.
 
-| Shape | What you see | Exit code |
-|---|---|---|
-| A plan-gated command | An error naming the plan as the reason | 5 |
-| A command that is not plan-gated | A successful, empty list | 0 |
-
-For a plan-gated command, the API answers `plan does not allow
-...`, and the CLI reports it at exit 5 alongside the other
-authentication failures, substituting its own message and quoting the
-server's in a `(server said (400): ...)` tail. A command that is not
-plan-gated answers with an empty array whatever the plan, so an empty
-result from it proves nothing about entitlement.
-
-When a list comes back empty and you expected rows, read the plan
-before concluding the resources are gone:
+To see which tenant and plan the active profile resolves to, run:
 
     pgedge starfleet doctor -o json
 

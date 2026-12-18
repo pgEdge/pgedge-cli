@@ -77,7 +77,7 @@ var emptyBodyMustCover = []string{
 // whole point of the fixture, and this is what notices its loss.
 var emptyBodyCarriesABody = []string{
 	"pgedge starfleet managed database create",
-	"pgedge starfleet client create",
+	"pgedge starfleet managed database branch create",
 	"pgedge controlplane database delete",
 }
 

@@ -72,7 +72,7 @@ func apiFieldNames(t *testing.T) map[string][]string {
 	// nothing, which looks exactly like full coverage.
 	if len(files) < 3 {
 		t.Fatalf("found only %d generated client files; expected at "+
-			"least 3 (byoc, cp, account, managed) — has the layout "+
+			"least 3 (cp, account, managed) — has the layout "+
 			"changed?", len(files))
 	}
 

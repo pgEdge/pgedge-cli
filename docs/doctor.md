@@ -102,8 +102,8 @@ half-supplied `--client-id` and `--client-secret` pair is reported in
 The Tenant row is the only one that proves the server accepts the
 credential, because reading a tenant is an authenticated call. The API
 connectivity row is an unauthenticated probe and says nothing about it. A
-profile carries one Starfleet credential that managed borrows, so
-a profile is a tenant, and the plan decides which modules work.
+profile carries one pgEdge Starfleet credential that managed borrows,
+so a profile is a tenant.
 
 Reading the tenant needs a token, so doctor may exchange one. That
 token is used for doctor's reads and never written to the cache, even

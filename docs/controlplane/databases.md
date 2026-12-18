@@ -406,12 +406,26 @@ behave in ways specific to controlplane:
 ## Running Schema Migrations
 
 A self-hosted Control Plane database has three nodes by default, and
-Spock replicates it too. Spock replicates rows, but a schema change
-applied through one node's connection string stays on that node unless
-DDL replication is turned on for the database. The
+Spock replicates it. The Control Plane turns on Spock's DDL
+replication, so a CREATE TABLE or ALTER TABLE applied through one
+node's connection string reaches the other nodes.
+
+Some statements stay on the node that ran them, even with DDL
+replication on:
+
+- CREATE DATABASE, ALTER DATABASE and DROP DATABASE.
+- ALTER SYSTEM.
+- ALTER TABLE ... DETACH CONCURRENTLY.
+- CREATE INDEX ... CONCURRENTLY.
+- CREATE TABLE AS replicates the statement and not the rows, so each
+  node runs the SELECT again and can end up with different data.
+
+DROP TABLE and CREATE TABLE AS can break replication on a database
+that is already serving traffic, so run them in a maintenance window.
+The
 [automatic DDL replication page](https://docs.pgedge.com/platform/managing/autoddl)
-covers turning it on, and the statements that stay per-node even
-with it on.
+covers the rest. After a migration, read the schema back through a node
+the migration did not run against.
 
 ## Next Steps
 

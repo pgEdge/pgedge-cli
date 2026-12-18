@@ -1,7 +1,7 @@
 # pgEdge plugin
 
 Agent skills for the `pgedge` command-line tool. They teach an agent to
-manage pgEdge Starfleet Managed databases, Starfleet accounts, and a
+manage pgEdge Starfleet Managed databases and accounts, and a
 self-hosted pgEdge Control Plane by running `pgedge` commands and
 reading the CLI's own reference with `pgedge llms`.
 

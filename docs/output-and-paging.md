@@ -84,15 +84,17 @@ short vocabulary in managed:
 
 | Field | Ready | In progress | Failed |
 |---|---|---|---|
-| Database and backup `.status` | available | queued, creating, modifying, deleting | failed, degraded |
+| Database `.status` | available | creating, modifying, deleting, suspending, resuming | failed, degraded |
+| Backup `.status` | completed | pending, then others as it runs | failed |
 | Service `.state` | running | pending | failed |
 
-A resource is ready at `available`, never at "active". A service is
-healthy at `running`, but the field is not a readiness signal: the
-[tasks and async operations guide](tasks-and-async.md) covers what to
-wait on instead. The value
-`degraded` is terminal: a resource that reaches it will not recover
-on its own, so stop polling and report it. Control Plane has its own
+A database is ready at `available`, never at "active", and a backup at
+`completed`. A `suspended` database is neither ready nor failed. A
+service is healthy at `running`, but the field is not a readiness
+signal: the [tasks and async operations guide](tasks-and-async.md)
+covers what to wait on instead. The value `degraded` is terminal: a
+database that reaches it will not recover on its own, so stop polling
+and report it. Control Plane has its own
 vocabulary, which its
 [command reference](reference/controlplane.md) documents per field.
 

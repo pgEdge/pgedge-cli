@@ -418,7 +418,7 @@ func TestRemovedCommandGateCatchesTopLevelSpellings(t *testing.T) {
 // below is run once per section, with that section's module deciding
 // which allowlist and which sentinel scope applies.
 type docSection struct {
-	module string // "managed" (covers managed+top-level), "starfleet" or "controlplane"
+	module string // "core" (cross-module docs), "starfleet", "managed" or "controlplane"
 	text   string
 }
 
@@ -503,8 +503,8 @@ var coreDocsDirs = map[string]bool{"docs": true, "docs/reference": true}
 // sub-reference (managed) nests under internal/starfleet/ alongside
 // starfleet's own llms.txt. A file with real "## Module: X" headers is
 // split on them. A docs/ page is scoped by docsScopes. Everything else
-// is one "managed" section: managed's scope is the widest Starfleet
-// one (managed + account + the shared packages).
+// is one "core" section, which shares managed's vocabulary but is not
+// task-native, so a false task_id claim there is still caught.
 //
 // There is no account fold any more. Account's docs now live in
 // "starfleet" scope, which has its own struct universe
@@ -548,10 +548,10 @@ func moduleSections(path, content string) []docSection {
 
 	// A docs page is scoped by its directory and a module reference
 	// page by its filename. Flat docs/*.md and reference/pgedge.md are
-	// core: cross-module by nature, and they keep the managed fallback
+	// core: cross-module by nature, and they keep the core fallback
 	// below. TestEveryDocsDirectoryIsScoped keeps this table and the
 	// directories on disk in step, so a new directory cannot inherit
-	// managed's vocabulary by falling through.
+	// the core vocabulary by falling through.
 	for _, kv := range docsScopes {
 		if strings.Contains(path, kv.key) {
 			return []docSection{{module: kv.scope, text: content}}
@@ -560,16 +560,18 @@ func moduleSections(path, content string) []docSection {
 
 	locs := moduleHeaderRe.FindAllStringSubmatchIndex(content, -1)
 	if len(locs) == 0 {
-		return []docSection{{module: "managed", text: content}}
+		return []docSection{{module: "core", text: content}}
 	}
 
 	sections := make([]docSection, 0, len(locs)+1)
 	sections = append(sections,
-		docSection{module: "managed", text: content[:locs[0][0]]})
+		docSection{module: "core", text: content[:locs[0][0]]})
 	for i, loc := range locs {
 		name := content[loc[2]:loc[3]]
-		module := "managed"
+		module := "core"
 		switch name {
+		case "managed":
+			module = "managed"
 		case "controlplane":
 			module = "controlplane"
 		case "starfleet":
@@ -1303,7 +1305,7 @@ func (v fieldVocabulary) forField(label string) map[string]bool {
 
 func allowedStatusValues(module string) fieldVocabulary {
 	status, state := byocStatusFieldValues, byocStateFieldValues
-	if module == "managed" {
+	if module == "managed" || module == "core" {
 		status, state = managedStatusFieldValues, managedStateFieldValues
 	}
 	if module == "controlplane" {
@@ -2293,8 +2295,8 @@ func TestModuleSectionsSplitsOnModuleHeaders(t *testing.T) {
 		t.Fatalf("got %d sections, want 3 (preamble, starfleet, cp): %+v",
 			len(sections), sections)
 	}
-	if sections[0].module != "managed" || !strings.Contains(sections[0].text, "preamble") {
-		t.Errorf("section 0 = %+v, want managed-scoped preamble", sections[0])
+	if sections[0].module != "core" || !strings.Contains(sections[0].text, "preamble") {
+		t.Errorf("section 0 = %+v, want core-scoped preamble", sections[0])
 	}
 	if sections[1].module != "starfleet" || !strings.Contains(sections[1].text, "starfleet text") {
 		t.Errorf("section 1 = %+v, want starfleet-scoped text", sections[1])
@@ -2865,5 +2867,25 @@ func TestStatusValueCheckReadsEveryStatusStateColumn(t *testing.T) {
 		!strings.Contains(got[0], "`state`") {
 		t.Fatalf("the violation should name degraded against the "+
 			"state vocabulary, got %q", got[0])
+	}
+}
+
+// TestCoreDocsStillRunTheEnvelopeCheck pins that the cross-module docs
+// are not task-native: a false task_id claim in README or a flat docs/
+// page fails, as it did before they fell back to managed's vocabulary.
+func TestCoreDocsStillRunTheEnvelopeCheck(t *testing.T) {
+	claim := "Capture the returned `task_id` from the create response " +
+		"and poll it."
+	for _, path := range []string{
+		"../../README.md", "../../docs/index.md", "../../llms.txt",
+	} {
+		var got []string
+		for _, sec := range moduleSections(path, claim) {
+			got = append(got, checkNoEnvelopeClaims(path, sec)...)
+		}
+		if len(got) == 0 {
+			t.Errorf("%s: a false task_id claim passed the envelope "+
+				"check", path)
+		}
 	}
 }

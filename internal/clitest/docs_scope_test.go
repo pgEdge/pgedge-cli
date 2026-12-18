@@ -9,8 +9,8 @@ import (
 // TestEveryDocsDirectoryIsScoped keeps docsScopes and the directories
 // under docs/ in step. A directory that holds pages but is in neither
 // docsScopes nor coreDocsDirs would fall through moduleSections to the
-// managed fallback, and its controlplane pages would then be checked
-// against managed's field and status vocabulary, which is what the
+// core fallback, and its controlplane pages would then be checked
+// against the core field and status vocabulary, which is what the
 // flat glob did to every workflow page before the module directories
 // existed. The reverse failure is caught too: a module directory in
 // docsScopes with no page on disk is a dead allowance left by a rename.
@@ -36,7 +36,7 @@ func TestEveryDocsDirectoryIsScoped(t *testing.T) {
 			continue
 		}
 		t.Errorf("%s holds pages but is not in moduleSections' docsScopes "+
-			"table, so its pages would be checked against managed's "+
+			"table, so its pages would be checked against the core "+
 			"vocabulary; add the directory with its module, or move the "+
 			"pages", dir)
 	}

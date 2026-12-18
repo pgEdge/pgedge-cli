@@ -179,9 +179,9 @@ func isRouteMiss(body string) bool {
 }
 
 // planDenialPhrase opens the 400 the API returns when the tenant's plan
-// lacks a capability. The message is "plan does not
-// allow creating <resource>", so the tail
-// varies per resource and only this prefix is stable (measured 2026-08-06). The API's other plan refusal,
+// lacks a capability. The message is "plan does not allow creating
+// <resource>", so the tail varies per resource and only this prefix is
+// stable (measured 2026-08-06). The API's other plan refusal,
 // "database limit for plan reached", is left as a plain 400.
 const planDenialPhrase = "plan does not allow"
 

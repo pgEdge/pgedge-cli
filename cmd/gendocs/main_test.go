@@ -110,6 +110,46 @@ func TestCheckReportsDriftAndRewriteRepairsIt(t *testing.T) {
 	}
 }
 
+// An index's routing table is drift-checked both ways: a stale row is
+// reported and repaired, and a table that is gone entirely is reported.
+func TestCheckReportsRoutingDrift(t *testing.T) {
+	copyTree(t)
+	const index = "internal/starfleet/managed/llms.txt"
+	corrupt(t, index,
+		"| Show the source address the API sees for you |",
+		"| stale |")
+	err := run(true, false)
+	if err == nil || !strings.Contains(err.Error(), index) {
+		t.Fatalf("check = %v, want routing drift naming %s", err, index)
+	}
+	if err := run(false, false); err != nil {
+		t.Fatalf("rewrite: %v", err)
+	}
+	if err := run(true, false); err != nil {
+		t.Fatalf("check after the rewrite still reports drift: %v", err)
+	}
+
+	raw, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(raw)
+	begin := strings.Index(doc, "<!-- BEGIN GENERATED ROUTING:")
+	end := strings.Index(doc, "<!-- END GENERATED ROUTING -->")
+	if begin < 0 || end < begin {
+		t.Fatalf("%s has no routing table to remove", index)
+	}
+	doc = doc[:begin] + doc[end+len("<!-- END GENERATED ROUTING -->"):]
+	if err := os.WriteFile(index, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err = run(true, false)
+	if err == nil || !strings.Contains(err.Error(), index) {
+		t.Fatalf("check = %v, want a missing routing table reported "+
+			"for %s", err, index)
+	}
+}
+
 // A page whose file is missing is an error, not a silent skip.
 func TestRunFailsOnAMissingPage(t *testing.T) {
 	dir := copyTree(t)
@@ -132,6 +172,11 @@ func TestOwnedByPicksTheLongestScope(t *testing.T) {
 		c, _, ferr := root.Find(path)
 		if ferr != nil {
 			t.Fatal(ferr)
+		}
+		// Find falls back to the deepest match, so a removed command
+		// would silently hand back its parent.
+		if want := "pgedge " + strings.Join(path, " "); c.CommandPath() != want {
+			t.Fatalf("Find resolved %q, want %q", c.CommandPath(), want)
 		}
 		return c
 	}

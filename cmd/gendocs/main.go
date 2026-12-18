@@ -67,7 +67,6 @@ func targets() []target {
 var pageTargets = []target{
 	{path: "docs/reference/pgedge.md"},
 	{path: "docs/reference/starfleet.md", module: "starfleet"},
-	{path: "docs/reference/starfleet-byoc.md", module: "starfleet byoc"},
 	{path: "docs/reference/starfleet-managed.md", module: "starfleet managed"},
 	{path: "docs/reference/controlplane.md", module: "controlplane"},
 }
@@ -201,8 +200,8 @@ func run(check, adopt bool) error {
 	}
 
 	// Ownership among the human pages is decided among their own
-	// scopes, or the byoc page would lose every database command to an
-	// llms scope that has no page here.
+	// scopes, or a page would lose every database command to an llms
+	// scope that has no page here.
 	pageScopes := make([]string, 0, len(pageTargets))
 	for _, tgt := range pageTargets {
 		pageScopes = append(pageScopes, tgt.module)

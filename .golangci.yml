@@ -37,7 +37,6 @@ linters:
     # re-vendoring that moves a package fails the build there.
     paths:
       - internal/starfleet/account/api/client\.gen\.go
-      - internal/starfleet/byoc/api/client\.gen\.go
       - internal/starfleet/managed/api/client\.gen\.go
       - internal/controlplane/api/client\.gen\.go
     rules:

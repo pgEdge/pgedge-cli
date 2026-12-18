@@ -1,4 +1,3 @@
 exclude_paths:
   - ".claude/**"
-  - "internal/starfleet/byoc/api/**"
   - "testdata/**"

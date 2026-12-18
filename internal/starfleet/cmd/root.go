@@ -1,13 +1,12 @@
 // Package cmd wires the pgedge starfleet command tree: the starfleet root,
 // its persistent connection flags, the account-level commands (auth,
-// doctor, tenant, client, invite, membership), and the byoc and
-// managed sub-trees.
+// doctor, tenant, client, invite, membership), and the managed
+// sub-tree.
 package cmd
 
 import (
 	"github.com/pgEdge/pgedge-cli/internal/module"
 	accountcmd "github.com/pgEdge/pgedge-cli/internal/starfleet/account/cmd"
-	byoccmd "github.com/pgEdge/pgedge-cli/internal/starfleet/byoc/cmd"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/conn"
 	managedcmd "github.com/pgEdge/pgedge-cli/internal/starfleet/managed/cmd"
 	"github.com/spf13/cobra"
@@ -16,9 +15,8 @@ import (
 // NewStarfleetCmd builds the `pgedge starfleet` command tree.
 //
 // The five connection flags are declared here and nowhere else: one
-// product means one connection, and every byoc and managed leaf reads
-// them off its inherited flag set (connFlags in each sub-tree's
-// client.go). --timeout bounds one HTTP exchange, as controlplane's
+// product means one connection, and every managed leaf reads them
+// off its inherited flag set (connFlags in managed's client.go). --timeout bounds one HTTP exchange, as controlplane's
 // does; the wait bound is the per-leaf --wait-timeout.
 func NewStarfleetCmd(rt *module.Runtime) *cobra.Command {
 	f := &conn.Flags{}
@@ -27,9 +25,8 @@ func NewStarfleetCmd(rt *module.Runtime) *cobra.Command {
 		Use:   "starfleet",
 		Short: "Manage pgEdge Starfleet",
 		Long: `starfleet manages pgEdge Starfleet: authentication, account
-resources (API clients, tenants, invites, memberships) and the two
-infrastructure sub-trees — byoc for BYOC clusters and managed for
-Managed databases.
+resources (API clients, tenants, invites, memberships) and managed,
+the sub-tree for pgEdge Starfleet Managed databases.
 
 Sign in once with 'pgedge starfleet auth login', which opens your
 browser, or give it an API client for unattended use. Every starfleet
@@ -40,7 +37,6 @@ a browser sign-in acts in for one command.
 
 Example:
   pgedge starfleet auth login
-  pgedge starfleet byoc cluster list
   pgedge starfleet managed database list`,
 
 		// Do not remove these two lines; the pure-router gates hold
@@ -86,7 +82,6 @@ Example:
 	// EITHER the tenant or the user is missing, and a client-credentials
 	// token carries no user. A browser sign-in does, so they can follow.
 
-	cmd.AddCommand(byoccmd.NewByocCmd(rt))
 	cmd.AddCommand(managedcmd.NewManagedCmd(rt))
 
 	return cmd

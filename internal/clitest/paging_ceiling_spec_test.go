@@ -37,7 +37,7 @@ type declaredMaximum struct {
 // declare a paging maximum", and an unread spec is a spec whose
 // silence cannot be asserted.
 var pagingSpecs = []string{
-	"byoc.yaml", "managed.yaml", "account.yaml", "control-plane.json",
+	"managed.yaml", "account.yaml", "control-plane.json",
 }
 
 // declaredPagingMaxima returns every limit/offset maximum declared by
@@ -150,12 +150,10 @@ func TestPagingCeilingsAreSpecDerived(t *testing.T) {
 	}
 
 	// Compared as (spec path, maximum) PAIRS, never as a bag of
-	// numbers. Matching on the value alone lets a `controlplane task
-	// list` row borrow the maximum of 100 byoc publishes on
-	// /byoc/v1/ingresses: the multiset matches, so cp ships a
-	// fabricated ceiling behind the "the contract declares it"
-	// message while byoc's real bound goes unenforced, with all five
-	// gates green.
+	// numbers. Matching on the value alone lets one verb's row borrow
+	// another endpoint's maximum: the multiset matches, so a fabricated
+	// ceiling ships behind the "the contract declares it" message while
+	// the real bound goes unenforced.
 	declaredSet := map[string]bool{}
 	for _, d := range declared {
 		declaredSet[d.path+" "+strconv.Itoa(d.max)] = true

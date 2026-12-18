@@ -120,7 +120,7 @@ func TestNoMutatingRequestEscapesADryRun(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	verbs := annotatedCommandPaths(t)
-	if len(verbs) < 60 {
+	if len(verbs) < 50 {
 		t.Fatalf("only %d annotated verbs found; the sweep would prove "+
 			"almost nothing", len(verbs))
 	}
@@ -213,19 +213,10 @@ func TestNoMutatingRequestEscapesADryRun(t *testing.T) {
 		"pgedge starfleet managed database mcp update",
 		"pgedge starfleet managed database rag update",
 		"pgedge starfleet managed database postgrest update",
-		// Both modules' rag deploy: seven required flags, one of them
-		// naming a file that must exist, so generic synthesis cannot
-		// reach either and only an override keeps them here.
+		// rag deploy: seven required flags, one of them naming a file
+		// that must exist, so generic synthesis cannot reach it and
+		// only an override keeps it here.
 		"pgedge starfleet managed database rag deploy",
-		"pgedge starfleet byoc database rag deploy",
-		// byoc's other five. All six were outside this sweep from the
-		// day it was written, and no floor could ever have seen
-		// them, so the must-reach list is the only thing that can.
-		"pgedge starfleet byoc database mcp deploy",
-		"pgedge starfleet byoc database mcp update",
-		"pgedge starfleet byoc database rag update",
-		"pgedge starfleet byoc database postgrest deploy",
-		"pgedge starfleet byoc database postgrest update",
 		// Reached only through an override, so the floor cannot hold
 		// it either: it validates --token and --server-url by hand
 		// before building its request. Adding that override moved the
@@ -235,13 +226,6 @@ func TestNoMutatingRequestEscapesADryRun(t *testing.T) {
 		// synthesis cannot reach; seventeen operations across the four
 		// specs declare a 204, so that is not what is unusual here.
 		"pgedge controlplane cluster join",
-		// This verb's --provider is REQUIRED
-		// and reaches its write only because nothing validates the
-		// value, so a validation added later takes it out of the
-		// tally silently. Holding it by name is the only thing that
-		// notices, and not adding it would have left the reasoning
-		// stated but unacted on.
-		"pgedge starfleet byoc backup create",
 	} {
 		found := false
 		for _, p := range reached {
@@ -354,7 +338,8 @@ const tokenPath = "/account/v1/oauth/token"
 // sweepFloor is the number of verbs that must reach a request. See the
 // positive-control note in the test.
 //
-// 54 against a measured tally of 54. The slack is GONE, and its
+// 39 against a measured tally of 39, after the byoc sub-tree's 15
+// reaching verbs left (54 before). The slack is GONE, and its
 // removal is the point: at 51 against 54 three verbs could leave in
 // silence, and review demonstrated one doing so — replacing the
 // `kind` arm in valueFor dropped `managed backup create` out of the
@@ -373,12 +358,10 @@ const tokenPath = "/account/v1/oauth/token"
 // equality assert would be stronger and would also redden on good
 // news, which is why this is a note rather than a check.
 //
-// No floor value could have noticed the six byoc service verbs that sat
-// outside this sweep from the beginning. A verb that never
-// reached a write was never in the tally, so nothing ever dipped and a
-// floor of 46 would have passed exactly as 44 did. Only the must-reach
-// list can hold a named verb.
-const sweepFloor = 54
+// No floor value can notice a verb that sat outside this sweep from
+// the beginning: it was never in the tally, so nothing ever dipped.
+// Only the must-reach list can hold a named verb.
+const sweepFloor = 39
 
 // stubBody answers most reads plausibly enough for a verb to get as far
 // as building its write.
@@ -601,23 +584,6 @@ var sweepOverrides = map[string][]string{
 		sweepUUIDWithServices,
 	},
 
-	// byoc's three, turned away by the same guard for the same reason.
-	// An override alone did not reach them: unlike managed's four,
-	// byoc's verbs read a cluster_id off the database as well, so they
-	// needed a stub-body fix before an override could help them.
-	"pgedge starfleet byoc database mcp update": {
-		sweepUUIDWithServices,
-	},
-	"pgedge starfleet byoc database rag update": {
-		sweepUUIDWithServices,
-	},
-	"pgedge starfleet byoc database postgrest update": {
-		sweepUUIDWithServices,
-	},
-
-	// Both modules' `rag deploy`. managed's was silent for the same
-	// reason byoc's was and is fixed in the same place.
-	"pgedge starfleet byoc database rag deploy":    ragDeployOverride(),
 	"pgedge starfleet managed database rag deploy": ragDeployOverride(),
 
 	// controlplane cluster join validates --token and --server-url by hand

@@ -19,7 +19,7 @@ import (
 // TestRunHelperProcess is not a real test: it is re-invoked as a
 // subprocess by runSubprocess below so each scenario gets a fresh
 // process. run() calls module.Register, which panics on a second
-// in-process call ("duplicate registration of byoc"), so exercising
+// in-process call ("duplicate registration of starfleet"), so exercising
 // more than one run() outcome requires isolating each call in its
 // own process rather than looping over run() directly.
 func TestRunHelperProcess(t *testing.T) {
@@ -542,14 +542,14 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// TestRunByocAuthErrorExitCode exercises the real failure path
-// described by Finding 1: a byoc command that fails to authenticate
-// must surface *byoccmd.ExitError's Code() (5, ExitAuth) as the
-// process exit code, not the generic fallback of 1. The stub server's
+// TestRunAuthErrorExitCode exercises the real failure path described
+// by Finding 1: a starfleet command that fails to authenticate must
+// surface its ExitError's Code() (5, ExitAuth) as the process exit
+// code, not the generic fallback of 1. The stub server's
 // URL and a client ID/secret pair are written into the subprocess's
 // own config file, so the conn.Resolve token exchange behind
 // newAPIClient fails exactly the way a real auth failure would.
-func TestRunByocAuthErrorExitCode(t *testing.T) {
+func TestRunAuthErrorExitCode(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -562,7 +562,7 @@ func TestRunByocAuthErrorExitCode(t *testing.T) {
 	writeStarfleetConfig(t, home, srv.URL, "test-id", "test-secret")
 
 	_, stderr, code := runSubprocess(t, home,
-		[]string{"pgedge", "starfleet", "byoc", "cluster", "list"})
+		[]string{"pgedge", "starfleet", "managed", "database", "list"})
 	if code != 5 {
 		t.Errorf("exit = %d, want 5 (ExitAuth); stderr=%q",
 			code, stderr)
@@ -588,7 +588,7 @@ func TestRunSendsTheUserAgent(t *testing.T) {
 	testsupport.ClearEnv(t)
 	writeStarfleetConfig(t, home, srv.URL, "test-id", "test-secret")
 	runSubprocess(t, home,
-		[]string{"pgedge", "starfleet", "byoc", "cluster", "list"})
+		[]string{"pgedge", "starfleet", "managed", "database", "list"})
 
 	want := "pgedge-cli/dev (" + runtime.GOOS + "; " + runtime.GOARCH + ")"
 	if ua, _ := got.Load().(string); ua != want {
@@ -636,7 +636,7 @@ func TestExitCodeContract(t *testing.T) {
 		},
 		{
 			name: "help for a group",
-			args: []string{"help", "starfleet", "byoc", "cluster"},
+			args: []string{"help", "starfleet", "managed", "database"},
 			want: 0,
 		},
 
@@ -663,7 +663,7 @@ func TestExitCodeContract(t *testing.T) {
 		},
 		{
 			name: "stray argument on a group",
-			args: []string{"starfleet", "byoc", "cluster", "zzz-no-such-thing"},
+			args: []string{"starfleet", "managed", "database", "zzz-no-such-thing"},
 			want: 2,
 		},
 		{
@@ -771,11 +771,6 @@ func TestRunGroupStrayArgumentIsUsageError(t *testing.T) {
 			args: []string{"pgedge", "controlplane", "zzz-no-such-thing"},
 		},
 		{
-			name: "byoc resource group",
-			args: []string{"pgedge", "starfleet", "byoc", "cluster",
-				"zzz-no-such-thing"},
-		},
-		{
 			name: "managed resource group",
 			args: []string{"pgedge", "starfleet", "managed", "database",
 				"zzz-no-such-thing"},
@@ -837,7 +832,7 @@ func TestRunHelpStillWorks(t *testing.T) {
 		},
 		{
 			name: "resource group --help",
-			args: []string{"pgedge", "starfleet", "byoc", "cluster", "--help"},
+			args: []string{"pgedge", "starfleet", "managed", "database", "--help"},
 			want: "Usage:",
 		},
 		{
@@ -857,7 +852,7 @@ func TestRunHelpStillWorks(t *testing.T) {
 		},
 		{
 			name: "help command with a path",
-			args: []string{"pgedge", "help", "starfleet", "byoc", "cluster"},
+			args: []string{"pgedge", "help", "starfleet", "managed", "database"},
 			want: "Usage:",
 		},
 		{
@@ -876,15 +871,15 @@ func TestRunHelpStillWorks(t *testing.T) {
 		{
 			name: "shell completion of a group",
 			args: []string{"pgedge", "__complete", "starfleet", ""},
-			want: "byoc",
+			want: "managed",
 		},
 		{
 			// __complete's own trailing word is a stray positional to
 			// every Args validator in the tree, so a fix that fired
 			// outside the help path would break completion outright.
 			name: "shell completion of a partial word",
-			args: []string{"pgedge", "__complete", "starfleet", "by"},
-			want: "byoc",
+			args: []string{"pgedge", "__complete", "starfleet", "ma"},
+			want: "managed",
 		},
 		{
 			name: "version",
@@ -1473,19 +1468,6 @@ func TestDryRunSurvivesEveryErrorMappingFamily(t *testing.T) {
 			wantPath:   "/v1/databases/" + dbID,
 		},
 		{
-			name: "byoc ssh-key create (byoc family)",
-			args: func(string) []string {
-				return []string{
-					"pgedge", "starfleet", "byoc", "ssh-key", "create",
-					"--name", "laptop", "--public-key", fixtureSSHPublicKey,
-					"--dry-run",
-				}
-			},
-			starfleetCreds: true,
-			wantMethod:     "POST",
-			wantPath:       "/byoc/v1/ssh-keys",
-		},
-		{
 			name: "managed delete (managed family)",
 			args: func(string) []string {
 				return []string{
@@ -1888,9 +1870,3 @@ func TestRemoveStaleSwapBackupIsSilentWithNothingToRemove(t *testing.T) {
 	// panic or otherwise fail the test — it is a best-effort no-op.
 	removeStaleSwapBackup()
 }
-
-// fixtureSSHPublicKey is a real, throwaway ed25519 public key. ssh-key
-// create parses --public-key before sending, so a placeholder
-// no longer reaches the request this case asserts on. A public key is
-// not a secret, and this one has no counterpart private half anywhere.
-const fixtureSSHPublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6SfQktsEUrCGgH1nfvXdjb3/W69viNpwNu+XIBjRLH fixture@pgedge"

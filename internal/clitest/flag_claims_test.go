@@ -127,16 +127,14 @@ var externalToolFlags = map[string]struct {
 		map[string]bool{"../../docs/ci.md": true}},
 	"--prefix": {"brew",
 		map[string]bool{
-			"../../plugins/pgedge/skills/pgedge-byoc/SKILL.md":         true,
 			"../../plugins/pgedge/skills/pgedge-controlplane/SKILL.md": true,
 			"../../plugins/pgedge/skills/pgedge-managed/SKILL.md":      true,
 			"../../plugins/pgedge/skills/pgedge-starfleet/SKILL.md":    true,
 		}},
 	"--cached": {"git rm",
 		map[string]bool{
-			"../../docs/managed/link-a-project.md":                true,
-			"../../internal/starfleet/managed":                    true,
-			"../../internal/starfleet/byoc/llms/database/env.txt": true,
+			"../../docs/managed/link-a-project.md": true,
+			"../../internal/starfleet/managed":     true,
 		}},
 	"--scope": {"Claude Code (claude plugin update)",
 		map[string]bool{"../../INSTALL.md": true}},
@@ -161,15 +159,12 @@ var externalToolFlags = map[string]struct {
 	"--fail": {"curl",
 		map[string]bool{
 			"../../docs/managed/services.md":   true,
-			"../../docs/byoc/services.md":      true,
 			"../../internal/starfleet/managed": true,
 		}},
 	"--disable-triggers": {"pg_restore",
 		map[string]bool{
 			"../../docs/managed/load-data.md":  true,
-			"../../docs/byoc/databases.md":     true,
 			"../../internal/starfleet/managed": true,
-			"../../internal/starfleet/byoc":    true,
 		}},
 	"--schema-only": {"pg_dump and pg_restore",
 		map[string]bool{
@@ -179,7 +174,6 @@ var externalToolFlags = map[string]struct {
 	"--argjson": {"jq",
 		map[string]bool{
 			"../../docs/managed/monitoring-and-alerts.md": true,
-			"../../docs/byoc/monitoring-and-alerts.md":    true,
 		}},
 	"--arg": {"jq",
 		map[string]bool{
@@ -351,14 +345,14 @@ func TestFlagClaimCheckCatchesFabricatedFlag(t *testing.T) {
 	cases := map[string]string{
 		"the historical --cp-url row": "If the connection fails, " +
 			"check `--cp-url` points at the control plane.",
-		"unbackticked inside a fence": "```\npgedge starfleet byoc cluster " +
+		"unbackticked inside a fence": "```\npgedge starfleet managed database " +
 			"create --wait --creation-mode fast\n```",
 	}
 
 	for name, fixture := range cases {
 		t.Run(name, func(t *testing.T) {
 			got := checkFlagNameClaims(t, "fixture.md",
-				docSection{module: "byoc", text: fixture})
+				docSection{module: "managed", text: fixture})
 			if len(got) == 0 {
 				t.Fatalf("checkFlagNameClaims did not flag %q", fixture)
 			}
@@ -387,7 +381,7 @@ func TestFlagClaimCheckCatchesMisCasedFlag(t *testing.T) {
 	for name, fixture := range cases {
 		t.Run(name, func(t *testing.T) {
 			got := checkFlagNameClaims(t, "fixture.md",
-				docSection{module: "byoc", text: fixture})
+				docSection{module: "managed", text: fixture})
 			if len(got) != 1 {
 				t.Fatalf("checkFlagNameClaims did not flag %q as "+
 					"exactly one violation: got %d: %v", fixture,
@@ -412,7 +406,7 @@ func TestFlagClaimCheckAcceptsRealFlags(t *testing.T) {
 		"override credentials, --wait on the verb, `--base-url` for " +
 		"cp, and `--help` anywhere."
 	got := checkFlagNameClaims(t, "fixture.md",
-		docSection{module: "byoc", text: fixture})
+		docSection{module: "managed", text: fixture})
 	if len(got) != 0 {
 		t.Fatalf("checkFlagNameClaims flagged real flags: %v", got)
 	}
@@ -447,7 +441,7 @@ func TestFlagClaimCheckHonoursDeliberatelyWrongMarker(t *testing.T) {
 		fixture := "Nothing names any flag here. " +
 			"<!-- doc-gate: deliberately-wrong --ghost-flag — stale -->"
 		if got := checkFlagNameClaims(t, "fixture.md",
-			docSection{module: "byoc", text: fixture}); len(got) != 1 {
+			docSection{module: "managed", text: fixture}); len(got) != 1 {
 			t.Fatalf("want exactly 1 unused-marker violation, got "+
 				"%d: %v", len(got), got)
 		}
@@ -462,12 +456,12 @@ func TestFlagClaimCheckExternalAllowlistIsFileScoped(t *testing.T) {
 	fixture := "Add `--global` to install for your user instead."
 
 	if got := checkFlagNameClaims(t, "../../plugins/pgedge/skills/pgedge/SKILL.md",
-		docSection{module: "byoc", text: fixture}); len(got) != 0 {
+		docSection{module: "managed", text: fixture}); len(got) != 0 {
 		t.Fatalf("--global was flagged in a file the allowlist names: %v",
 			got)
 	}
 	if got := checkFlagNameClaims(t, "fixture.md",
-		docSection{module: "byoc", text: fixture}); len(got) != 1 {
+		docSection{module: "managed", text: fixture}); len(got) != 1 {
 		t.Fatal("--global was accepted outside the allowlisted files — " +
 			"the per-file scoping is not doing anything")
 	}

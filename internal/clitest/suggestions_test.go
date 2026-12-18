@@ -147,12 +147,13 @@ func TestEveryGroupCommandSuggestsANearMiss(t *testing.T) {
 	// 53 -> 54 and 51 -> 52 for managed `database postgrest key`.
 	// 54 -> 56 and 52 -> 54 for managed `database branch postgrest`
 	// and its `key`.
-	if groups != 56 {
-		t.Errorf("walked %d group commands, expected 56; update this "+
+	// 56 -> 37 and 54 -> 35: the byoc sub-tree's 19 group commands.
+	if groups != 37 {
+		t.Errorf("walked %d group commands, expected 37; update this "+
 			"number deliberately and say why", groups)
 	}
-	if suggested != 54 {
-		t.Errorf("%d group commands offered a near-miss, expected 54",
+	if suggested != 35 {
+		t.Errorf("%d group commands offered a near-miss, expected 35",
 			suggested)
 	}
 	if len(sawNilArgs) != len(groupCommandsWithoutAnArgsValidator) {
@@ -180,20 +181,25 @@ func TestEveryGroupCommandSuggestsANearMiss(t *testing.T) {
 // inverse, which is what stops the wrapper appending noise to every
 // Args error it sees.
 //
-// A UUID is the case that matters rather than an arbitrary string: the
-// one group command that takes a positional takes a database ID, and
-// the wrapper is only safe for it because a UUID never nearly matches
-// a child name. If cobra's matching ever became loose enough to
-// suggest for one, that command would start telling callers their
-// database ID was a misspelled subcommand.
+// A UUID is the case that matters rather than an arbitrary string: a
+// database ID is what a caller is most likely to put after `database`,
+// and the wrapper is only safe because a UUID never nearly matches a
+// child name. If cobra's matching ever became loose enough to suggest
+// for one, callers would be told their database ID was a misspelled
+// subcommand.
 func TestSuggestionIsNotOfferedForSomethingUnlikeACommand(t *testing.T) {
 	root, err := FullTree()
 	if err != nil {
 		t.Fatalf("FullTree: %v", err)
 	}
-	group, _, err := root.Find([]string{"starfleet", "byoc", "database"})
+	group, _, err := root.Find([]string{"starfleet", "managed", "database"})
 	if err != nil {
-		t.Fatalf("find starfleet byoc database: %v", err)
+		t.Fatalf("find starfleet managed database: %v", err)
+	}
+	// Find falls back to the deepest match, so a path that names no
+	// command would silently test its parent.
+	if got := group.CommandPath(); got != "pgedge starfleet managed database" {
+		t.Fatalf("Find resolved %q", got)
 	}
 	for _, arg := range []string{
 		"bfe1f23d-ed55-4a54-b95f-c9cafbe123f8",

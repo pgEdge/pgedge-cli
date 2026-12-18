@@ -20,11 +20,11 @@ type specDoc struct {
 	Paths map[string]any `yaml:"paths"`
 }
 
-// starfleetSpecs are the three specs captured from the API's
+// starfleetSpecs are the two specs captured from the API's
 // per-product public contracts. control-plane.json is deliberately
 // absent: the self-hosted Control Plane is a different API with its own
 // provenance.
-var starfleetSpecs = []string{"byoc.yaml", "managed.yaml", "account.yaml"}
+var starfleetSpecs = []string{"managed.yaml", "account.yaml"}
 
 func specPath(name string) string {
 	return filepath.Join("..", "..", "openapi", name)
@@ -68,26 +68,6 @@ func TestVendoredSpecsAreCanonical(t *testing.T) {
 		want   []string
 		unwant []string
 	}{
-		{
-			file:   "byoc.yaml",
-			prefix: "/byoc/v1/",
-			want: []string{
-				"/byoc/v1/databases",
-				"/byoc/v1/databases/{id}",
-				"/byoc/v1/clusters",
-				"/byoc/v1/backup-stores",
-			},
-			unwant: []string{
-				"/databases", "/clusters", "/backups",
-				"/v1/databases", "/v1/clusters",
-				// deleted, not moved — see the doc comment
-				"/v1/backups", "/v1/backups/{id}",
-				"/v1/backups/{id}/restore", "/v1/backups/{id}/url",
-				"/v1/available-clusters", "/v1/sizes", "/v1/sizes/{id}",
-				"/byoc/v1/backups", "/byoc/v1/available-clusters",
-				"/byoc/v1/sizes",
-			},
-		},
 		{
 			file:   "managed.yaml",
 			prefix: "/managed/v1/",

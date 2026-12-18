@@ -52,7 +52,6 @@ import (
 var referenceTableScopes = map[string][]string{
 	"":                                 {"../cli", "../output"},
 	"../../internal/starfleet":         {"../starfleet/account/cmd", "../output"},
-	"../../internal/starfleet/byoc":    {"../starfleet/byoc/cmd", "../output"},
 	"../../internal/starfleet/managed": {"../starfleet/managed/cmd", "../output"},
 	"../../internal/controlplane":      {"../controlplane/cmd", "../output"},
 }
@@ -71,7 +70,6 @@ func buildExampleTableScopes() map[string][]string {
 	out := map[string][]string{
 		"../../plugins/pgedge/skills/pgedge/SKILL.md":           {"../cli", "../output"},
 		"../../plugins/pgedge/skills/pgedge-starfleet/SKILL.md": {"../starfleet/account/cmd", "../output"},
-		"../../plugins/pgedge/skills/pgedge-byoc/SKILL.md":      {"../starfleet/byoc/cmd", "../output"},
 		"../../plugins/pgedge/skills/pgedge-managed/SKILL.md": {
 			"../starfleet/managed/cmd", "../output",
 		},
@@ -384,10 +382,11 @@ func TestExampleTableCheckAcceptsDeclaredHeaders(t *testing.T) {
 
 func TestExampleTableCheckIsScopedToItsOwnModule(t *testing.T) {
 	// The scoping is what makes the check work: FIELD/VALUE is real in
-	// internal/cli, and byoc's eleven fabrications all passed for years
-	// because nothing said WHICH package a doc may quote. A tuple
+	// internal/cli, and eleven fabricated detail tables once passed for
+	// years because nothing said WHICH package a doc may quote. A tuple
 	// declared elsewhere must still be reported here.
-	byoc := knownColumnTuples(t, "../../internal/starfleet/byoc/llms.txt")
+	managed := knownColumnTuples(t,
+		"../../internal/starfleet/managed/llms.txt")
 	root := knownColumnTuples(t, "../../llms.txt")
 
 	fieldValue := tupleKey("FIELD", "VALUE")
@@ -395,9 +394,9 @@ func TestExampleTableCheckIsScopedToItsOwnModule(t *testing.T) {
 		t.Fatal("FIELD/VALUE is not in the root scope — this test's " +
 			"premise is stale; it lives in internal/cli/profile.go")
 	}
-	if byoc[fieldValue] {
-		t.Error("FIELD/VALUE is in byoc's scope, so the eleven " +
-			"fabricated detail tables would pass again")
+	if managed[fieldValue] {
+		t.Error("FIELD/VALUE is in managed's scope, so a fabricated " +
+			"detail table would pass")
 	}
 }
 
@@ -561,14 +560,12 @@ func referenceSections(content string) map[string]string {
 // asserts only the absence.
 //
 // The check runs per MODULE rather than per file. The split gave each
-// resource its own page, so byoc's sections are spread across 16 files
-// and managed's across 11; a single-file read found ONE section in
-// each index and said so, which is the self-check below doing its job.
+// resource its own page, so managed's sections are spread across its
+// index and pages; a single-file read found ONE section in the index
+// and said so, which is the self-check below doing its job.
 //
-// The floors are the module's section count summed over its index and
-// every page, each file's preamble included. Measured today: byoc 67
-// across 16 files, managed 37 across 11 — both ROSE (from 31 and 21),
-// because every page brings a preamble the single file did not have.
+// The floor is the module's section count summed over its index and
+// every page, each file's preamble included.
 // The floors sit about a tenth under those, so deleting a resource
 // does not trip them while the collapse this guards against — a read
 // that reaches one file, or none — is nowhere near.
@@ -577,7 +574,6 @@ var monitorLineDocs = []struct {
 	sectionFloor int
 	expectLines  bool
 }{
-	{"../../internal/starfleet/byoc", 60, true},
 	{"../../internal/starfleet/managed", 33, false},
 }
 

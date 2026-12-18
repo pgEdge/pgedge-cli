@@ -117,8 +117,9 @@ func TestInlineDocumentedCommandsAreNotMalformed(t *testing.T) {
 	// collapse rather than a small drift. It was 18 from six of ten
 	// before the split, and the rise is the pages coming into reach —
 	// the walk that missed them reported 11. The index concision pass
-	// (2026-09-23) cut prose carrying one, leaving 14.
-	if checked < 12 {
+	// (2026-09-23) cut prose carrying one, leaving 14. Removing the
+	// byoc pages left 10.
+	if checked < 8 {
 		t.Fatalf("only %d inline commands were run (%d skipped); the "+
 			"extractor is not reaching the documents", checked, skipped)
 	}

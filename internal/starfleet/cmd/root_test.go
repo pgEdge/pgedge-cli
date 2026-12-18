@@ -54,7 +54,7 @@ func TestStarfleetCmdMountsEverySubtree(t *testing.T) {
 	}
 	for _, want := range []string{
 		"auth", "doctor", "client", "tenant", "invite", "membership",
-		"byoc", "managed",
+		"managed",
 	} {
 		if !got[want] {
 			t.Errorf("`cloud %s` is not mounted on the starfleet root", want)
@@ -65,7 +65,7 @@ func TestStarfleetCmdMountsEverySubtree(t *testing.T) {
 // TestStarfleetCmdPersistentFlags pins the three credential/base-URL
 // overrides as *persistent* flags on the starfleet root, and only there.
 // Registering them as local flags would still pass a help-text check
-// but would stop every subcommand — including the byoc and managed
+// but would stop every subcommand — including the managed
 // sub-trees, which no longer declare their own — from inheriting them,
 // which is how clientFromCmd reads them off the leaf's inherited flag
 // set.
@@ -90,14 +90,14 @@ func TestStarfleetCmdPersistentFlags(t *testing.T) {
 }
 
 // TestSubtreesDeclareNoConnectionFlags is the other half of the
-// single-declaration rule: byoc and managed must NOT re-declare the
+// single-declaration rule: managed must NOT re-declare the
 // connection flags. A duplicate declaration compiles and mostly works,
 // but shadows the root's value at the sub-tree boundary and renders a
 // second copy of the same flags row in help output.
 func TestSubtreesDeclareNoConnectionFlags(t *testing.T) {
 	rt, _, _ := testsupport.NewRuntime(t, "", "text")
 	for _, sub := range NewStarfleetCmd(rt).Commands() {
-		if sub.Name() != "byoc" && sub.Name() != "managed" {
+		if sub.Name() != "managed" {
 			continue
 		}
 		for _, name := range []string{
@@ -112,19 +112,24 @@ func TestSubtreesDeclareNoConnectionFlags(t *testing.T) {
 }
 
 // TestSubtreeLeavesInheritConnectionFlags proves the inheritance the
-// previous two tests only imply: a leaf deep inside byoc resolves
+// previous two tests only imply: a leaf deep inside managed resolves
 // --api-url against the starfleet root's declaration. This is what
 // connFlags reads at run time, so a broken inheritance chain would
 // silently strip every per-invocation override.
 func TestSubtreeLeavesInheritConnectionFlags(t *testing.T) {
 	rt, _, _ := testsupport.NewRuntime(t, "", "text")
 	root := NewStarfleetCmd(rt)
-	leaf, _, err := root.Find([]string{"byoc", "cluster", "list"})
+	leaf, _, err := root.Find([]string{"managed", "database", "list"})
 	if err != nil {
-		t.Fatalf("find `starfleet byoc cluster list`: %v", err)
+		t.Fatalf("find `starfleet managed database list`: %v", err)
+	}
+	// Find falls back to the deepest match, so a path that names no
+	// command would silently test the root's own flags.
+	if leaf.CommandPath() != "starfleet managed database list" {
+		t.Fatalf("Find resolved %q", leaf.CommandPath())
 	}
 	if err := leaf.ParseFlags([]string{"--api-url", "https://x.invalid"}); err != nil {
-		t.Fatalf("parse --api-url on a byoc leaf: %v", err)
+		t.Fatalf("parse --api-url on a managed leaf: %v", err)
 	}
 	got, err := leaf.Flags().GetString("api-url")
 	if err != nil {

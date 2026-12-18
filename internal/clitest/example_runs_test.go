@@ -193,7 +193,7 @@ func environmental(err error) string {
 		// and every gate in this package runs in one process. So the
 		// module lookup cannot succeed here even though it does in the
 		// shipped binary -- verified by hand, `pgedge llms starfleet` and
-		// `pgedge llms starfleet byoc` both exit 0.
+		// `pgedge llms starfleet managed` both exit 0.
 		//
 		// The alternative would be registering the real modules once
 		// from this package, which trades a documented blind spot for

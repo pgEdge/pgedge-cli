@@ -32,7 +32,7 @@ import (
 // how three pipelineAllowances entries went stale in a single commit.
 // ReferenceFiles derives the set from the modules, so neither can
 // recur.
-const recipeSkillFloor = 5
+const recipeSkillFloor = 4
 
 // recipeReferenceFloor is the same self-check for the derived half: a
 // Documents() implementation that returns nothing would hand this an

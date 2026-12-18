@@ -16,28 +16,17 @@ import (
 // could hold a name update would never accept back — including the one
 // it already had.
 //
-// Both verbs, both products, one limit, checked before the request.
-// byoc `database create` takes no --display-name, which is why there
-// are three rows rather than four.
+// Every verb, one limit, checked before the request.
 //
-// TestEveryDisplayNameFlagIsChecked is what makes that count safe: it
+// TestEveryDisplayNameFlagIsChecked is what makes that list safe: it
 // walks the tree and fails when any command carries the flag without
-// appearing here. The API already accepts display_name on byoc create
-// (openapi/byoc.yaml declares it with maxLength 25), so a fourth site
-// is one small change away, and a list of three with nothing holding
-// it would silently stop covering the tree.
+// appearing here.
 var displayNameCommands = [][]string{
 	{"starfleet", "managed", "database", "create",
 		"--name", "dn1", "--size", "small", "--region", "us-east-2"},
-	{"starfleet", "managed", "database", "update",
-		"3f2a9c1e-0000-4000-8000-000000000000"},
 	// The PLURAL alias, deliberately: Find() resolves it where the
 	// hand-rolled path derivation this test used to carry did not.
-	// The argument was `mydb` for the same reason -- byoc's own
-	// documented example spelled it that way -- until every ID input
-	// came to take a full UUID, which turned this row's control case
-	// into an exit 2 that had nothing to do with --display-name.
-	{"starfleet", "byoc", "databases", "update",
+	{"starfleet", "managed", "databases", "update",
 		"3f2a9c1e-0000-4000-8000-000000000000"},
 	{"starfleet", "managed", "database", "branch", "create",
 		"3f2a9c1e-0000-4000-8000-000000000000"},
@@ -86,7 +75,7 @@ func TestEveryDisplayNameFlagIsChecked(t *testing.T) {
 	// derived the path from a row's args by stopping at the first flag
 	// or at a token that "looks like a UUID", which got six of eight
 	// adversarial inputs wrong -- including this repo's mandated
-	// plural aliases and byoc's own `databases update` alias.
+	// plural aliases.
 	// It could not produce a vacuous PASS (arm 1 is an exact
 	// membership test, so a mis-derived key can only fail to cover a
 	// real command), but it produced a false FAILURE whose message

@@ -98,7 +98,7 @@ func RoutingFor(all []*cobra.Command, docs []module.Document,
 // ReferenceFiles returns every reference document as a path relative
 // to this package: the root index, then every module page. Prose gates
 // walk this rather than globbing for llms.txt, which would miss the
-// nested byoc and managed files and the pages under llms/.
+// nested managed files and the pages under llms/.
 func ReferenceFiles() []string {
 	out := []string{"../../llms.txt"}
 	for _, d := range ReferenceDocuments() {
@@ -123,7 +123,7 @@ func ReferenceFilesFor(moduleDir string) []string {
 
 // ReferenceModuleDir returns the module package directory a reference
 // file belongs to, relative to this package
-// ("../../internal/starfleet/byoc"), or "" for the root index, so a
+// ("../../internal/starfleet/managed"), or "" for the root index, so a
 // page inherits its module's gate configuration.
 func ReferenceModuleDir(file string) string {
 	for _, m := range Modules() {

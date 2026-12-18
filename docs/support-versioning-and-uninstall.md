@@ -76,7 +76,7 @@ Remove whichever of the remaining pieces your install has:
 - the agent skills, if you installed them. `npx skills add` wrote them
   to `.agents/skills/` in the project (or under your home directory
   for a global install) with a `skills-lock.json` beside them, and
-  `npx skills remove pgedge pgedge-starfleet pgedge-byoc pgedge-managed
+  `npx skills remove pgedge pgedge-starfleet pgedge-managed
   pgedge-controlplane` takes them out again. A copy placed by hand
   under `~/.claude/skills/` is deleted by hand. A plugin install is
   removed with `claude plugin uninstall pgedge@pgedge-cli` in Claude

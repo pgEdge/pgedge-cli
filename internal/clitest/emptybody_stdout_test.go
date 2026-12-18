@@ -47,17 +47,6 @@ import (
 // So the rule is the one the dry-run sweep learned the hard way: name
 // the verbs, because a floor cannot hold one.
 var emptyBodyMustCover = []string{
-	"pgedge starfleet byoc backup create",
-	"pgedge starfleet byoc backup-store delete",
-	"pgedge starfleet byoc cloud-account delete",
-	"pgedge starfleet byoc cluster delete",
-	"pgedge starfleet byoc cluster share delete",
-	"pgedge starfleet byoc database delete",
-	"pgedge starfleet byoc database restore",
-	"pgedge starfleet byoc database rotate-password",
-	"pgedge starfleet byoc ingress delete",
-	"pgedge starfleet byoc ingress service deregister",
-	"pgedge starfleet byoc ssh-key delete",
 	"pgedge starfleet client delete",
 	"pgedge starfleet invite delete",
 	"pgedge starfleet managed database branch delete",
@@ -88,7 +77,7 @@ var emptyBodyMustCover = []string{
 // whole point of the fixture, and this is what notices its loss.
 var emptyBodyCarriesABody = []string{
 	"pgedge starfleet managed database create",
-	"pgedge starfleet byoc cluster share create",
+	"pgedge starfleet managed database branch create",
 	"pgedge controlplane database delete",
 }
 

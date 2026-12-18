@@ -1,5 +1,4 @@
-// Package metricfmt renders metric samples for text tables. byoc and
-// managed both need it and must agree, so it lives outside both.
+// Package metricfmt renders metric samples for text tables.
 package metricfmt
 
 import (

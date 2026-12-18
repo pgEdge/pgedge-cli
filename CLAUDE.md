@@ -3,7 +3,7 @@
 Unified `pgedge` CLI for the pgEdge product suite. One binary, one
 config, one UX: `pgedge <module> <resource> <verb>`. Two modules:
 `starfleet` (Starfleet auth and account resources, with the nested
-`byoc` and `managed` infrastructure sub-trees) and `controlplane` (a
+`managed` infrastructure sub-tree) and `controlplane` (a
 self-hosted Control Plane).
 
 > **AI agents — read the bundled reference first.** Run `pgedge llms`
@@ -68,7 +68,7 @@ self-hosted Control Plane).
 - `make generate` — regenerate API clients from the OpenAPI specs
   (do not regenerate casually — see CONTRIBUTING.md "OpenAPI specs
   and generated clients")
-- `make vendor-spec` — capture the three per-product Starfleet specs
+- `make vendor-spec` — capture the two per-product Starfleet specs
   from the published public contracts
   (`https://api.pgedge.com/{product}/v1/openapi.json`, already
   filtered by the API's own public filter). Fail-closed on any
@@ -78,11 +78,6 @@ self-hosted Control Plane).
   the commit message. Never hand-edit a spec: `make vendor-spec-check`
   reports drift, and `TestVendoredSpecsCarryNoVisibilityMarkers`
   fails the build on a marker that a hand edit reintroduced
-- `make test-integration` — env-gated live-API suite
-  (`PGEDGE_INTEGRATION=1`, `PGEDGE_INTEGRATION_PROFILE`); not
-  part of `make test`, hits the network
-- `make test-integration-lifecycle` — creates REAL cloud
-  infrastructure, costs money, 40–90 minutes
 - `make test-inspect-live` — every `inspect` analysis through the
   built binary against a real Postgres pair (Docker,
   `test/inspectlive/compose.yaml`, `PG_VERSION=19|18|17|16`), cell
@@ -170,8 +165,8 @@ Every trap below has produced a confidently wrong conclusion here.
   is that module's embedded index and `llms/**/*.txt` its pages, one
   per resource
 - `internal/clitest/` — build-gate tests over the full tree
-- `openapi/` — four vendored specs (byoc, managed, account,
-  control-plane) + codegen config for four generated clients
+- `openapi/` — three vendored specs (managed, account,
+  control-plane) + codegen config for three generated clients
 
 ## The AI-agent reference
 
@@ -195,7 +190,7 @@ first read every agent makes and it exists so that looking up one
 flag does not cost every module's whole reference. A module reference
 is the targeted second read — an agent reaches one only after the
 index has told it which — so its size is paid by a caller who already
-wanted it, and byoc's 131 KB is that bargain working rather than a
+wanted it, and managed's 173 KB is that bargain working rather than a
 violation. Adding to a module reference needs no budget thought;
 adding to the index does.
 
@@ -303,7 +298,7 @@ single non-blocking list at the end rather than as findings.
   tests touching config/cache must set `t.Setenv("HOME",
   t.TempDir())`
 - Coverage gate: >= 90%, computed by `scripts/coverage-gate.sh`
-  excluding the generated `internal/{starfleet/{account,byoc,managed},controlplane}/api`
+  excluding the generated `internal/{starfleet/{account,managed},controlplane}/api`
   packages. Touch the script, not the workflow
 - **A success carrying no body prints nothing to stdout.** The
   acknowledgement is exit 0 and a sentence on stderr; stdout stays

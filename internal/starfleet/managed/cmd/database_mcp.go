@@ -13,14 +13,14 @@ import (
 
 // mcpServiceOpts collects the deploy/update flag values.
 //
-// Unlike byoc's, it has no targetNodes: a managed database is
+// It has no targetNodes: a managed database is
 // single-master, and the API discards HostIDs and TargetNodes on the
 // managed write path, so a placement flag would be a silent no-op.
 //
 // Nor has it ollamaURL. Ollama is self-hosted model serving, which has
 // nowhere to run in a tenant namespace, so the API dropped it from the
-// managed contract and rejects the field. byoc and Control Plane still
-// accept it (internal/starfleet/byoc/cmd/database_mcp.go).
+// managed contract and rejects the field. Control Plane still accepts
+// it.
 type mcpServiceOpts struct {
 	allowWrites       bool
 	embeddingProvider string
@@ -31,7 +31,7 @@ type mcpServiceOpts struct {
 }
 
 // mcpEmbeddingProviders is the managed MCP embedding vocabulary, in
-// display order, spelled with the generated constants. It lacks byoc's
+// display order, spelled with the generated constants. It lacks
 // ollama, which the API answers with a 400 here, so checking locally
 // gives exit 2 without a round trip. The generated enum's Valid()
 // cannot enumerate its members, so it cannot tell when this list is

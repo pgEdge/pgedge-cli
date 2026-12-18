@@ -98,12 +98,6 @@ var stderrSafeArgs = map[string]struct {
 			"../starfleet/account/cmd/apiclient.go":     true,
 			"../starfleet/account/cmd/invite.go":        true,
 			"../starfleet/account/cmd/membership.go":    true,
-			"../starfleet/byoc/cmd/backup_store.go":     true,
-			"../starfleet/byoc/cmd/cloud_account.go":    true,
-			"../starfleet/byoc/cmd/cluster.go":          true,
-			"../starfleet/byoc/cmd/database.go":         true,
-			"../starfleet/byoc/cmd/ingress.go":          true,
-			"../starfleet/byoc/cmd/ssh_key.go":          true,
 			"../starfleet/managed/cmd/backup.go":        true,
 			"../starfleet/managed/cmd/database.go":      true,
 			"../starfleet/managed/cmd/database_size.go": true,
@@ -113,12 +107,6 @@ var stderrSafeArgs = map[string]struct {
 			"server byte reaches the verb",
 		map[string]bool{
 			"../starfleet/managed/cmd/database_branch.go": true,
-		}},
-	"shareID": {
-		"a UUID type: %s renders hex via String(), so no " +
-			"server byte reaches the verb",
-		map[string]bool{
-			"../starfleet/byoc/cmd/cluster_share.go": true,
 		}},
 	"task.TaskId": {
 		"a UUID type: %s renders hex via String(), so no " +
@@ -186,7 +174,6 @@ var stderrComposedMessages = map[string]struct {
 		"rewrite a real password",
 		map[string]bool{
 			"../starfleet/managed/cmd/database_connection_string.go": true,
-			"../starfleet/byoc/cmd/database_connection_string.go":    true,
 		}},
 	"n": {"tieNote and singleSampleNote in the same file; tieNote " +
 		"escapes the instance_name cell it interpolates and its time " +
@@ -211,13 +198,6 @@ var stderrComposedMessages = map[string]struct {
 		map[string]bool{
 			"../starfleet/managed/cmd/observability_output.go": true,
 		}},
-	"summary + \".\"": {"the builder escapes all four fields, every " +
-		"one a plain string on PgBackrestRepositoryInfo",
-		map[string]bool{
-			"../starfleet/byoc/cmd/backup_repository.go": true,
-		}},
-	"w": {"backupStoreWarning over --backup-store-id flag values",
-		map[string]bool{"../starfleet/byoc/cmd/cluster.go": true}},
 	"orchestratorNote(det)": {"the builder escapes the orchestrator " +
 		"list, which comes from api.Host.Orchestrator; its other " +
 		"interpolations are %q or the configured base URL",
@@ -253,19 +233,6 @@ var stderrComposedMessages = map[string]struct {
 		"fixed layout -- all of them flag or local-config values. No " +
 		"API response field reaches it",
 		map[string]bool{"../starfleet/account/cmd/auth.go": true}},
-	"line": {"a byoc database log line: server-controlled and " +
-		"verbatim by the decision recorded at the call site -- it is " +
-		"CONTENT under its own `==> node <==` header, and the header's " +
-		"node name IS escaped. Nothing is interpolated around the " +
-		"line, so a newline in it splits a line the server already " +
-		"owned rather than forging a CLI-supplied field",
-		map[string]bool{"../starfleet/byoc/cmd/database_logs.go": true}},
-	"e.RawText": {"a journald line from a byoc node: same case as " +
-		"`line` above and verbatim by the same decision, now recorded " +
-		"at that call site too. One entry, one Fprintln, no header " +
-		"and no columns. Contrast managed's renderer, which escapes " +
-		"because it puts a time and a level on the same line",
-		map[string]bool{"../starfleet/byoc/cmd/node_logs.go": true}},
 	"spec": {"a DatabaseSpec or restore spec built by an interview " +
 		"that reads only rt.Stdin. The one server-influenced input is " +
 		"the orchestrator, and classifyOrchestrator coerces it to the " +
@@ -336,9 +303,10 @@ var stderrComposedMessages = map[string]struct {
 // create's summary and token, and revoke's confirmation.
 // 263 -> 266: a service's refused or failed reason on get and list.
 // 266 -> 267: managed `branch postgrest update`'s confirmation.
+// 267 -> 209 and 24 -> 19: the byoc sub-tree removed.
 const (
-	stderrArgSites      = 267
-	stderrComposedSites = 24
+	stderrArgSites      = 209
+	stderrComposedSites = 19
 )
 
 var stderrArgIndexRe = regexp.MustCompile(`%\[\d`)

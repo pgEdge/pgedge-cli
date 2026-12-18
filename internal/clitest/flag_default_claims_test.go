@@ -192,7 +192,6 @@ func defaultAsSeconds(def string) (int, bool) {
 // let a future "pgedge cloudx" land in "starfleet".
 func scopeForCommandPath(p string) string {
 	for _, kv := range []struct{ prefix, scope string }{
-		{"pgedge starfleet byoc", "byoc"},
 		{"pgedge starfleet managed", "managed"},
 		{"pgedge starfleet", "starfleet"},
 		{"pgedge controlplane", "controlplane"},
@@ -247,7 +246,7 @@ func referenceFlagDefaults(t *testing.T) flagDefaultLookup {
 	walk(root)
 
 	chains := map[string][]string{
-		"byoc":         {"byoc", "starfleet", "root"},
+		"core":         {"managed", "starfleet", "root"},
 		"managed":      {"managed", "starfleet", "root"},
 		"starfleet":    {"starfleet", "root"},
 		"controlplane": {"controlplane", "root"},

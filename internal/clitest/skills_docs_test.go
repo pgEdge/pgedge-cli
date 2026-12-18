@@ -204,7 +204,7 @@ func TestEveryModuleReferenceIsScanned(t *testing.T) {
 			t.Errorf("%s is a module reference document that no module "+
 				"embeds, so no gate in this file reads it — give it a "+
 				"Documents() entry, and give the module a moduleSections "+
-				"scope if its vocabulary differs from byoc's", m)
+				"scope if its vocabulary differs from managed's", m)
 		}
 	}
 }
@@ -418,7 +418,7 @@ func TestRemovedCommandGateCatchesTopLevelSpellings(t *testing.T) {
 // below is run once per section, with that section's module deciding
 // which allowlist and which sentinel scope applies.
 type docSection struct {
-	module string // "byoc" (covers byoc+top-level), "starfleet", "managed" or "controlplane"
+	module string // "core" (cross-module docs), "starfleet", "managed" or "controlplane"
 	text   string
 }
 
@@ -483,12 +483,10 @@ func stripGeneratedBlocks(text string) string {
 // docsScopes maps a docs/ path fragment to its module. Reference pages
 // first: their filenames are more specific than any directory.
 var docsScopes = []struct{ key, scope string }{
-	{"/docs/reference/starfleet-byoc.md", "byoc"},
 	{"/docs/reference/starfleet-managed.md", "managed"},
 	{"/docs/reference/controlplane.md", "controlplane"},
 	{"/docs/reference/starfleet.md", "starfleet"},
 	{"/docs/managed/", "managed"},
-	{"/docs/byoc/", "byoc"},
 	{"/docs/controlplane/", "controlplane"},
 	{"/docs/starfleet/", "starfleet"},
 }
@@ -502,18 +500,17 @@ var coreDocsDirs = map[string]bool{"docs": true, "docs/reference": true}
 // module's own llms.txt, and the single-topic cloud, cp and managed
 // SKILL.md files (which have no "## Module:" header to split on), are
 // scoped by path — longest/most-specific key first, since the cloud
-// sub-references (byoc, managed) nest under internal/starfleet/ alongside
+// sub-reference (managed) nests under internal/starfleet/ alongside
 // starfleet's own llms.txt. A file with real "## Module: X" headers is
 // split on them. A docs/ page is scoped by docsScopes. Everything else
-// is one "byoc" section, which is correct because none of those files
-// documents cloud, cp or managed status/state or task vocabulary.
+// is one "core" section, which shares managed's vocabulary but is not
+// task-native, so a false task_id claim there is still caught.
 //
 // There is no account fold any more. Account's docs now live in
 // "starfleet" scope, which has its own struct universe
-// (scopeSourceDirs' "starfleet" entry) rather than borrowing byoc's —
-// account never had a resource lifecycle status of its own, and
-// neither does cloud, so starfleet's status/state vocabulary still falls
-// through to byoc's (allowedStatusValues) exactly as account's did.
+// (scopeSourceDirs' "starfleet" entry). Account has no resource
+// lifecycle status of its own, so starfleet's status/state vocabulary
+// falls through to the shared one (allowedStatusValues).
 func moduleSections(path, content string) []docSection {
 	// Generated blocks are removed before any scoping or claim check
 	// runs, so every caller of moduleSections gets the same
@@ -529,7 +526,6 @@ func moduleSections(path, content string) []docSection {
 	// UNDER internal/starfleet/, so the plain "/starfleet/llms" key
 	// must be checked after them.
 	for _, kv := range []struct{ key, scope string }{
-		{"/starfleet/byoc/llms", "byoc"},
 		{"/starfleet/managed/llms", "managed"},
 		{"/starfleet/llms", "starfleet"},
 		{"/controlplane/llms", "controlplane"},
@@ -539,8 +535,7 @@ func moduleSections(path, content string) []docSection {
 		}
 	}
 
-	// Single-topic skill files map to their scope by name. byoc's
-	// skill is the default-scope fallback below, like today.
+	// Single-topic skill files map to their scope by name.
 	for _, kv := range []struct{ key, scope string }{
 		{"pgedge-starfleet/SKILL.md", "starfleet"},
 		{"pgedge-controlplane/SKILL.md", "controlplane"},
@@ -553,10 +548,10 @@ func moduleSections(path, content string) []docSection {
 
 	// A docs page is scoped by its directory and a module reference
 	// page by its filename. Flat docs/*.md and reference/pgedge.md are
-	// core: cross-module by nature, and they keep the byoc fallback
+	// core: cross-module by nature, and they keep the core fallback
 	// below. TestEveryDocsDirectoryIsScoped keeps this table and the
 	// directories on disk in step, so a new directory cannot inherit
-	// byoc's vocabulary by falling through.
+	// the core vocabulary by falling through.
 	for _, kv := range docsScopes {
 		if strings.Contains(path, kv.key) {
 			return []docSection{{module: kv.scope, text: content}}
@@ -565,20 +560,20 @@ func moduleSections(path, content string) []docSection {
 
 	locs := moduleHeaderRe.FindAllStringSubmatchIndex(content, -1)
 	if len(locs) == 0 {
-		return []docSection{{module: "byoc", text: content}}
+		return []docSection{{module: "core", text: content}}
 	}
 
 	sections := make([]docSection, 0, len(locs)+1)
 	sections = append(sections,
-		docSection{module: "byoc", text: content[:locs[0][0]]})
+		docSection{module: "core", text: content[:locs[0][0]]})
 	for i, loc := range locs {
 		name := content[loc[2]:loc[3]]
-		module := "byoc"
+		module := "core"
 		switch name {
-		case "controlplane":
-			module = "controlplane"
 		case "managed":
 			module = "managed"
+		case "controlplane":
+			module = "controlplane"
 		case "starfleet":
 			module = "starfleet"
 		}
@@ -757,7 +752,7 @@ var docGateMarkerRe = regexp.MustCompile(
 // fold to guard against any more: account is not a module of this CLI
 // at all, so naming it here would just be an always-unknown scope like
 // any other typo.
-var gateScopes = map[string]bool{"byoc": true, "controlplane": true}
+var gateScopes = map[string]bool{"managed": true, "controlplane": true}
 
 // docGateOperand splits a marker's operand into the module it claims
 // (empty for deliberately-wrong) and the phrase it names. It reports
@@ -1310,7 +1305,7 @@ func (v fieldVocabulary) forField(label string) map[string]bool {
 
 func allowedStatusValues(module string) fieldVocabulary {
 	status, state := byocStatusFieldValues, byocStateFieldValues
-	if module == "managed" {
+	if module == "managed" || module == "core" {
 		status, state = managedStatusFieldValues, managedStateFieldValues
 	}
 	if module == "controlplane" {
@@ -1649,7 +1644,7 @@ func TestNoEnvelopeCheckCatchesRewordedCaptureInstructions(t *testing.T) {
 	for _, wording := range rewordings {
 		t.Run(wording, func(t *testing.T) {
 			got := checkNoEnvelopeClaims("fixture.md",
-				docSection{module: "byoc", text: wording})
+				docSection{module: "starfleet", text: wording})
 			if len(got) == 0 {
 				t.Fatalf("checkNoEnvelopeClaims did not flag %q — the "+
 					"structural check must catch a rewording it has "+
@@ -1724,14 +1719,14 @@ func TestNoEnvelopeCheckHonoursDeliberatelyWrongMarker(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := checkNoEnvelopeClaims("fixture.md",
-				docSection{module: "byoc", text: tc.sentence}); len(got) == 0 {
+				docSection{module: "starfleet", text: tc.sentence}); len(got) == 0 {
 				t.Fatalf("unannotated sentence %q was not flagged — under "+
 					"an explicit opt-out every mention of a nonexistent "+
 					"field must fire until its author annotates it",
 					tc.sentence)
 			}
 			if got := checkNoEnvelopeClaims("fixture.md",
-				docSection{module: "byoc", text: tc.annotated}); len(got) != 0 {
+				docSection{module: "starfleet", text: tc.annotated}); len(got) != 0 {
 				t.Fatalf("annotated sentence %q was still flagged "+
 					"(violations: %v) — a doc-gate marker naming the "+
 					"phrase must excuse it", tc.annotated, got)
@@ -1751,14 +1746,14 @@ func TestNoEnvelopeCheckRejectsUnannotatedClaim(t *testing.T) {
 	control := "You should capture the `task_id` from the create response."
 
 	if got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: control}); len(got) == 0 {
+		docSection{module: "starfleet", text: control}); len(got) == 0 {
 		t.Fatal("control sentence (no stray negation) was not flagged " +
 			"— fix the fixture, not the assertion, before trusting " +
 			"the stray-negation case below")
 	}
 
 	if got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: stray}); len(got) == 0 {
+		docSection{module: "starfleet", text: stray}); len(got) == 0 {
 		t.Fatal("checkNoEnvelopeClaims let a real task_id claim " +
 			"through — a \"no\" earlier in the sentence is not an " +
 			"opt-out; only a doc-gate marker naming the phrase is")
@@ -1791,7 +1786,7 @@ func TestNoEnvelopeCheckIsScopedToByoc(t *testing.T) {
 func TestNoEnvelopeCheckFlagsCPCommandMentionWithoutMarker(t *testing.T) {
 	probe := "Capture the `task_id` after `controlplane task cancel <id>` runs."
 	got := checkNoEnvelopeClaims("planning.md",
-		docSection{module: "byoc", text: probe})
+		docSection{module: "starfleet", text: probe})
 	if len(got) != 1 {
 		t.Fatalf("want exactly 1 violation for the recorded amnesty "+
 			"probe, got %d: %v — a false BYOC claim must not be waved "+
@@ -1804,7 +1799,7 @@ func TestNoEnvelopeCheckFlagsCPCommandMentionWithoutMarker(t *testing.T) {
 		"confirm). <!-- doc-gate: correct-for controlplane task_id — controlplane's Task " +
 		"type carries a real task_id field -->"
 	if got := checkNoEnvelopeClaims("planning.md",
-		docSection{module: "byoc", text: annotated}); len(got) != 0 {
+		docSection{module: "starfleet", text: annotated}); len(got) != 0 {
 		t.Fatalf("the correct-for remedy did not clear the claim it "+
 			"names (violations: %v)", got)
 	}
@@ -1821,7 +1816,7 @@ func TestCorrectForMarkerExcusesOnlyWhatItNames(t *testing.T) {
 		"type carries a real task_id field -->"
 
 	got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: fixture})
+		docSection{module: "starfleet", text: fixture})
 	if len(got) != 1 {
 		t.Fatalf("want exactly 1 violation (the unnamed \"task output\"), "+
 			"got %d: %v", len(got), got)
@@ -1862,7 +1857,7 @@ func TestCorrectForMarkerDoesNotExcuseGenuinelyWrongByocClaim(t *testing.T) {
 			"`task_id` from the byoc deploy response and poll it."
 
 		got := checkNoEnvelopeClaims("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 {
 			t.Fatalf("want exactly 1 violation (the following sentence's "+
 				"real BYOC claim), got %d: %v", len(got), got)
@@ -1882,7 +1877,7 @@ func TestCorrectForMarkerDoesNotExcuseGenuinelyWrongByocClaim(t *testing.T) {
 			"active — controlplane's Size.status enum includes active -->"
 
 		got := checkStatusStateValues("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 {
 			t.Fatalf("want exactly 1 violation (the second, unannotated "+
 				"occurrence), got %d: %v — one marker must clear exactly "+
@@ -1893,7 +1888,7 @@ func TestCorrectForMarkerDoesNotExcuseGenuinelyWrongByocClaim(t *testing.T) {
 		both := fixture + " <!-- doc-gate: correct-for controlplane active — " +
 			"the second occurrence -->"
 		if got := checkStatusStateValues("fixture.md",
-			docSection{module: "byoc", text: both}); len(got) != 0 {
+			docSection{module: "starfleet", text: both}); len(got) != 0 {
 			t.Fatalf("two markers did not clear two occurrences: %v", got)
 		}
 	})
@@ -1920,9 +1915,9 @@ func TestCorrectForMarkerRejectsOwnAndUnknownScope(t *testing.T) {
 		module string
 		marker string
 	}{
-		"own scope, byoc section": {
-			module: "byoc",
-			marker: "<!-- doc-gate: correct-for byoc task_id — " +
+		"own scope, managed section": {
+			module: "managed",
+			marker: "<!-- doc-gate: correct-for managed task_id — " +
 				"claiming the section's own scope -->",
 		},
 		"own scope, cp section": {
@@ -1931,13 +1926,13 @@ func TestCorrectForMarkerRejectsOwnAndUnknownScope(t *testing.T) {
 				"claiming the section's own scope -->",
 		},
 		"account is not a gate scope": {
-			module: "byoc",
+			module: "starfleet",
 			marker: "<!-- doc-gate: correct-for account task_id — " +
 				"account is not a module of this CLI any more -->",
 		},
 		"unknown scope": {
-			module: "byoc",
-			marker: "<!-- doc-gate: correct-for managed task_id — " +
+			module: "starfleet",
+			marker: "<!-- doc-gate: correct-for byoc task_id — " +
 				"no such gate scope -->",
 		},
 	}
@@ -1958,11 +1953,11 @@ func TestCorrectForMarkerRejectsOwnAndUnknownScope(t *testing.T) {
 			}
 
 			// The claim beside the rejected marker must still fire. A
-			// "controlplane" section reaches the sentinel check only via
-			// sentenceMentionsByocCommand, so that case is checked with
-			// a sentence that names byoc.
+			// task-native section reaches the sentinel check only via
+			// sentenceMentionsByocCommand, so those cases are checked
+			// with a sentence that names byoc.
 			text := claim
-			if tc.module == "controlplane" {
+			if tc.module == "controlplane" || tc.module == "managed" {
 				text = "The byoc deploy response: " + claim
 			}
 			claimViolations := checkNoEnvelopeClaims("fixture.md",
@@ -2003,7 +1998,7 @@ func TestCorrectForMarkerRequiresModulePhraseAndReason(t *testing.T) {
 
 	for name, fixture := range cases {
 		t.Run(name, func(t *testing.T) {
-			sec := docSection{module: "byoc", text: fixture}
+			sec := docSection{module: "starfleet", text: fixture}
 
 			if got := checkDocGateMarkers("fixture.md", sec); len(got) == 0 {
 				t.Error("checkDocGateMarkers accepted an unusable marker — " +
@@ -2030,7 +2025,7 @@ func TestCorrectForMarkerMustExcuseSomething(t *testing.T) {
 		"task_id -->"
 
 	got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: fixture})
+		docSection{module: "starfleet", text: fixture})
 	if len(got) != 1 {
 		t.Fatalf("want exactly 1 violation (the marker that excused "+
 			"nothing), got %d: %v", len(got), got)
@@ -2055,7 +2050,7 @@ func TestCorrectForMarkerIsStrippedFromScannedText(t *testing.T) {
 		"carries a real task_id field -->"
 
 	if got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: "Nothing to see here. " + marker}); len(got) != 1 {
+		docSection{module: "starfleet", text: "Nothing to see here. " + marker}); len(got) != 1 {
 		// One violation, and it must be "excused nothing" — NOT a
 		// task_id claim sourced from the marker's own words.
 		t.Fatalf("want exactly 1 violation, got %d: %v", len(got), got)
@@ -2089,7 +2084,7 @@ func TestStatusValueCheckCatchesEveryLayout(t *testing.T) {
 	for name, fixture := range cases {
 		t.Run(name, func(t *testing.T) {
 			got := checkStatusStateValues("fixture.md",
-				docSection{module: "byoc", text: fixture})
+				docSection{module: "starfleet", text: fixture})
 			if len(got) == 0 {
 				t.Fatalf("checkStatusStateValues did not catch the "+
 					"invented value \"active\" in the %s layout", name)
@@ -2213,13 +2208,13 @@ func TestStatusValueCheckHonoursDeliberatelyWrongMarker(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := checkStatusStateValues("fixture.md",
-				docSection{module: "byoc", text: tc.sentence}); len(got) == 0 {
+				docSection{module: "starfleet", text: tc.sentence}); len(got) == 0 {
 				t.Fatalf("unannotated sentence %q was not flagged — under "+
 					"an explicit opt-out every unverified value must fire "+
 					"until its author annotates it", tc.sentence)
 			}
 			if got := checkStatusStateValues("fixture.md",
-				docSection{module: "byoc", text: tc.annotated}); len(got) != 0 {
+				docSection{module: "starfleet", text: tc.annotated}); len(got) != 0 {
 				t.Fatalf("annotated sentence %q was still flagged "+
 					"(violations: %v) — a doc-gate marker naming the "+
 					"value must excuse it", tc.annotated, got)
@@ -2231,7 +2226,7 @@ func TestStatusValueCheckHonoursDeliberatelyWrongMarker(t *testing.T) {
 	// with no marker anywhere still fires.
 	stillWrong := `Expected: {"status": "active"} in the response.`
 	if got := checkStatusStateValues("fixture.md",
-		docSection{module: "byoc", text: stillWrong}); len(got) == 0 {
+		docSection{module: "starfleet", text: stillWrong}); len(got) == 0 {
 		t.Fatal("checkStatusStateValues missed a genuine unannotated claim")
 	}
 }
@@ -2251,14 +2246,14 @@ func TestStatusValueCheckRejectsUnannotatedClaim(t *testing.T) {
 	control := "The response then reports `\"status\": \"active\"` immediately."
 
 	if got := checkStatusStateValues("fixture.md",
-		docSection{module: "byoc", text: control}); len(got) == 0 {
+		docSection{module: "starfleet", text: control}); len(got) == 0 {
 		t.Fatal("control sentence (no stray negation) was not flagged " +
 			"— fix the fixture, not the assertion, before trusting " +
 			"the stray-negation case below")
 	}
 
 	if got := checkStatusStateValues("fixture.md",
-		docSection{module: "byoc", text: stray}); len(got) == 0 {
+		docSection{module: "starfleet", text: stray}); len(got) == 0 {
 		t.Fatal("checkStatusStateValues let a real \"active\" claim " +
 			"through — a \"no\" earlier in the sentence is not an " +
 			"opt-out; only a doc-gate marker naming the value is")
@@ -2280,7 +2275,7 @@ func TestStatusValueCheckIsModuleScoped(t *testing.T) {
 	}
 
 	if got := checkStatusStateValues("fixture.md",
-		docSection{module: "byoc", text: fixture}); len(got) == 0 {
+		docSection{module: "starfleet", text: fixture}); len(got) == 0 {
 		t.Fatal(`"completed" is not a byoc value (byoc uses ` +
 			`"succeeded") and must be rejected under byoc scope`)
 	}
@@ -2292,19 +2287,19 @@ func TestStatusValueCheckIsModuleScoped(t *testing.T) {
 // rules must follow whichever module's heading a given line sits
 // under, not the file as a whole.
 func TestModuleSectionsSplitsOnModuleHeaders(t *testing.T) {
-	content := "preamble\n\n## Module: byoc\n\nbyoc text\n\n" +
+	content := "preamble\n\n## Module: starfleet\n\nstarfleet text\n\n" +
 		"## Module: controlplane\n\ncontrolplane text\n"
 
 	sections := moduleSections("llms-full.txt", content)
 	if len(sections) != 3 {
-		t.Fatalf("got %d sections, want 3 (preamble, byoc, cp): %+v",
+		t.Fatalf("got %d sections, want 3 (preamble, starfleet, cp): %+v",
 			len(sections), sections)
 	}
-	if sections[0].module != "byoc" || !strings.Contains(sections[0].text, "preamble") {
-		t.Errorf("section 0 = %+v, want byoc-scoped preamble", sections[0])
+	if sections[0].module != "core" || !strings.Contains(sections[0].text, "preamble") {
+		t.Errorf("section 0 = %+v, want core-scoped preamble", sections[0])
 	}
-	if sections[1].module != "byoc" || !strings.Contains(sections[1].text, "byoc text") {
-		t.Errorf("section 1 = %+v, want byoc-scoped byoc text", sections[1])
+	if sections[1].module != "starfleet" || !strings.Contains(sections[1].text, "starfleet text") {
+		t.Errorf("section 1 = %+v, want starfleet-scoped text", sections[1])
 	}
 	if sections[2].module != "controlplane" || !strings.Contains(sections[2].text, "controlplane text") {
 		t.Errorf("section 2 = %+v, want controlplane-scoped text", sections[2])
@@ -2333,7 +2328,7 @@ func TestDocGateMarkerExcusesOnlyWhatItNames(t *testing.T) {
 			"deliberately-wrong registered — quoted to warn against it -->"
 
 		got := checkStatusStateValues("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 {
 			t.Fatalf("want exactly 1 violation (the unnamed \"active\"), "+
 				"got %d: %v", len(got), got)
@@ -2350,7 +2345,7 @@ func TestDocGateMarkerExcusesOnlyWhatItNames(t *testing.T) {
 			"task_id — documents the field's absence -->"
 
 		got := checkNoEnvelopeClaims("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 {
 			t.Fatalf("want exactly 1 violation (the unnamed \"task "+
 				"output\"), got %d: %v", len(got), got)
@@ -2374,7 +2369,7 @@ func TestDocGateMarkerHasNoWiderScope(t *testing.T) {
 		"<!-- doc-gate: deliberately-wrong task_id — documents the " +
 		"field's absence --> Capture the returned `task_id` and poll it."
 	got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: twoSentences})
+		docSection{module: "starfleet", text: twoSentences})
 	if len(got) != 1 {
 		t.Fatalf("want exactly 1 violation (the second sentence's real "+
 			"claim), got %d: %v", len(got), got)
@@ -2391,7 +2386,7 @@ func TestDocGateMarkerHasNoWiderScope(t *testing.T) {
 		"attempt at a section-wide exemption --> Overview of the byoc " +
 		"module. Capture the returned `task_id` and poll it."
 	got = checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: sectionHead})
+		docSection{module: "starfleet", text: sectionHead})
 	if len(got) != 2 {
 		t.Fatalf("want 2 violations (the unexcused claim, plus the "+
 			"marker that excused nothing), got %d: %v", len(got), got)
@@ -2400,7 +2395,7 @@ func TestDocGateMarkerHasNoWiderScope(t *testing.T) {
 	// Nothing is keyed on the path: the identical section produces the
 	// identical result under any file name, so no file can be
 	// privileged by adding it to a list somewhere.
-	claim := docSection{module: "byoc",
+	claim := docSection{module: "starfleet",
 		text: "Capture the returned `task_id` and poll it."}
 	for _, path := range []string{"llms-full.txt", "README.md",
 		"skills/pgedge-byoc/SKILL.md", "docs/index.md"} {
@@ -2440,7 +2435,7 @@ func TestDocGateMarkerRequiresPhraseAndReason(t *testing.T) {
 
 	for name, fixture := range cases {
 		t.Run(name, func(t *testing.T) {
-			sec := docSection{module: "byoc", text: fixture}
+			sec := docSection{module: "starfleet", text: fixture}
 
 			if got := checkDocGateMarkers("fixture.md", sec); len(got) == 0 {
 				t.Errorf("malformed marker was not reported: %q", fixture)
@@ -2456,7 +2451,7 @@ func TestDocGateMarkerRequiresPhraseAndReason(t *testing.T) {
 	// reports no marker defect and no violation, so the assertions
 	// above are reacting to the malformation and not to the fixture
 	// shape.
-	good := docSection{module: "byoc", text: claim +
+	good := docSection{module: "starfleet", text: claim +
 		" <!-- doc-gate: deliberately-wrong task_id — control case -->"}
 	if got := checkDocGateMarkers("fixture.md", good); len(got) != 0 {
 		t.Fatalf("well-formed marker reported as malformed: %v", got)
@@ -2478,7 +2473,7 @@ func TestDocGateMarkerMustExcuseSomething(t *testing.T) {
 			"at all. <!-- doc-gate: deliberately-wrong registered — " +
 			"left behind after the example was removed -->"
 		got := checkStatusStateValues("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 || !strings.Contains(got[0], "registered") {
 			t.Fatalf("want 1 stale-marker violation naming "+
 				"\"registered\", got %d: %v", len(got), got)
@@ -2492,7 +2487,7 @@ func TestDocGateMarkerMustExcuseSomething(t *testing.T) {
 			"response. <!-- doc-gate: deliberately-wrong available — " +
 			"unnecessary, this value is real -->"
 		got := checkStatusStateValues("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 || !strings.Contains(got[0], "available") {
 			t.Fatalf("want 1 redundant-marker violation naming "+
 				"\"available\", got %d: %v", len(got), got)
@@ -2504,7 +2499,7 @@ func TestDocGateMarkerMustExcuseSomething(t *testing.T) {
 			"<!-- doc-gate: deliberately-wrong task_id — left behind " +
 			"after the sentence was reworded -->"
 		got := checkNoEnvelopeClaims("fixture.md",
-			docSection{module: "byoc", text: fixture})
+			docSection{module: "starfleet", text: fixture})
 		if len(got) != 1 || !strings.Contains(got[0], "task_id") {
 			t.Fatalf("want 1 stale-marker violation naming \"task_id\", "+
 				"got %d: %v", len(got), got)
@@ -2524,7 +2519,7 @@ func TestDocGateMarkerMustExcuseSomething(t *testing.T) {
 				"a sentinel marker, not a value marker -->"
 
 			got := checkStatusStateValues("fixture.md",
-				docSection{module: "byoc", text: fixture})
+				docSection{module: "starfleet", text: fixture})
 			if len(got) == 0 {
 				t.Fatal("the status detector spent a sentinel-owned " +
 					"marker and excused an invalid status value")
@@ -2545,7 +2540,7 @@ func TestDocGateMarkerMustExcuseSomething(t *testing.T) {
 		// The two checks partition the allowance namespace between
 		// them; neither may report the other's markers, or every doc
 		// carrying either kind would fail twice over.
-		sec := docSection{module: "byoc", text: "Nothing wrong here. " +
+		sec := docSection{module: "starfleet", text: "Nothing wrong here. " +
 			"<!-- doc-gate: deliberately-wrong task_id — sentinel " +
 			"marker --> <!-- doc-gate: deliberately-wrong registered — " +
 			"status marker -->"}
@@ -2597,7 +2592,7 @@ func TestDocGateMarkerCoversRepeatedValueOccurrences(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := checkStatusStateValues("fixture.md",
-				docSection{module: "byoc", text: tc.text})
+				docSection{module: "starfleet", text: tc.text})
 			if len(got) != tc.want {
 				t.Fatalf("want %d violations, got %d (%s): %v",
 					tc.want, len(got), tc.wantWhy, got)
@@ -2711,7 +2706,7 @@ func TestDocGateMarkerKeepsStrippedAndRawLineCountsAligned(t *testing.T) {
 	}
 
 	t.Run("wrapped marker then blank line then content", func(t *testing.T) {
-		got := checkStatusStateValues("fixture.md", docSection{module: "byoc",
+		got := checkStatusStateValues("fixture.md", docSection{module: "starfleet",
 			text: header + goodRow + wrappedMarker + afterBreak})
 		if n := countColumnViolations(got); n != 0 {
 			t.Fatalf("want 0 STATUS-column violations, got %d — the "+
@@ -2727,7 +2722,7 @@ func TestDocGateMarkerKeepsStrippedAndRawLineCountsAligned(t *testing.T) {
 	// case above, the marker is doing something to the table boundary
 	// that it must not.
 	t.Run("control: no marker, same boundary", func(t *testing.T) {
-		got := checkStatusStateValues("fixture.md", docSection{module: "byoc",
+		got := checkStatusStateValues("fixture.md", docSection{module: "starfleet",
 			text: header + goodRow + afterBreak})
 		if n := countColumnViolations(got); n != 0 {
 			t.Fatalf("want 0 STATUS-column violations without any marker, "+
@@ -2741,7 +2736,7 @@ func TestDocGateMarkerKeepsStrippedAndRawLineCountsAligned(t *testing.T) {
 	// was switched off. A bad value INSIDE the table, before the marker,
 	// must fire.
 	t.Run("control: a bad row inside the table still fires", func(t *testing.T) {
-		got := checkStatusStateValues("fixture.md", docSection{module: "byoc",
+		got := checkStatusStateValues("fixture.md", docSection{module: "starfleet",
 			text: header + "alpha   provisioned\n" + wrappedMarker + afterBreak})
 		if n := countColumnViolations(got); n != 1 {
 			t.Fatalf("want exactly 1 STATUS-column violation for the bad "+
@@ -2770,7 +2765,7 @@ func TestDocGateMarkerSurvivesLineWrap(t *testing.T) {
 	}
 
 	if got := checkNoEnvelopeClaims("fixture.md",
-		docSection{module: "byoc", text: wrapped}); len(got) != 0 {
+		docSection{module: "starfleet", text: wrapped}); len(got) != 0 {
 		t.Fatalf("a line-wrapped marker stopped excusing its phrase "+
 			"(violations: %v)", got)
 	}
@@ -2863,7 +2858,7 @@ func TestStatusValueCheckReadsEveryStatusStateColumn(t *testing.T) {
 	fixture := "NAME    STATUS       STATE\n" +
 		"db1     available    degraded\n"
 	got := checkStatusStateValues("fixture.md",
-		docSection{module: "byoc", text: fixture})
+		docSection{module: "starfleet", text: fixture})
 	if len(got) != 1 {
 		t.Fatalf("want exactly 1 violation (STATE degraded; STATUS "+
 			"available is legal), got %d: %v", len(got), got)
@@ -2872,5 +2867,25 @@ func TestStatusValueCheckReadsEveryStatusStateColumn(t *testing.T) {
 		!strings.Contains(got[0], "`state`") {
 		t.Fatalf("the violation should name degraded against the "+
 			"state vocabulary, got %q", got[0])
+	}
+}
+
+// TestCoreDocsStillRunTheEnvelopeCheck pins that the cross-module docs
+// are not task-native: a false task_id claim in README or a flat docs/
+// page fails, as it did before they fell back to managed's vocabulary.
+func TestCoreDocsStillRunTheEnvelopeCheck(t *testing.T) {
+	claim := "Capture the returned `task_id` from the create response " +
+		"and poll it."
+	for _, path := range []string{
+		"../../README.md", "../../docs/index.md", "../../llms.txt",
+	} {
+		var got []string
+		for _, sec := range moduleSections(path, claim) {
+			got = append(got, checkNoEnvelopeClaims(path, sec)...)
+		}
+		if len(got) == 0 {
+			t.Errorf("%s: a false task_id claim passed the envelope "+
+				"check", path)
+		}
 	}
 }

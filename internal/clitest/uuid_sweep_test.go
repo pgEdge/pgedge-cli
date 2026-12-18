@@ -57,10 +57,6 @@ import (
 // is covered the day it lands, and its author has to come here to
 // argue otherwise.
 var uuidPositionalExempt = map[string]idExempt{
-	// 8-char hex the platform assigns, as byoc.yaml describes it
-	// ("SaaS-generated 8-char hex ID, assigned server-side") and as
-	// `database service list` prints it.
-	"service_id": {why: "8-char hex assigned server-side, not a UUID"},
 	// A PostgREST key's ID is pgedge_pk_ or pgedge_sk_ ahead of a
 	// UUID, measured on devapi; the spec types it as a plain string.
 	"key_id": {why: "PostgREST key IDs carry a pgedge_pk_/pgedge_sk_ prefix"},
@@ -263,8 +259,9 @@ func TestEveryIDPositionalRefusesANonUUID(t *testing.T) {
 	// `revoke` take one `<database_id>` each.
 	// 109 -> 117: managed `database branch postgrest key list`,
 	// `create`, `revoke` and `branch postgrest update` take two each.
-	if checked != 117 {
-		t.Errorf("%d ID positionals swept, want exactly 117. Adding or "+
+	// 117 -> 67: the byoc sub-tree's 50 removed.
+	if checked != 67 {
+		t.Errorf("%d ID positionals swept, want exactly 67. Adding or "+
 			"removing one is a deliberate edit here.", checked)
 	}
 }
@@ -381,25 +378,11 @@ func withoutForce(args []string) []string {
 // uuidFlagExempt names `--*-id` flags that are NOT pgEdge resource
 // UUIDs, with the reason. This is the same allowlist discipline as the
 // positional map, and the same test polices it.
-//
-// The five in the middle are why byoc's reference carries a table
-// rather than a blanket sentence: probing all five showed that not
-// every `--*-id` takes a full UUID.
 var uuidFlagExempt = map[string]idExempt{
-	"service-id": {why: "8-char hex the platform assigns, as " +
-		"byoc.yaml describes it and as `database service list` prints " +
-		"it"},
-	"tenant-id": {why: "the cloud provider's own tenant identifier, " +
-		"forwarded as a credential"},
-	"subscription-id": {why: "an Azure subscription identifier, " +
-		"forwarded as a credential"},
-	"azure-client-id": {why: "an Azure client identifier, forwarded " +
-		"as a credential"},
-	"project-id": {why: "a GCP project id, which is a NAME and can " +
-		"never be a UUID"},
+	"tenant-id": {why: "a user-chosen cp tenant identifier, up to 36 " +
+		"characters", controlplaneOnly: true},
 	"cluster-id": {why: "cp addresses a cluster by NAME (`controlplane cluster " +
-		"init --cluster-id prod`). byoc's --cluster-id IS a UUID and " +
-		"is swept.", controlplaneOnly: true},
+		"init --cluster-id prod`)", controlplaneOnly: true},
 	"entity-id": {why: "cp entity names, not UUIDs", controlplaneOnly: true},
 }
 
@@ -500,12 +483,10 @@ func TestEveryIDFlagRefusesANonUUID(t *testing.T) {
 	//
 	// An equality makes both directions deliberate: removing an ID
 	// input reddens the build, and adding one reddens it too, so a new
-	// flag cannot arrive unswept. The derivation, walked from the
-	// tree: 2 --backup-store-id, 2 --cloud-account-id, 3 byoc
-	// --cluster-id (controlplane's is exempt), 6 --database-id, 2 --subject-id.
-	// 14 -> 15: byoc `ingress create --database-id`.
-	if checked != 15 {
-		t.Errorf("%d ID flags swept, want exactly 15. Adding or "+
+	// flag cannot arrive unswept. 15 -> 3 when the byoc sub-tree's 12
+	// left.
+	if checked != 3 {
+		t.Errorf("%d ID flags swept, want exactly 3. Adding or "+
 			"removing one is a deliberate edit here -- and check "+
 			"uuidCommandExempt, which removes a whole command from "+
 			"both arms and is the only table that can do so.", checked)

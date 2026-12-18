@@ -27,7 +27,7 @@ const (
 )
 
 // The MINIMA are cli.LimitLowest and cli.OffsetLowest, not constants
-// here: managed declares them, byoc and controlplane declare none.
+// here: managed declares them, and controlplane declares none.
 // TestPagingBoundsMatchTheSpec asserts managed's declarations agree
 // with those shared floors, so this file also fails the build if the
 // API moves a minimum.

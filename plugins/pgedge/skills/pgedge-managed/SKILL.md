@@ -11,8 +11,7 @@ description: >-
   PostgREST API key, branching a managed database, a copy-on-write
   branch, a managed database's backups, or another Postgres database
   created inside a managed database. There are no clusters or nodes
-  to place a managed database on. For databases in your own cloud
-  account use the pgedge-byoc skill, for a self-hosted Control Plane
+  to place a managed database on. For a self-hosted Control Plane
   use pgedge-controlplane, and for authentication use
   pgedge-starfleet.
 ---
@@ -44,9 +43,9 @@ Before you run a managed command, read the index:
 pgedge llms starfleet managed
 ```
 
-The index carries authentication, exit statuses, IDs, paging, the
-differences from BYOC, database status, and how asynchronous writes
-report. Then read the one page your task needs, from the table below.
+The index carries authentication, exit statuses, IDs, paging,
+database status, and how asynchronous writes report. Then read the
+one page your task needs, from the table below.
 The reference states refusals, orderings and edge cases that `--help`
 omits, so work from it rather than from `--help` or memory.
 
@@ -65,12 +64,9 @@ pgedge starfleet doctor
 tenant, so a database name means different databases under different
 profiles. Identify a database by its UUID, never by its name.
 
-A database the user names without saying Managed may be a BYOC one,
-so look the name up in both lists. Run `database list --name <name>`,
-which reads every page itself, and `pgedge starfleet byoc database
-list`, paging with `--limit` and `--offset` to its end.
-If only the BYOC list holds it, switch to the pgedge-byoc skill. If
-both lists hold it, or neither does, ask the user.
+Look up a database the user names with `database list --name <name>`,
+which reads every page itself. If the list does not hold the name, ask
+the user.
 
 ## Find the page for your task
 

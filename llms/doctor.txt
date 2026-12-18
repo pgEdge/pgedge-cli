@@ -27,8 +27,8 @@ the connection is configured.
 
 For a verdict on one connection, run that module's own doctor:
 `pgedge starfleet doctor` for Starfleet, `pgedge controlplane doctor` for a
-Control Plane. byoc and managed share the starfleet module's one
-connection, so `pgedge starfleet doctor` is the verdict on theirs too.
+Control Plane. managed shares the starfleet module's one connection,
+so `pgedge starfleet doctor` is the verdict on it too.
 
 Token state belongs to the starfleet module, which owns the token
 cache: `pgedge starfleet doctor` reports whether the cached token is

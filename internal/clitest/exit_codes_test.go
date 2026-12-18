@@ -6,7 +6,6 @@ import (
 	"github.com/pgEdge/pgedge-cli/internal/cli"
 	cpcmd "github.com/pgEdge/pgedge-cli/internal/controlplane/cmd"
 	accountcmd "github.com/pgEdge/pgedge-cli/internal/starfleet/account/cmd"
-	byoccmd "github.com/pgEdge/pgedge-cli/internal/starfleet/byoc/cmd"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/conn"
 )
 
@@ -50,40 +49,34 @@ func TestExitCodeVocabulariesAgree(t *testing.T) {
 			"cli":         cli.ExitOK,
 			"conn":        conn.ExitOK,
 			"cp/cmd":      cpcmd.ExitOK,
-			"byoc/cmd":    byoccmd.ExitOK,
 			"account/cmd": accountcmd.ExitOK,
 		}},
 		{"general failure", 1, map[string]int{
 			"cli":         cli.ExitError,
 			"conn":        conn.ExitGeneral,
 			"cp/cmd":      cpcmd.ExitGeneral,
-			"byoc/cmd":    byoccmd.ExitGeneral,
 			"account/cmd": accountcmd.ExitGeneral,
 		}},
 		{"usage", 2, map[string]int{
 			"cli":         cli.ExitUsage,
 			"conn":        conn.ExitUsage,
 			"cp/cmd":      cpcmd.ExitUsage,
-			"byoc/cmd":    byoccmd.ExitUsage,
 			"account/cmd": accountcmd.ExitUsage,
 		}},
 		{"timeout", 3, map[string]int{
 			"cli":         cli.ExitTimeout,
 			"conn":        conn.ExitTimeout,
 			"cp/cmd":      cpcmd.ExitTimeout,
-			"byoc/cmd":    byoccmd.ExitTimeout,
 			"account/cmd": accountcmd.ExitTimeout,
 		}},
 		{"not found", 4, map[string]int{
 			"conn":        conn.ExitNotFound,
 			"cp/cmd":      cpcmd.ExitNotFound,
-			"byoc/cmd":    byoccmd.ExitNotFound,
 			"account/cmd": accountcmd.ExitNotFound,
 		}},
 		{"auth failure", 5, map[string]int{
 			"conn":        conn.ExitAuth,
 			"cp/cmd":      cpcmd.ExitAuth,
-			"byoc/cmd":    byoccmd.ExitAuth,
 			"account/cmd": accountcmd.ExitAuth,
 		}},
 	}

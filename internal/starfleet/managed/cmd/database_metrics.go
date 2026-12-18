@@ -77,9 +77,9 @@ func newestUsableSample(
 	// Nothing complete, and a partial sample beats none. Skipping empty
 	// rows survives a null row, which the spec rules out (the outer
 	// items are `type: array`) and neither module has observed: the
-	// nulls managed sends are cells, which `items: {}` permits. byoc's
-	// endpoint has sent null where its spec declares an array, which is
-	// why both guard against one.
+	// nulls managed sends are cells, which `items: {}` permits. A
+	// sibling endpoint has sent null where its spec declares an array,
+	// which is why this guards against one.
 	if i := newestMatching(s, timeIdx, sampleIsNonEmpty); i >= 0 {
 		return s.Values[i], tieNote(s, timeIdx, i)
 	}

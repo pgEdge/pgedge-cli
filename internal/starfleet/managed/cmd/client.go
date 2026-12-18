@@ -16,9 +16,8 @@ import (
 )
 
 // Exit codes and the error type belong to the starfleet conn package,
-// whose connection managed shares. They are aliased here as byoc does;
-// internal/starfleet/byoc/cmd/client.go says why each tree keeps its own
-// package-local names.
+// whose connection managed shares. They are aliased here so the
+// package's callers keep package-local names.
 const (
 	ExitOK       = conn.ExitOK
 	ExitGeneral  = conn.ExitGeneral
@@ -60,8 +59,7 @@ func checkResponse(status int, body string) error {
 // Content-Type, since checkResponse takes any 2xx.
 //
 // Only the response parser is bypassed, so the generated request
-// builder stays in play, as in conn.Exchange and byoc's `database
-// delete`. TestManagedEmptyBodySuccessIsNotReportedAsFailure holds the
+// builder stays in play, as in conn.Exchange. TestManagedEmptyBodySuccessIsNotReportedAsFailure holds the
 // contract.
 func checkEmptyBodyResponse(resp *http.Response, what string) error {
 	defer func() { _ = resp.Body.Close() }()

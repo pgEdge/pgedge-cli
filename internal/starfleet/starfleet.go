@@ -1,5 +1,5 @@
 // Package starfleet is the pgEdge Starfleet module: one product, one
-// connection, three faces (account-level resources, byoc, managed).
+// connection, two faces (account-level resources and managed).
 package starfleet
 
 import (
@@ -7,7 +7,6 @@ import (
 
 	"github.com/pgEdge/pgedge-cli/internal/module"
 	"github.com/pgEdge/pgedge-cli/internal/reference"
-	"github.com/pgEdge/pgedge-cli/internal/starfleet/byoc"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/cmd"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/managed"
 	"github.com/spf13/cobra"
@@ -17,8 +16,8 @@ import (
 // -ldflags; a plain `go build` reports the default.
 var Version = "dev"
 
-// files holds the starfleet module's own reference pages; byoc and
-// managed embed theirs in their own packages.
+// files holds the starfleet module's own reference pages; managed
+// embeds its own in its package.
 //
 //go:embed llms*
 var files embed.FS
@@ -62,14 +61,13 @@ func (m *Module) Reference() []byte {
 }
 
 // Documents returns every page the starfleet tree ships: the module's
-// own, then byoc's and managed's, so `pgedge llms starfleet byoc
-// database` resolves through one list. The account commands sit at the
+// own, then managed's, so `pgedge llms starfleet managed database`
+// resolves through one list. The account commands sit at the
 // starfleet level, so they have no page of their own.
 func (m *Module) Documents() []module.Document {
 	own, err := reference.FromFS(files, Dir, m.Name())
 	if err != nil {
 		return nil
 	}
-	own = append(own, byoc.Documents()...)
 	return append(own, managed.Documents()...)
 }

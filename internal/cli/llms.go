@@ -19,8 +19,8 @@ import (
 // plus routing tables naming every registered module and every top-level
 // command group's page (`pgedge llms inspect`). `pgedge llms <module>`
 // prints one module's reference, and `pgedge llms <module> <sub>` one
-// sub-scope of it: `pgedge llms starfleet byoc` is byoc's document
-// without the rest of starfleet.
+// sub-scope of it: `pgedge llms starfleet managed` is managed's
+// document without the rest of starfleet.
 //
 // It prints no single document covering every module, so an agent
 // needing one flag does not read every module's reference: the index
@@ -47,8 +47,8 @@ the module owns, with usage, flags and worked examples.
 Each module splits its reference further, one page per resource
 and, for database, one per sub-resource, so an agent reads only the
 page for the resource it is working on. The path is the command
-path: the page for 'pgedge starfleet byoc database mcp' is
-'pgedge llms starfleet byoc database mcp'. Every index page ends
+path: the page for 'pgedge starfleet managed database mcp' is
+'pgedge llms starfleet managed database mcp'. Every index page ends
 with a routing table of the pages below it.
 
 A top-level command group other than version and llms has a page of
@@ -58,8 +58,8 @@ Example:
   pgedge llms
   pgedge llms inspect
   pgedge llms starfleet
-  pgedge llms starfleet byoc
-  pgedge llms starfleet byoc database mcp`,
+  pgedge llms starfleet managed
+  pgedge llms starfleet managed database mcp`,
 		Annotations: map[string]string{
 			AnnotationProfileExempt: "reads only the embedded reference docs",
 		},

@@ -52,23 +52,17 @@ That covers all three kinds of payload the CLI emits:
 A success that carries no usable response body prints nothing to
 stdout, in text, JSON and YAML alike. The acknowledgment is exit 0,
 and the human sentence goes to stderr, which is what keeps a `jq`
-pipe clean. Eighteen commands behave this way. Most are deletes, and
-the rest are both modules' `rotate-password`, `managed database
-resize`, `byoc backup create`, `byoc database restore`,
-`byoc ingress service deregister` and `controlplane cluster join`.
+pipe clean. Ten commands behave this way. Five are deletes, and the
+rest are `managed database rotate-password`, `managed database
+resize`, both PostgREST `key revoke` commands and
+`controlplane cluster join`.
 
 The rule follows the response, not the command name, so do not infer
 it from the spelling. `controlplane database delete`, `controlplane
-host remove` and both modules' `database service remove` each return
+host remove` and `managed database service remove` each return
 a real object and print it under `-o json` and `-o yaml`. In text
 they narrate on stderr like everything else, so the difference is
 invisible there. Read `-o json` to tell which kind a command is.
-
-One read prints nothing too. `byoc backup-repository get` answers
-empty when the repository holds no data for that node, and empty
-stdout is not the `[]` an empty list prints, so a script piping it
-into `jq` gets no document rather than an empty one. Test the output
-for emptiness before parsing it, or branch on the exit status.
 
 Control Plane inverts the rule for writes. Every `controlplane`
 command that spawns a task writes exactly one accepted-response
@@ -86,19 +80,21 @@ A resource reports its lifecycle in `.status`, while a service
 deployed on a database reports its own in `.state`. The two are
 different field names with different value sets, and a script that
 reads one where the other lives finds nothing. Both fields draw on a
-short vocabulary in byoc and managed:
+short vocabulary in managed:
 
 | Field | Ready | In progress | Failed |
 |---|---|---|---|
-| Cluster, database, backup and backup-store `.status` | available | queued, creating, modifying, deleting | failed, degraded |
+| Database `.status` | available | creating, modifying, deleting, suspending, resuming | failed, degraded |
+| Backup `.status` | completed | pending, then others as it runs | failed |
 | Service `.state` | running | pending | failed |
 
-A resource is ready at `available`, never at "active". A service is
-healthy at `running`, but the field is not a readiness signal: the
-[tasks and async operations guide](tasks-and-async.md) covers what to
-wait on instead. The value
-`degraded` is terminal: a resource that reaches it will not recover
-on its own, so stop polling and report it. Control Plane has its own
+A database is ready at `available`, never at "active", and a backup at
+`completed`. A `suspended` database is neither ready nor failed. A
+service is healthy at `running`, but the field is not a readiness
+signal: the [tasks and async operations guide](tasks-and-async.md)
+covers what to wait on instead. The value `degraded` is terminal: a
+database that reaches it will not recover on its own, so stop polling
+and report it. Control Plane has its own
 vocabulary, which its
 [command reference](reference/controlplane.md) documents per field.
 
@@ -110,13 +106,6 @@ with the page its endpoint applies when the flag is omitted:
 
 | Command | Default page | Ceiling |
 |---|---|---|
-| `starfleet byoc backup-repository get` | 100 | none published |
-| `starfleet byoc backup-repository list` | 10 | clamped at 100 |
-| `starfleet byoc backup-store list` | 10 | clamped at 100 |
-| `starfleet byoc cluster list` | 10 | clamped at 100 |
-| `starfleet byoc database list` | 10 | clamped at 100 |
-| `starfleet byoc ingress list` | 10 | clamped at 100 |
-| `starfleet byoc task list` | 25 | clamped at 100 |
 | `starfleet managed backup list` | 100 | refused above 100 |
 | `starfleet managed database branch list` | 100 | refused above 100 |
 | `starfleet managed database list` | no page applied | refused above 1000 |
@@ -156,8 +145,8 @@ The CLI refuses this request before sending anything, because
 
 ## Reading the truncation hint
 
-The CLI still reports a clamp it does not pre-empt. Every byoc and
-managed command that takes `--limit` prints a line beginning
+The CLI still reports a clamp it does not pre-empt. Every managed
+command that takes `--limit` prints a line beginning
 `Showing first` to stderr when a page comes back full, so `managed
 task list --limit 500` returning 100 rows says so. The API reports
 no total, so the hint can only say more rows might exist, never
@@ -170,7 +159,7 @@ Two paged commands print no hint, for different reasons:
   read returns every row and cannot have been truncated. Set
   `--limit` yourself and the hint comes back.
 - `controlplane task list` never prints one, on any read. The hint
-  is a byoc and managed behavior.
+  is a managed behavior.
 
 The CLI neither pre-empts a clamp on Control Plane's `limit` nor
 reports one afterward, and there is no `--offset` to page past a full

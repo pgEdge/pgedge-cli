@@ -9,8 +9,8 @@ import (
 // TestEveryDocsDirectoryIsScoped keeps docsScopes and the directories
 // under docs/ in step. A directory that holds pages but is in neither
 // docsScopes nor coreDocsDirs would fall through moduleSections to the
-// byoc fallback, and its controlplane or managed pages would then be
-// checked against byoc's field and status vocabulary, which is what the
+// core fallback, and its controlplane pages would then be checked
+// against the core field and status vocabulary, which is what the
 // flat glob did to every workflow page before the module directories
 // existed. The reverse failure is caught too: a module directory in
 // docsScopes with no page on disk is a dead allowance left by a rename.
@@ -36,7 +36,7 @@ func TestEveryDocsDirectoryIsScoped(t *testing.T) {
 			continue
 		}
 		t.Errorf("%s holds pages but is not in moduleSections' docsScopes "+
-			"table, so its pages would be checked against byoc's "+
+			"table, so its pages would be checked against the core "+
 			"vocabulary; add the directory with its module, or move the "+
 			"pages", dir)
 	}
@@ -53,8 +53,8 @@ func TestEveryDocsDirectoryIsScoped(t *testing.T) {
 
 // TestStripGeneratedBlocksStripsPageAndRoutingForms is the positive
 // control for the two marker forms generatedBlockRe never matched. Each
-// fixture carries a task_id, which checkNoEnvelopeClaims flags in byoc
-// scope, so a form the stripper misses produces a violation. The last
+// fixture carries a task_id, which checkNoEnvelopeClaims flags in
+// starfleet scope, so a form the stripper misses produces a violation. The last
 // case misspells the PAGE end marker and must still be flagged, which
 // proves the pass depends on the stripper and not on the fixture.
 func TestStripGeneratedBlocksStripsPageAndRoutingForms(t *testing.T) {
@@ -76,7 +76,8 @@ func TestStripGeneratedBlocksStripsPageAndRoutingForms(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			secs := moduleSections("fixture.md", tc.fixture)
+			secs := moduleSections("internal/starfleet/llms/fixture.txt",
+				tc.fixture)
 			var got []string
 			for _, sec := range secs {
 				got = append(got, checkNoEnvelopeClaims("fixture.md", sec)...)

@@ -40,7 +40,7 @@ Authenticate with pgEdge Starfleet
 Signs the active profile in, as a user through the browser or with
 a device code, or as an API client. Run this once per profile: the
 sign-in serves the whole starfleet tree, and the account-level
-commands, byoc and managed all share that one connection and one
+commands and managed share that one connection and one
 token. A profile holds one kind of credential, so signing in one way
 removes what the other way stored.
 
@@ -290,8 +290,8 @@ configured credential to a named client means reading `client list`
 and comparing the `AUTH0 ID` column by eye.
 
 `plan` is the tenant's plan, and reading it is how an entitlement
-refusal stops being a mystery: a byoc verb answering `plan does not
-allow ...` on a `managed` plan is the plan doing its job, not a broken
+refusal stops being a mystery: a verb answering `plan does not
+allow ...` is the plan doing its job, not a broken
 credential. `plan_trial` is `true` only on a trial, and the text
 output appends `(trial)` to the plan rather than printing a line of
 its own.

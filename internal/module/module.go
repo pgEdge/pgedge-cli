@@ -77,8 +77,8 @@ type Module interface {
 }
 
 // Document is one page of a module's reference. Scope is the
-// space-joined command path under root it documents ("starfleet byoc",
-// "starfleet byoc database mcp"); `pgedge llms <scope words>` prints
+// space-joined command path under root it documents ("starfleet
+// managed", "starfleet managed database mcp"); `pgedge llms <scope words>` prints
 // Body. Path is the repository file the bytes were embedded from, so
 // the generator and the gates need no second list.
 //

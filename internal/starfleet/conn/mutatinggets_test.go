@@ -33,7 +33,7 @@ var readOnlySafeOps = map[string]string{}
 // TestStarfleetSpecsHaveNoStateChangingReads is why HTTPClientFor passes no
 // mutating-GET patterns.
 //
-// That is a claim about the three vendored Starfleet specs, not a property of
+// That is a claim about the two vendored Starfleet specs, not a property of
 // the code, so it needs a gate: `make vendor-spec` could introduce a
 // state-changing GET at any time, and without this the starfleet module would
 // silently start sending it under --dry-run. The controlplane module has the same
@@ -41,7 +41,7 @@ var readOnlySafeOps = map[string]string{}
 func TestStarfleetSpecsHaveNoStateChangingReads(t *testing.T) {
 	var checked int
 	for _, name := range []string{
-		"byoc.yaml", "managed.yaml", "account.yaml",
+		"managed.yaml", "account.yaml",
 	} {
 		path := filepath.Join("..", "..", "..", "openapi", name)
 		raw, err := os.ReadFile(path)
@@ -99,7 +99,7 @@ func TestStarfleetSpecsHaveNoStateChangingReads(t *testing.T) {
 	// Positive control: an empty scan would pass while proving nothing.
 	if checked < 20 {
 		t.Errorf("only %d safe-method operations scanned across the "+
-			"three specs; the scan is not finding them", checked)
+			"two specs; the scan is not finding them", checked)
 	}
 	t.Logf("scanned %d safe-method Starfleet operations", checked)
 }
@@ -108,7 +108,7 @@ func TestStarfleetSpecsHaveNoStateChangingReads(t *testing.T) {
 func TestReadOnlySafeOpExemptionsAllExist(t *testing.T) {
 	present := map[string]bool{}
 	for _, name := range []string{
-		"byoc.yaml", "managed.yaml", "account.yaml",
+		"managed.yaml", "account.yaml",
 	} {
 		raw, err := os.ReadFile(
 			filepath.Join("..", "..", "..", "openapi", name))

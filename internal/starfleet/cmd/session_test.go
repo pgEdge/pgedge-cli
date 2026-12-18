@@ -11,7 +11,7 @@ import (
 	"github.com/pgEdge/pgedge-cli/internal/testsupport"
 )
 
-// TestTenantHeaderOnlyForASession drives a byoc and a managed leaf and
+// TestTenantHeaderOnlyForASession drives a managed leaf and
 // the api passthrough through the real root, once as a browser session
 // and once as an API client.
 func TestTenantHeaderOnlyForASession(t *testing.T) {
@@ -29,7 +29,6 @@ func TestTenantHeaderOnlyForASession(t *testing.T) {
 	defer srv.Close()
 
 	leaves := [][]string{
-		{"byoc", "cluster", "list"},
 		{"managed", "database", "list"},
 		{"api", "GET", "/account/v1/tenants"},
 	}

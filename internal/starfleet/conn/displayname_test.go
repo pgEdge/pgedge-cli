@@ -60,16 +60,13 @@ func TestValidateDisplayName(t *testing.T) {
 	})
 }
 
-// TestDisplayNameMaxLenMatchesBothSpecs pins the client-side limit to
-// the one the API validates against, in EVERY schema that declares it,
-// in BOTH products.
-//
-// The limit is declared in both vendored specs, and the CLI reads
-// it from there. Finding no declaration at all is a
+// TestDisplayNameMaxLenMatchesTheSpec pins the client-side limit to
+// the one the API validates against, in EVERY schema of managed.yaml
+// that declares it. Finding no declaration at all is a
 // hard failure rather than a skip: a pin that lost its truth source
 // passes against anything, and would let a re-vendor loosen the
 // contract while the CLI went on refusing values the API accepts.
-func TestDisplayNameMaxLenMatchesBothSpecs(t *testing.T) {
+func TestDisplayNameMaxLenMatchesTheSpec(t *testing.T) {
 	type schema struct {
 		Properties map[string]struct {
 			MaxLength *int `yaml:"maxLength"`
@@ -77,21 +74,15 @@ func TestDisplayNameMaxLenMatchesBothSpecs(t *testing.T) {
 	}
 
 	total := 0
-	for _, name := range []string{"managed.yaml", "byoc.yaml"} {
+	for _, name := range []string{"managed.yaml"} {
 		path := filepath.Join("..", "..", "..", "openapi", name)
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("read %s: %v", path, err)
 		}
-		// DECLARED INSIDE THE LOOP, and that is the whole of it.
-		// yaml.v3 only allocates a map when the target is nil, so a
-		// doc reused across iterations MERGES the second file into the
-		// first rather than replacing it. Hoisting this one line out
-		// made managed.yaml's three declarations count again under
-		// byoc.yaml's name: the total read nine instead of six, the
-		// failure message named the wrong file, and byoc.yaml could
-		// lose its entire half of the truth source while the
-		// per-file guard below still passed on managed's leftovers.
+		// DECLARED INSIDE THE LOOP: yaml.v3 only allocates a map when
+		// the target is nil, so a doc reused across iterations MERGES
+		// a second file into the first rather than replacing it.
 		var doc struct {
 			Components struct {
 				Schemas map[string]schema `yaml:"schemas"`
@@ -114,13 +105,12 @@ func TestDisplayNameMaxLenMatchesBothSpecs(t *testing.T) {
 					name, schemaName, *p.MaxLength, DisplayNameMaxLen)
 			}
 		}
-		// PER FILE, not in total: one spec losing its declarations is
-		// exactly the drift this pin exists to catch, and a combined
-		// count lets the other spec cover for it.
+		// PER FILE, not in total, so a spec added to the list cannot
+		// lose its declarations while another covers for it.
 		if found == 0 {
 			t.Fatalf("%s declares maxLength on no display_name; this "+
-				"pin has lost half its truth source and would pass "+
-				"against anything for that product", name)
+				"pin has lost its truth source and would pass "+
+				"against anything", name)
 		}
 		t.Logf("%s: pinned against %d declarations", name, found)
 		total += found

@@ -59,7 +59,7 @@ Call any Starfleet API path over the module's connection
 **Example:**
 
 ```
-pgedge starfleet api GET /byoc/v1/clusters
+pgedge starfleet api GET /account/v1/tenants
 pgedge starfleet api GET /managed/v1/databases --query limit=5 -o json
 pgedge starfleet api POST /managed/v1/databases --data @spec.json --dry-run
 ```

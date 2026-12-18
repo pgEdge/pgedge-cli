@@ -23,12 +23,12 @@ func TestAPIPassthroughSendsTheAuthenticatedRequest(t *testing.T) {
 	})
 	rt, out, _ := testsupport.NewRuntime(t, "", "json")
 	err := testsupport.RunAuthed(t, NewStarfleetCmd(rt), out, url,
-		"api", "post", "/byoc/v1/clusters", "--query", "limit=2",
+		"api", "post", "/managed/v1/databases", "--query", "limit=2",
 		"--data", `{"name":"x"}`, "-H", "X-Trace: 1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Method != "POST" || got.URL.Path != "/byoc/v1/clusters" ||
+	if got.Method != "POST" || got.URL.Path != "/managed/v1/databases" ||
 		got.URL.Query().Get("limit") != "2" || gotBody != `{"name":"x"}` {
 		t.Errorf("request: %s %s body=%q", got.Method, got.URL, gotBody)
 	}
@@ -56,7 +56,7 @@ func TestAPIPassthroughKeepsTheExitContract(t *testing.T) {
 			url := testsupport.NewAuthedServer(t, testsupport.JSONHandler(tc.status, tc.body))
 			rt, out, _ := testsupport.NewRuntime(t, "", "text")
 			err := testsupport.RunAuthed(t, NewStarfleetCmd(rt), out, url,
-				"api", "GET", "/byoc/v1/clusters/x")
+				"api", "GET", "/managed/v1/databases/x")
 			var ee *conn.ExitError
 			if err == nil {
 				t.Fatal("no error")
@@ -100,7 +100,7 @@ func TestAPIPassthroughDryRunInterceptsAWrite(t *testing.T) {
 	rt, out, _ := testsupport.NewRuntime(t, "", "text")
 	rt.DryRun = dryrun.New()
 	err := testsupport.RunAuthed(t, NewStarfleetCmd(rt), out, url,
-		"api", "DELETE", "/byoc/v1/clusters/x", "--dry-run")
+		"api", "DELETE", "/managed/v1/databases/x", "--dry-run")
 	if called {
 		t.Fatal("dry run sent the request")
 	}

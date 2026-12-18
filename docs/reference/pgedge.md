@@ -224,8 +224,8 @@ Print the AI-agent reference
 pgedge llms
 pgedge llms inspect
 pgedge llms starfleet
-pgedge llms starfleet byoc
-pgedge llms starfleet byoc database mcp
+pgedge llms starfleet managed
+pgedge llms starfleet managed database mcp
 ```
 
 ### pgedge profile

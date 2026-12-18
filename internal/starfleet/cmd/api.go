@@ -31,7 +31,7 @@ validation, paging or field knowledge.
 
 The method is GET, POST, PUT, PATCH or DELETE. The path is relative to
 the API base and starts with /, as the API reference spells it, such as
-/byoc/v1/clusters or /managed/v1/databases/<id>; an absolute URL is
+/managed/v1/databases or /managed/v1/databases/<id>; an absolute URL is
 refused, so the credential only ever reaches the API it was issued
 for. --query adds key=value parameters, --data sends a JSON body
 (a literal, @file, or - for stdin) and --header adds a header other
@@ -48,7 +48,7 @@ instead of sending it, and -i/--include prints the status and response
 headers on stderr.
 
 Example:
-  pgedge starfleet api GET /byoc/v1/clusters
+  pgedge starfleet api GET /account/v1/tenants
   pgedge starfleet api GET /managed/v1/databases --query limit=5 -o json
   pgedge starfleet api POST /managed/v1/databases --data @spec.json --dry-run`,
 		Args: cobra.ExactArgs(2),

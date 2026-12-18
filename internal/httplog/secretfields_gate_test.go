@@ -41,18 +41,10 @@ var suspiciousField = regexp.MustCompile(
 // diagnostic value --debug exists for, so a field that merely reads as
 // sensitive should not be added to secretFieldNames on a hunch.
 var notSecrets = map[string]string{
-	"auth0_id":           "an identifier, not a credential",
-	"is_primary_key":     "a bool describing a column",
-	"jwt_role_claim_key": "a JSONPath into the JWT, not the signing secret",
-	"key_name":           "the human name of an SSH key, not the key",
-	"primary_key":        "column names",
-	"private_domain":     "an internal hostname",
-	"private_subnets":    "subnet identifiers",
-	"postgrest_keys":     "key metadata; each key's token is redacted by name",
-	"public_key":         "public by definition; the private half is never sent",
-	"ssh_key_id":         "an identifier",
-	"token_budget":       "an int: max completion tokens",
-	"token_type":         `the literal "Bearer"`,
+	"auth0_id":       "an identifier, not a credential",
+	"postgrest_keys": "key metadata; each key's token is redacted by name",
+	"token_budget":   "an int: max completion tokens",
+	"token_type":     `the literal "Bearer"`,
 }
 
 // apiFieldNames returns every distinct JSON object key declared by the

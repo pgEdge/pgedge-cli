@@ -29,8 +29,7 @@ resource subcommands. The connection flags are inherited from
 'pgedge starfleet' — see 'pgedge starfleet --help'.
 
 Managed databases run on infrastructure pgEdge operates, so there
-are no clusters or nodes to place them on. For databases in your
-own cloud account, use 'pgedge starfleet byoc'.
+are no clusters or nodes to place them on.
 
 Example:
   pgedge starfleet auth login

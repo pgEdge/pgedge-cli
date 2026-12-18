@@ -68,14 +68,7 @@ func TestNonSecretBodiesStayVerbatim(t *testing.T) {
 	cases := map[string]string{
 		"token_budget is an int": `{"rag_config":{"token_budget":1000}}`,
 		"token_type is Bearer":   `{"token_type":"Bearer","expires_in":3600}`,
-		"jwt role claim path": `{"postgrest_config":` +
-			`{"jwt_role_claim_key":".role"}}`,
-		"ssh public key":  `{"key_name":"laptop","public_key":"ssh-ed25519 AAAA"}`,
-		"private subnets": `{"private_subnets":["subnet-1","subnet-2"]}`,
-		"private domain":  `{"private_domain":"db.internal"}`,
-		"auth0 id":        `{"auth0_id":"auth0|abc","name":"client"}`,
-		"primary key columns": `{"primary_key":["id"],` +
-			`"is_primary_key":true}`,
+		"auth0 id":               `{"auth0_id":"auth0|abc","name":"client"}`,
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {

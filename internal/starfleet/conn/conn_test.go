@@ -1948,7 +1948,7 @@ func TestCheckResponsePlanDenial(t *testing.T) {
 			t.Errorf("body %q: message %q does not explain the plan "+
 				"denial", body, msg)
 		}
-		if !strings.Contains(msg, "enterprise/BYOC-plan") {
+		if !strings.Contains(msg, "pgedge starfleet doctor") {
 			t.Errorf("body %q: message %q does not name the fix",
 				body, msg)
 		}
@@ -1987,7 +1987,7 @@ func TestCheckResponseNonPlanBadRequestUnchanged(t *testing.T) {
 // than the 409 its reservation-based transitions
 // answer: `password rotation requires status %q, current status is %q`
 // and `backup requires status %q, current status is %q` (no other 400
-// uses the phrase, and no byoc one does).
+// uses the phrase).
 //
 // Both bodies below are live captures from 2026-08-18, taken against a
 // throwaway managed database in a live managed tenant while it was

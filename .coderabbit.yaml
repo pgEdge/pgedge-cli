@@ -10,6 +10,8 @@ reviews:
     - "!openapi/account.yaml"
     - "!openapi/managed.yaml"
     - "!openapi/control-plane.json"
+    # Deleted with BYOC; reviewing its removal is pointless.
+    - "!internal/starfleet/byoc/**"
   tools:
     golangci-lint:
       enabled: true

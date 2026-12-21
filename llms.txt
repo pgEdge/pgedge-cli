@@ -24,34 +24,30 @@ Each module ships its own reference. Print it with `pgedge llms
 | `starfleet` | `pgedge llms starfleet` | Starfleet: authentication, API clients, invites, memberships, tenant |
 | `controlplane` | `pgedge llms controlplane` | A self-hosted pgEdge Control Plane |
 
-`starfleet` splits one level further, because its tree carries two
-product sub-trees. Read the sub-reference for the one you are working
-in rather than the whole module:
+`starfleet` splits one level further, because its tree carries a
+product sub-tree. Read the sub-reference rather than the whole module:
 
 | Sub-reference | Print with | Covers |
 |---------------|-----------|--------|
-| `starfleet byoc` | `pgedge llms starfleet byoc` | pgEdge BYOC clusters, databases, backups, ingresses, tasks |
 | `starfleet managed` | `pgedge llms starfleet managed` | pgEdge Managed single-master databases and their MCP, RAG and PostgREST services |
 
-Each of those is itself an index ending in a Pages table, one page
-per resource, read with the command path (`pgedge llms starfleet byoc
-cluster`). The `database` page routes once more, to its sub-resources
+That sub-reference is itself an index ending in a Pages table, one
+page per resource, read with the command path (`pgedge llms starfleet
+managed backup`). The `database` page routes once more, to its sub-resources
 (`pgedge llms starfleet managed database mcp`). Read the index, then
 only the page for the resource you are working on.
 
 The whole `starfleet` tree shares one connection: authenticate once
 with `pgedge starfleet auth login` and every starfleet subcommand,
-byoc and managed included, borrows it. With no flags, login signs the
+managed included, borrows it. With no flags, login signs the
 user in through the browser, which only the user can complete; CI and
 agents use an API client. `controlplane` has no login: it
 targets `--base-url` directly, at a Control Plane you run yourself,
 which the controlplane reference's "Getting a Control Plane" section
 covers.
 
-`byoc` runs databases in your own cloud account, on clusters and nodes
-you create. `managed` runs single-master databases pgEdge hosts and
-operates, with no cluster or node to choose. The two read alike
-deliberately, and the managed sub-reference names where they differ.
+`managed` runs single-master databases pgEdge hosts and operates, with
+no cluster or node to choose.
 
 <!-- BEGIN GENERATED: pgedge -->
 # pgedge
@@ -105,7 +101,7 @@ Module-specific flags — for example the starfleet module's `--api-url`,
 module's own reference.
 
 A stray argument to any group command (`pgedge starfleet bogus`,
-`pgedge starfleet byoc cluster bogus`) is a usage error (exit 2). That
+`pgedge starfleet managed backup bogus`) is a usage error (exit 2). That
 holds with `--help` appended: `pgedge
 controlplane bogus --help` is exit 2 with an `unknown command` message
 and no help, so `<cmd> --help` is a reliable test of whether a command
@@ -180,8 +176,8 @@ What a dry run proves, and where it stops:
 - Which checks a verb has is a property of that verb, and the report
   lists the ones it ran. A check that measures a flag against a list
   the CLI fetches costs a read, so the same bad value can answer 2 or
-  5 depending on whether credentials are configured. The byoc and
-  managed references name their checks, including what is NOT checked;
+  5 depending on whether credentials are configured. The managed
+  reference names its checks, including what is NOT checked;
   for `controlplane` and `starfleet`, read the report.
 - When a check refuses the command, the checks that had already passed
   print to stderr before the error, as text even under `-o json`.
@@ -324,13 +320,10 @@ status` report it the same way every resource command does. On `controlplane`,
 exit 5 is any 401 or 403, and `pgedge llms controlplane` names the paths that
 classify a refusal themselves and never exit 5.
 
-**A plan-entitlement 400 is 5, not 1.** Some byoc capabilities are
-plan-gated server-side: the API answers a 400 whose body contains
-`plan does not allow ...` when the tenant's plan doesn't cover the
-resource. The CLI reports that as exit 5, the same class as a rejected
-credential. Other list verbs are not plan-gated and answer 200 with an
-empty array on any plan: `pgedge llms starfleet byoc` says which is
-which.
+**A plan-entitlement 400 is 5, not 1.** The API answers a 400 whose
+body contains `plan does not allow ...` when the tenant's plan doesn't
+cover the resource. The CLI reports that as exit 5, the same class as
+a rejected credential.
 
 **A router-level 404 is 1, not 4.** A Starfleet 404 whose body is not a
 Starfleet error — the API router's plain `{"message":"Not Found"}`,
@@ -374,9 +367,9 @@ Four deliberate exceptions:
 ## Paging
 
 `--limit` and `--offset` mean the same thing wherever a verb has them.
-`--limit` is on some byoc and managed list verbs, on byoc
-`backup-repository get`, and on `controlplane task list`, which has no
-`--offset`. The flag tables in each module reference show which.
+`--limit` is on some managed list verbs and on `controlplane task
+list`, which has no `--offset`. The flag tables in each module
+reference show which.
 On any other verb an `unknown flag` exit 2 is the flag not existing.
 
 **Omitting a flag is how you ask for the server's default.** A value
@@ -391,7 +384,7 @@ publishes none the CLI enforces none, even where the server is known
 to clamp. Only managed declares any maximum, and `--offset` has none
 anywhere.
 
-**A server-side clamp is reported.** Every byoc and managed list verb that
+**A server-side clamp is reported.** Every managed list verb that
 takes `--limit` prints a `Showing first N results...` hint to stderr when a
 page comes back full, so `managed task list --limit 500` returning 100 rows
 says so. The API reports no total, so the hint means more rows MIGHT exist:
@@ -413,13 +406,10 @@ sent.
 **`--debug` implies `--verbose`** — passing it alone gives you the
 superset, and passing both is the same as passing `--debug`.
 
-    $ pgedge starfleet byoc cluster get abc --debug
-    > GET https://api.pgedge.com/byoc/v1/clusters/abc
-    > Authorization: ████
-    > Accept: application/json
-    < 200 OK (412ms)
-    < Content-Type: application/json
-    < {"id":"abc","name":"prod","plan_expires_at":null}
+Under `--debug`, stderr shows each exchange, the token exchange
+included. A request is its method and URL on a `>` line, then its
+headers and body on `>` lines. The response is its status and elapsed
+time on a `<` line, then its headers and body on `<` lines.
 
 `--debug` is the tool for a question about the wire that a typed result
 cannot answer, such as whether a field arrived as an explicit `null` or
@@ -458,21 +448,18 @@ map payload, which is the point being made: it belongs to no struct,
 so no struct-field scan can find it -->
 
 **A success carrying no body prints nothing to stdout**, under `-o
-json` and `-o yaml` as well as text: most deletes, both modules'
-`rotate-password`, `managed database resize`, `byoc backup create`,
-`byoc database restore` and `controlplane cluster join`. The
+json` and `-o yaml` as well as text: most deletes,
+`managed database rotate-password`, `managed database resize` and
+`controlplane cluster join`. The
 acknowledgment is **exit 0**, and the sentence for a person goes to
 stderr, which keeps `<cmd> -o json | jq` clean. The rule follows what
 the API returns, not the verb name: `controlplane database delete`,
-`controlplane host remove` and both modules' `database service remove`
+`controlplane host remove` and `managed database service remove`
 return an object and print it. Read the spec or `-o json` to tell
 which kind a verb is.
 
-`byoc backup-repository get` is the one read that can print nothing at
-exit 0, when the repository holds no data for that node. That is no
-document, not the `[]` an empty list prints, so test the output for
-emptiness before parsing it. `starfleet auth logout` and `controlplane
-config set` also exit 0 with nothing on stdout. `--dry-run` is the
+`starfleet auth logout` and `controlplane config set` also exit 0 with
+nothing on stdout. `--dry-run` is the
 exception to all of this: its report is the result, so it goes to
 stdout in the requested format.
 
@@ -553,7 +540,7 @@ run this before composing commands.
 ```bash
 pgedge llms
 pgedge llms starfleet
-pgedge llms starfleet byoc
+pgedge llms starfleet managed
 ```
 
 ---

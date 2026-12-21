@@ -71,14 +71,12 @@ deliberate exceptions. These are the ones that matter for scripts:
 
 - A success carrying no response body prints nothing to stdout, in
   text, json and yaml alike. The acknowledgment is exit status 0 and a
-  sentence on stderr. Eighteen commands behave this way. Most are
-  deletes. The rest are both modules' `rotate-password`,
-  `managed database resize`, `byoc backup create`,
-  `byoc database restore`, `byoc ingress service deregister` and
-  `controlplane cluster join`.
+  sentence on stderr. Eight commands behave this way. Five are
+  deletes. The rest are `managed database rotate-password`,
+  `managed database resize` and `controlplane cluster join`.
   The rule follows the response, whatever the command's name:
-  `controlplane database delete`, `controlplane host remove` and both
-  modules' `database service remove` do print an object. Branch on
+  `controlplane database delete`, `controlplane host remove` and
+  `managed database service remove` do print an object. Branch on
   the exit status. [Output formats and paging](output-and-paging.md)
   gives the full picture.
 - `pgedge starfleet doctor` and `pgedge controlplane doctor` return
@@ -107,7 +105,7 @@ means the operation succeeded.
 duration, defaults to 30s, and 0 disables it. The bound on a wait is a
 different flag. Commands that take `--wait` check again every
 `--wait-interval` and give up at `--wait-timeout`, both in seconds. In
-byoc and managed, the same bounds cover `--follow`.
+managed, the same bounds cover `--follow`.
 
 controlplane's `--follow` keeps running past `--wait-timeout`, with no
 overall bound. Instead, each of its log requests gets its own fixed 30
@@ -324,6 +322,4 @@ These guides go further:
   commands take `--wait`, and which you check repeatedly until they
   finish.
 - [Connecting an Application to a pgEdge Starfleet Managed Database](managed/connect-an-application.md)
-  and
-  [Connecting an Application to a pgEdge Starfleet BYOC Database](byoc/connect-an-application.md)
-  cover pulling database credentials out of a pipeline safely.
+  covers pulling database credentials out of a pipeline safely.

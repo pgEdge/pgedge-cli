@@ -16,7 +16,6 @@ import (
 var pageDocs = []referenceDoc{
 	{path: "../../docs/reference/pgedge.md"},
 	{path: "../../docs/reference/starfleet.md", module: "starfleet"},
-	{path: "../../docs/reference/starfleet-byoc.md", module: "starfleet byoc"},
 	{path: "../../docs/reference/starfleet-managed.md", module: "starfleet managed"},
 	{path: "../../docs/reference/controlplane.md", module: "controlplane"},
 }
@@ -38,8 +37,8 @@ func TestDocsReferencePagesConform(t *testing.T) {
 	}
 
 	totalOwned := 0
-	// Ownership among the human pages is decided among their own five
-	// scopes, not the finer llms pages, or the byoc page would lose its
+	// Ownership among the human pages is decided among their own
+	// scopes, not the finer llms pages, or a page would lose its
 	// database commands to a scope with no page here.
 	scopes := make([]string, 0, len(pageDocs))
 	for _, doc := range pageDocs {

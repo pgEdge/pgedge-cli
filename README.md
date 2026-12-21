@@ -15,14 +15,14 @@ line. Each command has the shape `pgedge <module> <resource> <verb>`.
 The CLI has two modules:
 
 - `starfleet`: pgEdge Starfleet sign-in and account resources, plus
-  the `byoc` and `managed` sub-trees.
+  the `managed` sub-tree.
 - `controlplane`: the Control Plane.
 
 ## Running the Quickstart
 
 The [Quickstart](docs/quickstart.md) takes you from install to a
 database you can connect to. It has a short walkthrough for each of
-Managed, BYOC and the Control Plane.
+Managed and the Control Plane.
 
 ## Installing the CLI
 
@@ -78,8 +78,7 @@ The `docs/` tree holds the guides and the command reference:
 - [Troubleshooting](docs/troubleshooting.md)
 - [Versions, uninstall and support](docs/support-versioning-and-uninstall.md)
 - Guides for [pgEdge Starfleet](docs/starfleet/),
-  [pgEdge Starfleet Managed](docs/managed/),
-  [pgEdge Starfleet BYOC](docs/byoc/) and
+  [pgEdge Starfleet Managed](docs/managed/) and
   [the Control Plane](docs/controlplane/)
 - The command reference, in [docs/reference/](docs/reference/)
 

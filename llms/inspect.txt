@@ -38,9 +38,8 @@ every column blank but application. A
 database that refuses the connection is exit 1 with the driver's
 message; one that accepts it and never answers is exit 3.
 `--db-url` is required here; for a database the API knows,
-`pgedge starfleet managed database inspect` and
-`pgedge starfleet byoc database inspect` resolve the connection from
-the block `connection-string` uses, so this form is for a Control
+`pgedge starfleet managed database inspect` resolves the connection
+from the block `connection-string` uses, so this form is for a Control
 Plane database or any other Postgres the machine can reach.
 
 A replica's lag intervals can be empty while it is behind, as a

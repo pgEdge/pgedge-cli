@@ -287,15 +287,14 @@ func TestReferenceGateCatchesDeletedFlagRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The byoc cluster PAGE, because that is where the row now lives:
-	// the split moved every command block off the byoc index onto a
-	// page per resource, and the index the mutation used to read now
-	// carries no flag table at all.
-	const scope = "starfleet byoc cluster"
+	// A resource PAGE, because that is where the rows live: the split
+	// moved every command block off the module index onto a page per
+	// resource.
+	const scope = "starfleet managed database branch"
 	want := ownedBy(
 		docgen.VisibleCommands(root), referenceScopes(), scope)
 
-	raw, err := os.ReadFile("../starfleet/byoc/llms/cluster.txt")
+	raw, err := os.ReadFile("../starfleet/managed/llms/database/branch.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,27 +347,28 @@ func TestReferenceGateCatchesMisfiledBlock(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Give controlplane's document a byoc block and check it against controlplane's
-	// commands.
-	var byocBlock string
+	// Give controlplane's document a managed block and check it against
+	// controlplane's commands.
+	const misfiled = "pgedge starfleet managed database list"
+	var block string
 	for _, cmd := range all {
-		if cmd.CommandPath() == "pgedge starfleet byoc cluster list" {
-			byocBlock = docgen.Block(cmd)
+		if cmd.CommandPath() == misfiled {
+			block = docgen.Block(cmd)
 			break
 		}
 	}
-	if byocBlock == "" {
-		t.Fatal("could not render a byoc block to misfile")
+	if block == "" {
+		t.Fatal("could not render a managed block to misfile")
 	}
 
-	mutated := string(controlplaneDoc) + "\n\n" + byocBlock + "\n"
+	mutated := string(controlplaneDoc) + "\n\n" + block + "\n"
 	got := docgen.Conform(mutated, ownedBy(all, referenceScopes(), "controlplane"))
 	for _, v := range got {
-		if strings.Contains(v, "pgedge starfleet byoc cluster list") {
+		if strings.Contains(v, misfiled) {
 			return
 		}
 	}
-	t.Errorf("a byoc block filed in controlplane's reference was not reported: %v",
+	t.Errorf("a managed block filed in controlplane's reference was not reported: %v",
 		got)
 }
 

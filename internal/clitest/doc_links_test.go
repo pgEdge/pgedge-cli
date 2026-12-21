@@ -127,7 +127,7 @@ func TestRelativeLinkCheckCatchesDeadTarget(t *testing.T) {
 // files that llms.txt really links to.
 func TestRelativeLinkCheckAcceptsLiveTargets(t *testing.T) {
 	fixture := "- [README](README.md): start here\n" +
-		"- [BYOC API Spec](openapi/byoc.yaml): the spec\n" +
+		"- [Managed API Spec](openapi/managed.yaml): the spec\n" +
 		"- [Upstream](https://github.com/pgEdge/pgedge-cli): remote\n" +
 		"- [Anchor](#known-limitations): same page\n" +
 		"- [With anchor](README.md#install): a real file plus anchor"

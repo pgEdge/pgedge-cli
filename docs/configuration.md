@@ -48,8 +48,8 @@ complete file looks like this:
       format: text
 
 `starfleet` is the only credential section: one product, one
-credential, so the `byoc` and `managed` command groups read it too
-rather than carrying sections of their own. `controlplane` needs no
+credential, so the `managed` command group reads it too rather than
+carrying a section of its own. `controlplane` needs no
 credential, because the Control Plane has no login.
 
 The `base_urls` list is what `pgedge controlplane config set` writes,

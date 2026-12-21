@@ -1,7 +1,7 @@
 // Package settle is the end of a Starfleet --wait: after a write's task
 // succeeds, it re-reads the subject until the subject's status says the
-// write is done. managed and byoc share it; each supplies its own read
-// and its own status vocabulary.
+// write is done. The caller supplies its own read and its own status
+// vocabulary.
 package settle
 
 import (

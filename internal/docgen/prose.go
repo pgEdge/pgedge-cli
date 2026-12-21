@@ -14,7 +14,7 @@ import (
 // cannot be defeated by a hard wrap falling between two words of the
 // phrase it looks for.
 //
-// The byoc and managed paging gates share it. Each rule stops an
+// The managed paging gate uses it. Each rule stops an
 // assertion passing vacuously:
 //
 //   - the marker must be a whole line, or a marker quoted in prose
@@ -56,14 +56,14 @@ func CommandProse(doc, command string) (string, error) {
 
 	// A leading heading that repeats this command is skipped, or the
 	// stop-at-heading below would empty the span. managed repeats the
-	// command as a heading after each block; byoc does only for its
-	// groups, and controlplane never does.
+	// command as a heading after each block, and controlplane never
+	// does.
 	//
 	// The heading must name the command exactly, as the full path or
 	// the last element, or the skip would hand back the next section's
 	// prose and defeat the empty-prose error. Measured 2026-09-24:
-	// managed's 57 are full paths, byoc's 11 are the last element
-	// (`#### cluster`), and none of controlplane's 40 blocks has one.
+	// managed's 57 are full paths, and none of controlplane's 40 blocks
+	// has one.
 	//
 	// HasSuffix is not enough: `pgedge starfleet managed backup list`
 	// ends in "list", so a `database list` with no prose would borrow
@@ -176,7 +176,7 @@ func checkOneClaimShape(
 // that is not inside a fenced code block, the offset just past that
 // line, and the heading's text.
 //
-// strings.Index(prose, "\n#") is not enough: byoc's example fences sit
+// strings.Index(prose, "\n#") is not enough: example fences can sit
 // inside the span, so a shell comment such as `# every store in the
 // account` would end the span and hide every claim after it. It would
 // also match `#tag` and a seven-hash line.

@@ -188,16 +188,16 @@ func TestCheckComparesTheContractNotTheHost(t *testing.T) {
 	// Positive controls on two axes of the document, a path and a
 	// schema property, each with the host change still in place: the
 	// exemption must cover the servers block and nothing beside it.
-	rehosted["byoc"] = strings.Replace(rehosted["byoc"],
-		"/byoc/v1/things", "/byoc/v1/widgets", 1)
-	if !strings.Contains(rehosted["byoc"], "/byoc/v1/widgets") {
+	rehosted["managed"] = strings.Replace(rehosted["managed"],
+		"/managed/v1/things", "/managed/v1/widgets", 1)
+	if !strings.Contains(rehosted["managed"], "/managed/v1/widgets") {
 		t.Fatal("path mutation did not land")
 	}
 	changed := serve(t, rehosted)
 	err := run(changed.URL, dir, true, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "byoc.yaml") ||
+	if err == nil || !strings.Contains(err.Error(), "managed.yaml") ||
 		strings.Contains(err.Error(), "account.yaml") {
-		t.Fatalf("check = %v, want drift naming byoc.yaml alone", err)
+		t.Fatalf("check = %v, want drift naming managed.yaml alone", err)
 	}
 
 	rehosted["account"] = strings.Replace(rehosted["account"],
@@ -208,7 +208,7 @@ func TestCheckComparesTheContractNotTheHost(t *testing.T) {
 	changed = serve(t, rehosted)
 	err = run(changed.URL, dir, true, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "account.yaml") ||
-		strings.Contains(err.Error(), "managed.yaml") {
+		!strings.Contains(err.Error(), "managed.yaml") {
 		t.Fatalf("check = %v, want drift naming account.yaml too", err)
 	}
 }
@@ -243,14 +243,14 @@ func TestCheckReportsDriftWithoutRewriting(t *testing.T) {
 	if err := run(srv.URL, dir, false, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	stale := filepath.Join(dir, "byoc.yaml")
+	stale := filepath.Join(dir, "managed.yaml")
 	if err := os.WriteFile(stale, []byte("paths: {}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
 	err := run(srv.URL, dir, true, io.Discard)
-	if err == nil || !strings.Contains(err.Error(), "byoc.yaml") {
-		t.Fatalf("check = %v, want drift naming byoc.yaml", err)
+	if err == nil || !strings.Contains(err.Error(), "managed.yaml") {
+		t.Fatalf("check = %v, want drift naming managed.yaml", err)
 	}
 	raw, readErr := os.ReadFile(stale)
 	if readErr != nil {
@@ -283,10 +283,10 @@ func TestCheckTreatsAMissingFileAsDrift(t *testing.T) {
 // marker buried inside a schema property, not only at path-item level
 // where the API has placed them.
 func TestForbiddenExtensionIsCaughtAtAnyDepth(t *testing.T) {
-	deep := strings.Replace(fixtureSpec("byoc"),
+	deep := strings.Replace(fixtureSpec("managed"),
 		`"maxLength": 25`,
 		`"maxLength": 25, "x-pgedge-omit-public": true`, 1)
-	srv := serve(t, map[string]string{"byoc": deep})
+	srv := serve(t, map[string]string{"managed": deep})
 
 	err := run(srv.URL, t.TempDir(), false, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "x-pgedge-omit-public") {
@@ -297,7 +297,7 @@ func TestForbiddenExtensionIsCaughtAtAnyDepth(t *testing.T) {
 // TestProductListCoversEveryVendoredSpec pins the removal direction
 // the products doc comment does not: dropping a product from the
 // list silently ends drift coverage for its committed spec, so
-// `vendor-spec-check` passes over a sabotaged byoc.yaml with byoc
+// `vendor-spec-check` passes over a sabotaged spec whose product was
 // removed. Both directions are
 // asserted — a spec with no product entry, and a product entry with
 // no committed spec.
@@ -342,13 +342,13 @@ func TestProductListCoversEveryVendoredSpec(t *testing.T) {
 // API's servers block is a sequence, and a marker planted
 // on one of its elements must still abort the capture.
 func TestForbiddenExtensionIsCaughtInsideAnArray(t *testing.T) {
-	inArray := strings.Replace(fixtureSpec("byoc"),
+	inArray := strings.Replace(fixtureSpec("managed"),
 		`{"url": "https://api.pgedge.com"}`,
 		`{"url": "https://api.pgedge.com", "x-pgedge-internal": true}`, 1)
-	if inArray == fixtureSpec("byoc") {
+	if inArray == fixtureSpec("managed") {
 		t.Fatal("the fixture edit did not land")
 	}
-	srv := serve(t, map[string]string{"byoc": inArray})
+	srv := serve(t, map[string]string{"managed": inArray})
 
 	err := run(srv.URL, t.TempDir(), false, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "/servers/0/") {

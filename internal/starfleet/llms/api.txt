@@ -32,7 +32,7 @@ one exists.
 
 The method is one of GET, POST, PUT, PATCH, DELETE (exit 2 otherwise).
 The path is relative to the API base and must start with `/`, spelled as
-the API reference spells it (`/byoc/v1/clusters`,
+the API reference spells it (`/managed/v1/databases`,
 `/managed/v1/databases/<id>`); an absolute URL is exit 2, so the
 credential only ever reaches the API it was issued for. `--query`
 adds `key=value` parameters (repeatable), `--data` sends a JSON body
@@ -55,7 +55,6 @@ reports the request that would have been sent instead of sending it.
 **Example:**
 
 ```bash
-pgedge starfleet api GET /byoc/v1/clusters
 pgedge starfleet api GET /managed/v1/databases --query limit=5 -o json
 pgedge starfleet api POST /managed/v1/databases --data @spec.json --dry-run
 ```

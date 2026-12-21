@@ -7,10 +7,9 @@ these frameworks take it without changes. A driver that expects its
 own URI scheme, such as JDBC's `jdbc:postgresql://` prefix, needs the
 parts rather than the assembled URI.
 
-The connect an application guides cover the command itself, its flags, and how
-to handle the live password the string carries, one for
-[Managed](managed/connect-an-application.md) and one for
-[BYOC](byoc/connect-an-application.md). This page starts from the string.
+The [Managed](managed/connect-an-application.md) connect an application
+guide covers the command itself, its flags, and how to handle the live
+password the string carries. This page starts from the string.
 
 ## Get the string
 
@@ -18,18 +17,13 @@ On `managed`, `pgedge env pull` writes the URI into `.env` as
 `DATABASE_URL`, from a project folder linked to the database. The
 [Linking a Project Folder to a pgEdge Starfleet Managed Database](managed/link-a-project.md)
 guide covers linking a folder. The rest of this section gets the
-string by hand, which BYOC and scripts need.
+string by hand, which scripts need.
 
 On `managed`, one command prints the URI for a database:
 
     pgedge starfleet managed database connection-string <db-id>
 
-On `byoc` the same command names a node when the database has several, because
-a BYOC database carries one connection block per node:
-
-    pgedge starfleet byoc database connection-string <db-id> --node n1
-
-Either prints one line and nothing else:
+It prints one line and nothing else:
 
     postgresql://app:<password>@<host>:<port>/<database>?sslmode=require
 
@@ -210,10 +204,10 @@ covers the pool options worth setting beyond the URL.
 
 ## Next steps
 
-- The connect an application guides for
-  [Managed](managed/connect-an-application.md) and
-  [BYOC](byoc/connect-an-application.md) describe the connection-string
-  command, its flags and how to handle the password the output carries.
+- The connect an application guide for
+  [Managed](managed/connect-an-application.md) describes the
+  connection-string command, its flags and how to handle the password
+  the output carries.
 - The [load schema and data guide](managed/load-data.md)
   describes pulling the connection fields out individually and turning
   them into `.pgpass` entries.

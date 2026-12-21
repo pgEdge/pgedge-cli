@@ -90,7 +90,7 @@ var maskedHeaders = map[string]bool{
 // depth, makes a body unsafe to echo into a diagnostic stream.
 //
 // A gap here is a live credential echo: without the service-config
-// names, `--debug` on a byoc or managed service write prints MCP bearer
+// names, `--debug` on a managed service write prints MCP bearer
 // tokens, LLM API keys and the PostgREST signing secret in clear text,
 // into a terminal, a CI log or a pasted issue.
 //
@@ -107,7 +107,7 @@ var secretFieldNames = []string{
 	"auth0_secret", "device_code",
 	// Database and role credentials.
 	"password",
-	// Cloud-provider credentials, byoc and controlplane.
+	// Cloud-provider credentials.
 	"credentials", "azure_key", "gcs_key", "s3_key", "s3_key_secret",
 	// Service configs: MCP, RAG and PostgREST.
 	"init_tokens", "init_users", "embedding_api_key", "api_key",
@@ -292,8 +292,8 @@ func requestBody(req *http.Request) ([]byte, *http.Request) {
 // embedding_model and the service id readable.
 //
 // Secret fields are masked at any depth, so a wrapper object cannot
-// smuggle a token past, and a composite value (byoc's `credentials`) is
-// masked whole. It fails CLOSED: if the spans cannot be computed, the
+// smuggle a token past, and a composite value (an object under
+// `credentials`) is masked whole. It fails CLOSED: if the spans cannot be computed, the
 // whole body is replaced. HTML does not parse as JSON, so a proxy or
 // SSO interstitial passes through untouched.
 func RedactBody(raw []byte, limit int) string {

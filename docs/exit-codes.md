@@ -35,12 +35,11 @@ line listing its subcommands. An error about state, such as a profile,
 a file's contents or a prompt answer, prints neither.
 
 Neither of the last two looks like a typo. A value outside its bounds is
-spelled correctly and is still refused locally, as `--db-pool 0`, `--max-rows
-10001` and a `--jwt-secret` under 32 characters all are. An update command that
-names nothing to change is refused for the same reason: the caller described no
+spelled correctly and is still refused locally, as `--limit 0` and a
+`--display-name` over 25 characters both are. An update command that names
+nothing to change is refused for the same reason: the caller described no
 change, and nothing is sent to find that out. That covers `tenant update` with
-no `--name`, `client update` with neither of its two, and `cluster update` with
-none of its three.
+no `--name` and `client update` with neither of its two.
 
 An input document counts as part of the command. A spec file passed
 with `-f`, a `--pipeline-config` payload, and a certificate named by
@@ -61,12 +60,12 @@ rather than the file. The
 A stray argument to a group command is exit 2 rather than a help dump, and that
 holds with `--help` appended, which makes appending `--help` a reliable test of
 whether a command exists. This command exits 2 and prints no help, because
-`bogus` is not a cluster command:
+`bogus` is not a backup command:
 
-    pgedge starfleet byoc cluster bogus --help
+    pgedge starfleet managed backup bogus --help
 
 A real leaf behaves the other way round.
-`pgedge starfleet byoc cluster get --help` prints help and exits 0
+`pgedge starfleet managed backup get --help` prints help and exits 0
 with no ID supplied, because a leaf's arguments are checked only when
 it runs, and asking for help is how an operator finds out that `get`
 needs an ID in the first place. Without `--help` the same line is
@@ -167,22 +166,6 @@ themselves and never exit 5:
   write itself still answers 5, so the loss is the warning. Under
   `--dry-run` there is no write to answer, and the command exits 0
   with the warning silently absent.
-
-## Empty byoc lists and plan gating
-
-Not every plan-gated byoc capability answers with a 400. `cluster
-list` and `ssh-key list` are not plan-gated at all, so they return
-200 and an empty array whether the tenant simply owns no clusters or
-is excluded from byoc entirely. The two cases are identical in the
-response and in the exit code.
-
-A profile carries one credential, so a profile is a tenant, and the tenant's
-plan is what gates these byoc capabilities. It gates little else: managed
-routes carry no plan gating, `account` commands work on any plan, and
-`controlplane` has no login at all, so it is not a tenant's to gate. Run
-`pgedge starfleet doctor` to see the active tenant before reading an empty list
-as "nothing here yet". The [authentication guide](auth-and-profiles.md) covers
-profiles.
 
 ## Commands that report instead of failing
 

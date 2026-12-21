@@ -7,13 +7,12 @@ import (
 	"github.com/pgEdge/pgedge-cli/internal/cli"
 )
 
-// DisplayNameMaxLen mirrors `maxLength: 25` on display_name, which both
-// vendored specs declare on the create input, the update input and the
-// database response. Some schemas (managed's Size, byoc's ClusterNode)
-// carry display_name with no maxLength, so
-// TestDisplayNameMaxLenMatchesBothSpecs skips an absent declaration: it
-// catches a changed value or a spec losing the field, not one schema of
-// three losing it.
+// DisplayNameMaxLen mirrors `maxLength: 25` on display_name, which
+// managed.yaml declares on the create input, the update input and the
+// database response. Some schemas (managed's Size) carry display_name
+// with no maxLength, so TestDisplayNameMaxLenMatchesTheSpec skips an
+// absent declaration: it catches a changed value or the spec losing the
+// field, not one schema of three losing it.
 const DisplayNameMaxLen = 25
 
 // ValidateDisplayName refuses a --display-name longer than the API

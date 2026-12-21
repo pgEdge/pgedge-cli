@@ -69,8 +69,8 @@ func RequiredStringFlag(fs *pflag.FlagSet, flag, remedy string) (
 // anything below lowest.
 //
 // An explicit 0 is refused along with a negative. No caller means
-// either, and the API's answer is worse than a rejection: byoc created
-// a cluster for --volume-size -5 with its 100 GB default and reported
+// either, and the API's answer can be worse than a rejection: a
+// negative size once created a resource at its default and reported
 // success. Omitting the flag is how you ask for the default.
 func OptionalIntFlag(fs *pflag.FlagSet, flag string, lowest int) (
 	value int, send bool, err error,
@@ -89,8 +89,7 @@ func OptionalIntFlag(fs *pflag.FlagSet, flag string, lowest int) (
 // `managed task list --limit 500` returning 100 rows does. That is per
 // verb, not a property of this constant:
 //
-//   - byoc's seven --limit verbs, and managed's `task list`,
-//     `backup list` and `database branch list`, print the hint whenever
+//   - managed's `task list`, `backup list` and `database branch list` print the hint whenever
 //     a page comes back full.
 //   - `managed database list` prints one only when the caller set
 //     --limit. The endpoint applies no default page, so an unbounded
@@ -110,8 +109,8 @@ const NoUpperBound = 0
 //
 // Unlike the per-endpoint maxima these are not spec-derived, so they
 // live here rather than in a module: managed declares exactly these two
-// minima and its paging spec test asserts the agreement, while byoc and
-// controlplane declare no paging bounds and would otherwise each invent
+// minima and its paging spec test asserts the agreement, while
+// controlplane declares no paging bounds and would otherwise invent
 // the same two numbers.
 const (
 	LimitLowest  = 1

@@ -95,33 +95,30 @@ var jsonKeyClaimRe = regexp.MustCompile(`"([a-z0-9_]+)"\s*:`)
 // are the ones any doc may reference regardless of module: the root
 // CLI's own output structs and the config file's schema.
 //
-// cloud, byoc and managed partition the pgEdge Starfleet API's struct
-// space in overlapping combinations, not into three disjoint sets:
+// starfleet and managed partition the pgEdge Starfleet API's struct
+// space in overlapping combinations, not into two disjoint sets:
 //
 //   - "starfleet" gets account + conn — the account-level resources
 //     (auth, clients, invites, memberships, tenant) and the shared
 //     connection, which is what starfleet's own docs (the former account
 //     fold) actually name fields from.
-//   - "byoc" additionally gets its own byoc structs and managed's —
-//     the two infrastructure sub-trees share a vocabulary and
-//     ROADMAP.md discusses both together, so byoc-scoped prose naming
-//     a managed field is usually right rather than wrong.
-//   - "managed" gets its own managed structs and account's, so
-//     managed's OWN docs are checked against managed's structs rather
-//     than borrowing byoc's.
+//   - "managed" gets its own managed structs and account's.
+//   - "core", the cross-module docs, gets the same universe as
+//     managed. It is a separate scope only so the task-envelope check
+//     still runs there: managed is task-native, the core docs are not.
 //
-// cp stays fully separate from all three: it is a different API, with
+// cp stays fully separate from both: it is a different API, with
 // its own struct universe and no shared connection.
 var scopeSourceDirs = map[string][]string{
 	"starfleet": {
 		"../starfleet/account", "../starfleet/conn",
 		"../cli", "../config", "../output", "../auth", "../module",
 	},
-	"byoc": {
-		"../starfleet/byoc", "../starfleet/account", "../starfleet/managed",
+	"managed": {
+		"../starfleet/managed", "../starfleet/account",
 		"../cli", "../config", "../output", "../auth", "../module",
 	},
-	"managed": {
+	"core": {
 		"../starfleet/managed", "../starfleet/account",
 		"../cli", "../config", "../output", "../auth", "../module",
 	},
@@ -396,7 +393,7 @@ func TestFieldClaimCheckCatchesInventedField(t *testing.T) {
 	for name, fixture := range cases {
 		t.Run(name, func(t *testing.T) {
 			got := checkFieldNameClaims(t, "fixture.md",
-				docSection{module: "byoc", text: fixture})
+				docSection{module: "managed", text: fixture})
 			if len(got) == 0 {
 				t.Fatalf("checkFieldNameClaims did not flag %q", fixture)
 			}
@@ -413,7 +410,7 @@ func TestFieldClaimCheckCatchesInventedField(t *testing.T) {
 // asserts. This asserts the union, for the one name whose absence
 // started all of this.
 func TestTaskIDRemainsCaughtBySomeGate(t *testing.T) {
-	sec := docSection{module: "byoc",
+	sec := docSection{module: "starfleet",
 		text: "Capture the returned `task_id` and poll it."}
 
 	total := len(checkNoEnvelopeClaims("fixture.md", sec)) +
@@ -421,7 +418,7 @@ func TestTaskIDRemainsCaughtBySomeGate(t *testing.T) {
 		len(checkFieldNameClaims(t, "fixture.md", sec))
 
 	if total == 0 {
-		t.Fatal("a byoc task_id claim is now caught by NO doc gate — " +
+		t.Fatal("a starfleet task_id claim is now caught by NO doc gate — " +
 			"the three checks partition the allowance namespace, so a " +
 			"name can be moved out of one without landing in another")
 	}
@@ -436,25 +433,25 @@ func TestFieldClaimCheckAcceptsRealFields(t *testing.T) {
 		module string
 		text   string
 	}{
-		"byoc Database.cluster_id": {"byoc",
-			"Capture `cluster_id` from the database response."},
-		"account Tenant.plan_expires_at": {"byoc",
+		"managed Database.branch_count": {"managed",
+			"Read `branch_count` from the database response."},
+		"account Tenant.plan_expires_at": {"managed",
 			"The tenant carries `plan_expires_at`."},
 		"cp Task.task_id": {"controlplane",
 			"Read `task_id` from the controlplane task response."},
-		"config current_profile": {"byoc",
+		"config current_profile": {"managed",
 			"The config file's `current_profile` key selects a profile."},
 		// Named for what it actually is, which is a yaml key equalling
 		// its json key. The gate has no notion of output format — it
-		// scans backticked underscore-bearing tokens — and cluster_id
+		// scans backticked underscore-bearing tokens — and branch_count
 		// resolves from a json tag, so this cannot fail if yaml/json
 		// equality ever breaks; that is pinned live by
 		// TestProfileShowYAMLUsesTheSameKeysAsJSON instead. It replaced
 		// a `hascreds` case that was vacuous: fieldClaimRe requires an
 		// underscore, so `hascreds` was never a claim this gate checks
 		// and it passed regardless of the truth universe.
-		"a json tag claimed in yaml prose": {"byoc",
-			"Under -o yaml the same object carries `cluster_id`."},
+		"a json tag claimed in yaml prose": {"managed",
+			"Under -o yaml the same object carries `branch_count`."},
 	}
 
 	for name, tc := range cases {
@@ -470,10 +467,10 @@ func TestFieldClaimCheckAcceptsRealFields(t *testing.T) {
 }
 
 // TestFieldClaimCheckIsModuleScoped proves the scope actually bites:
-// controlplane's genuine task_id must fail in a byoc-scoped section and pass in a
+// controlplane's genuine task_id must fail in a managed-scoped section and pass in a
 // controlplane-scoped one. A check whose scoping did nothing would pass both.
 // patroni_port is the right example rather than task_id: it is a real
-// field on controlplane's DatabaseNodeSpec, absent from every byoc struct, and —
+// field on controlplane's DatabaseNodeSpec, absent from every managed struct, and —
 // unlike task_id — it is not a noEnvelopeSentinel, so this check
 // genuinely owns it. It is also one of the two ROADMAP.md rows that
 // made this scoping visible in the first place.
@@ -485,8 +482,8 @@ func TestFieldClaimCheckIsModuleScoped(t *testing.T) {
 		t.Fatalf("controlplane's real patroni_port was flagged in controlplane scope: %v", got)
 	}
 	if got := checkFieldNameClaims(t, "fixture.md",
-		docSection{module: "byoc", text: claim}); len(got) == 0 {
-		t.Fatal("controlplane's patroni_port was accepted in byoc scope — the " +
+		docSection{module: "managed", text: claim}); len(got) == 0 {
+		t.Fatal("controlplane's patroni_port was accepted in managed scope — the " +
 			"module scoping is not doing anything")
 	}
 }
@@ -494,12 +491,12 @@ func TestFieldClaimCheckIsModuleScoped(t *testing.T) {
 // TestFieldClaimCheckStarfleetScopeExists proves the new "starfleet" scope is
 // real rather than merely accepted by moduleSections: it has its own
 // struct universe (scopeSourceDirs' "starfleet" entry), inherited from the
-// deleted account fold rather than borrowed from byoc's. `client_id`
+// deleted account fold rather than borrowed from managed's. `client_id`
 // is a real field on the generated account API's ClientSecretJSONBody
 // (internal/starfleet/account/api/client.gen.go) and must pass in cloud
 // scope; controlplane's patroni_port, absent from starfleet's struct universe, must
 // still fail there — the same asymmetry
-// TestFieldClaimCheckIsModuleScoped proves for byoc vs cp. Until
+// TestFieldClaimCheckIsModuleScoped proves for managed vs cp. Until
 // scopeSourceDirs gains a "starfleet" key this fails with "no source dirs
 // registered for module scope", not a false negative.
 //
@@ -577,7 +574,7 @@ func TestStarfleetScopeReachesTheAccountPackage(t *testing.T) {
 // the one opt-out rather than growing its own. Both verbs must work:
 // deliberately-wrong for a sentence documenting a field's absence, and
 // correct-for where the field is real under another module's scope —
-// which is the ROADMAP.md case, a byoc-scoped planning file naming
+// which is the ROADMAP.md case, a starfleet-scoped planning file naming
 // genuine cp fields.
 func TestFieldClaimCheckHonoursBothMarkerVerbs(t *testing.T) {
 	t.Run("deliberately-wrong", func(t *testing.T) {
@@ -585,7 +582,7 @@ func TestFieldClaimCheckHonoursBothMarkerVerbs(t *testing.T) {
 			"<!-- doc-gate: deliberately-wrong token_exists — this " +
 			"sentence documents the field's absence -->"
 		if got := checkFieldNameClaims(t, "fixture.md",
-			docSection{module: "byoc", text: fixture}); len(got) != 0 {
+			docSection{module: "managed", text: fixture}); len(got) != 0 {
 			t.Fatalf("the marker did not clear the claim: %v", got)
 		}
 	})
@@ -595,14 +592,14 @@ func TestFieldClaimCheckHonoursBothMarkerVerbs(t *testing.T) {
 			"<!-- doc-gate: correct-for controlplane patroni_port — a real field " +
 			"on controlplane's DatabaseNodeSpec -->"
 		if got := checkFieldNameClaims(t, "fixture.md",
-			docSection{module: "byoc", text: fixture}); len(got) != 0 {
+			docSection{module: "managed", text: fixture}); len(got) != 0 {
 			t.Fatalf("the marker did not clear the claim: %v", got)
 		}
 	})
 
 	t.Run("unannotated control", func(t *testing.T) {
 		if got := checkFieldNameClaims(t, "fixture.md",
-			docSection{module: "byoc",
+			docSection{module: "managed",
 				text: "The node spec carries `patroni_port`."},
 		); len(got) != 1 {
 			t.Fatalf("want exactly 1 violation without a marker, got "+

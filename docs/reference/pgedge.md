@@ -3,7 +3,7 @@
 This page lists the usage, description and declared flags for the root
 command and every top-level command. It covers what sits outside the
 modules. The module trees have their own pages:
-[starfleet](starfleet.md), [starfleet byoc](starfleet-byoc.md),
+[starfleet](starfleet.md),
 [starfleet managed](starfleet-managed.md) and
 [controlplane](controlplane.md).
 
@@ -224,8 +224,8 @@ Print the AI-agent reference
 pgedge llms
 pgedge llms inspect
 pgedge llms starfleet
-pgedge llms starfleet byoc
-pgedge llms starfleet byoc database mcp
+pgedge llms starfleet managed
+pgedge llms starfleet managed database mcp
 ```
 
 ### pgedge profile

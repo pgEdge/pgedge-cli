@@ -48,7 +48,6 @@ type product struct{ name, prefix string }
 
 var products = []product{
 	{name: "account", prefix: "/account/v1/"},
-	{name: "byoc", prefix: "/byoc/v1/"},
 	{name: "managed", prefix: "/managed/v1/"},
 }
 

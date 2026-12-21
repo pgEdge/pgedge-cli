@@ -2,13 +2,12 @@
 
 This page lists the usage, description and declared flags for the
 starfleet module's account-level commands: authentication, API
-clients, invites, memberships and tenants. The module's two
-infrastructure sub-trees have their own pages:
-[starfleet byoc](starfleet-byoc.md) and
+clients, invites, memberships and tenants. The module's managed
+infrastructure sub-tree has its own page:
 [starfleet managed](starfleet-managed.md).
 
 The connection flags declared on `pgedge starfleet` are inherited by
-every command in the tree, the two sub-trees included: one product
+every command in the tree, the managed sub-tree included: one product
 means one connection, and a single `pgedge starfleet auth login` serves
 them all. Global flags are declared on the root command and listed on
 the [pgedge reference page](pgedge.md).
@@ -38,7 +37,6 @@ Manage pgEdge Starfleet
 
 ```
 pgedge starfleet auth login
-pgedge starfleet byoc cluster list
 pgedge starfleet managed database list
 ```
 
@@ -61,7 +59,7 @@ Call any Starfleet API path over the module's connection
 **Example:**
 
 ```
-pgedge starfleet api GET /byoc/v1/clusters
+pgedge starfleet api GET /account/v1/tenants
 pgedge starfleet api GET /managed/v1/databases --query limit=5 -o json
 pgedge starfleet api POST /managed/v1/databases --data @spec.json --dry-run
 ```

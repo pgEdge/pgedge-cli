@@ -36,7 +36,5 @@ Pick the walkthrough for the product you use:
 
 - [Creating Your First pgEdge Starfleet Managed Database](managed/quickstart.md):
   pgEdge runs the database for you.
-- [Creating Your First pgEdge Starfleet BYOC Database](byoc/quickstart.md):
-  the database runs in your own cloud account.
 - [Creating Your First Control Plane Database](controlplane/quickstart.md):
   you run the Control Plane and the database on your own hosts.

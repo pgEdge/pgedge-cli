@@ -8,9 +8,10 @@ reviews:
   path_filters:
     - "!internal/**/api/client.gen.go"
     - "!openapi/account.yaml"
-    - "!openapi/byoc.yaml"
     - "!openapi/managed.yaml"
     - "!openapi/control-plane.json"
+    # Deleted with BYOC; reviewing its removal is pointless.
+    - "!internal/starfleet/byoc/**"
   tools:
     golangci-lint:
       enabled: true

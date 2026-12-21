@@ -50,7 +50,7 @@ first column. The server generates that ID, so read it from the output.
 
 Both reads return the whole result in one response, and each takes
 only the global flags. `task list --limit` is the module's only paging
-flag, and `--offset` exists on no command. byoc and managed print a
+flag, and `--offset` exists on no command. managed prints a
 line beginning `Showing first` to `stderr` when a page comes back full.
 controlplane prints that line on no read, so a full page may or may not
 be the whole result. To read every page of `task list`, pass `--all`
@@ -406,9 +406,39 @@ behave in ways specific to controlplane:
 ## Running Schema Migrations
 
 A self-hosted Control Plane database has three nodes by default, and
-Spock replicates it too. The DDL replication section of
-[Schema migrations on a BYOC database](../byoc/schema-migrations.md#ddl-replication)
-therefore applies to it, just as it does to a multi-node BYOC database.
+Spock replicates it. The Control Plane turns on Spock's DDL
+replication, so a CREATE TABLE or ALTER TABLE applied through one
+node's connection string reaches the other nodes.
+
+A database spec's `postgresql_conf` can turn DDL replication off.
+Before a migration, run this through each node's connection string,
+and expect `on` from every node:
+
+    SHOW spock.enable_ddl_replication;
+
+If a node answers `off`, the schema change stays on the node that ran
+it. Turning the setting on has prerequisites: the schema must match
+on every node, and existing tables must be in the default replication
+set. The
+[automatic DDL replication page](https://docs.pgedge.com/platform/managing/autoddl)
+covers both.
+
+Some statements stay on the node that ran them, even with DDL
+replication on:
+
+- CREATE DATABASE, ALTER DATABASE and DROP DATABASE.
+- ALTER SYSTEM.
+- ALTER TABLE ... DETACH CONCURRENTLY.
+- CREATE INDEX ... CONCURRENTLY.
+- CREATE TABLE AS replicates the statement and not the rows, so each
+  node runs the SELECT again and can end up with different data.
+
+DROP TABLE and CREATE TABLE AS can break replication on a database
+that is already serving traffic, so run them in a maintenance window.
+The
+[automatic DDL replication page](https://docs.pgedge.com/platform/managing/autoddl)
+covers the rest. After a migration, read the schema back through a node
+the migration did not run against.
 
 ## Next Steps
 

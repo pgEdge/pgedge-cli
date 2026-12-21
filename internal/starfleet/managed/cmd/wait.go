@@ -13,15 +13,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// This mirrors internal/starfleet/byoc/cmd/wait.go on purpose: the API
-// serves one task resource under both prefixes, `GET /managed/v1/tasks`
-// and `GET /byoc/v1/tasks` take the same seven query parameters, and
-// both answer the same `Task` schema. Both copies have the
-// unreadable-2xx guard and instant ranking. The age floor and the
-// degraded warning are managed-only, because byoc refuses the write
-// when the pre-mutation read fails and so needs no floor. Sharing the
-// code needs a generics or interface seam over each module's generated
-// `*api.ClientWithResponses`, which one caller cannot shape.
+// The wait has the unreadable-2xx guard and instant ranking, plus an
+// age floor and a degraded warning for when the pre-mutation read
+// fails.
 
 // taskListLookback bounds how many recent tasks newestSubjectTask
 // requests. The API returns tasks newest-first, so a subject's newest
@@ -66,9 +60,8 @@ func newestSubjectTask(
 	// A caller with no deadline gets requestBound(): the --timeout in
 	// force, or 30 seconds when it is 0. captureTaskBaseline calls on
 	// context.Background(), so without this a hung baseline read under
-	// --timeout 0 would outlive --wait-timeout. byoc's
-	// newestSubjectTaskID and controlplane's followPollTimeout answer
-	// the same hazard the same way.
+	// --timeout 0 would outlive --wait-timeout. controlplane's
+	// followPollTimeout answers the same hazard the same way.
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, requestBound())
@@ -496,8 +489,8 @@ func trackMutation(
 // wait.
 //
 // A failed read does not fail the mutation: the caller asked for the
-// write, not a task list, and byoc's choice to propagate is a tradeoff
-// rather than the obviously right one. It leaves an age floor instead,
+// write, not a task list, and propagating would be a tradeoff rather
+// than the obviously right choice. It leaves an age floor instead,
 // so a stale task is refused and the wait either finds the real task
 // or times out saying why.
 func captureTaskBaseline(

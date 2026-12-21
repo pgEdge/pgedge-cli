@@ -10,8 +10,7 @@ jobs:
   beside a database. The MCP server gives the agent a query interface
   over that database. The CLI takes part only at deploy time.
 
-Both jobs apply to the two editions of pgEdge Starfleet, pgEdge
-Starfleet Managed and pgEdge Starfleet BYOC, and to the self-hosted
+Both jobs apply to pgEdge Starfleet Managed and to the self-hosted
 Control Plane.
 
 ## Letting an Agent Drive the CLI
@@ -39,13 +38,13 @@ read it needs next.
 `pgedge llms <module>` prints one module's index. The index covers what
 holds across the module, then a Pages table routes to one page per
 resource. A page's path is its command's path: for example,
-`pgedge llms starfleet byoc cluster` documents
-`pgedge starfleet byoc cluster` and its commands.
+`pgedge llms starfleet managed backup` documents
+`pgedge starfleet managed backup` and its commands.
 
 The `database` page routes once more, to its sub-resources, such as
 `pgedge llms starfleet managed database mcp`. The `starfleet` module
-carries two product sub-trees, `byoc` and `managed`, and each has an
-index of its own. An agent reaches any command in three short reads.
+carries one product sub-tree, `managed`, and it has an index of its
+own. An agent reaches any command in three short reads.
 A sub-resource of a product sub-tree takes four. At each step the agent
 loads only the resource it is working on.
 
@@ -61,7 +60,7 @@ because it describes the binary that is installed.
 
 ### Installing the Agent Skills
 
-pgEdge ships five agent skills, one for orientation and one for each
+pgEdge ships four agent skills, one for orientation and one for each
 product area. They follow the Agent Skills open standard. One command
 installs them for your user and detects your agent:
 
@@ -91,7 +90,7 @@ lets an agent conclude.
 The MCP server runs beside a Postgres database and gives an LLM a
 query interface over it. The server is read-only unless you grant more.
 The commands that deploy one depend on the product, and each of the
-three below has its own recipe.
+two below has its own recipe.
 
 ### Deploying on a Managed Database
 
@@ -105,20 +104,6 @@ names `mcp update` as the fix. The
 [Deploy managed services](managed/services.md) page covers every
 configuration flag. It also says which flags the API treats as
 secrets, and exactly what a wait proves.
-
-### Deploying on a BYOC Database
-
-The commands read the same. The service runs on the cluster's own nodes
-in your cloud account, so your own networking stands in front of its
-endpoint:
-
-    pgedge starfleet byoc database mcp deploy <database-id> --wait
-
-On a multi-node cluster, pass `--target-nodes`, because the CLI refuses
-to choose the placement. The [Deploy BYOC services](byoc/services.md)
-page covers placement and the configuration flags. It also covers the
-regional ingress a private cluster needs before anything outside the
-VPC can reach the service.
 
 ### Deploying on a Self-Hosted Control Plane
 
@@ -152,22 +137,16 @@ On the Control Plane, you configure a service through the spec's
 [Manage Control Plane databases](controlplane/databases.md) page covers
 reading a service back.
 
-On Managed and BYOC, an MCP client needs two values. Both come from a
+On Managed, an MCP client needs two values. Both come from a
 read of a single database, so take neither from the deploy output.
 
-The endpoint is the first value, and the two products report it in
-different ways. The following table shows where each one leaves it:
-
-| Product | The URL to give the client |
-|---|---|
-| Managed | The service's `uri`, exactly as reported. It already carries the version segment, so it reads `https://<domain>/mcp/v1`. |
-| BYOC | ENDPOINT is a bare origin, so append `/mcp/v1` to it. |
+The endpoint is the first value. Give the client the service's `uri`,
+exactly as reported. It already carries the version segment, so it
+reads `https://<domain>/mcp/v1`.
 
 Take that value from the API, because the platform chooses the path
 segment. On Managed, `service list`, `service get` and `database get`
-all print it as ENDPOINT, and `-o json` carries the field itself. On
-BYOC, the CLI builds ENDPOINT for the table from the service's domains.
-Under `-o json`, a script builds the same locator from the raw fields.
+all print it as ENDPOINT, and `-o json` carries the field itself.
 
 The bearer token is the second value. It holds one of three things:
 
@@ -209,7 +188,7 @@ Each agent keeps its MCP client configuration in its own place, and its
 own documentation names that place. Every agent's configuration holds
 the same two entries:
 
-- the URL from the table above, as a streamable-HTTP MCP server.
+- the endpoint URL from above, as a streamable-HTTP MCP server.
 - an `Authorization` header carrying `Bearer` and the token.
 
 The transport wants an `Accept` header naming both JSON and the event
@@ -226,13 +205,14 @@ may still be unable to answer. On Managed, the endpoint returns 503 for
 a while after the deploy. During that window, the service `state` field
 already reads `running`.
 
-A successful `initialize` call is the true readiness signal. Both
-services pages carry a `curl` recipe that makes one. Point the agent at
+A successful `initialize` call is the true readiness signal. The
+[Deploy managed services](managed/services.md) page carries a `curl`
+recipe that makes one. Point the agent at
 the server when that call succeeds, and ignore the deploy's return.
 
 ## Setting Query Limits and Write Access
 
-Managed and BYOC deploy the same server, and it behaves as follows.
+On Managed, the server behaves as follows.
 
 The query tool takes a `limit` and an `offset` to continue from. The
 `limit` defaults to 100 rows and tops out at 1000. The server appends
@@ -247,7 +227,7 @@ off the truncation notice with it. A column name or an alias such as
 `unlimited` counts. An agent should pass `limit` as a parameter, and
 keep the clause out of the SQL.
 
-Write access is off by default. On Managed and BYOC, `--allow-writes`
+Write access is off by default. On Managed, `--allow-writes`
 grants the LLM insert, update and delete access through the query tool.
 
 ## Next Steps
@@ -256,9 +236,6 @@ These pages cover the next tasks:
 
 - The [Deploy managed services](managed/services.md) page covers
   deploying and configuring an MCP server on a managed database.
-- The [Deploy BYOC services](byoc/services.md) page covers the same on
-  a BYOC database. Enough differs there that a Managed recipe needs
-  changes before it works.
 - The [Manage Control Plane databases](controlplane/databases.md) page
   covers declaring services in a Control Plane database spec.
 - The [Getting started](getting-started.md) page covers installing the

@@ -29,7 +29,7 @@
 # here on the strength of the gate staying green.
 set -eu
 
-GENERATED='internal/(starfleet/(account|byoc|managed)|controlplane)/api/'
+GENERATED='internal/(starfleet/(account|managed)|controlplane)/api/'
 
 RAW="${1:-coverage.raw.out}"
 FILTERED="${2:-coverage.out}"

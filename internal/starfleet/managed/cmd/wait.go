@@ -217,7 +217,14 @@ func getTaskByID(
 	}
 
 	tasks := resp.JSON200
-	if tasks == nil || len(*tasks) == 0 {
+	// Not ExitNotFound: pollTask retries that, and an unreadable 2xx
+	// would then spin to --wait-timeout.
+	if tasks == nil {
+		return nil, newExitError(fmt.Sprintf(
+			"get task: HTTP %d carried no readable task list",
+			resp.StatusCode()), ExitGeneral)
+	}
+	if len(*tasks) == 0 {
 		return nil, newExitError(
 			fmt.Sprintf("task %q not found", taskID), ExitNotFound)
 	}

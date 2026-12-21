@@ -126,3 +126,23 @@ func TestPostgRESTKeyRevokeJSONPrintsTheTask(t *testing.T) {
 		t.Errorf("stdout %q does not carry the task", out)
 	}
 }
+
+// An unreadable task read ends the wait at once, rather than being
+// retried as a task not yet listed until --wait-timeout.
+func TestPostgRESTKeyWaitStopsOnAnUnreadableTaskRead(t *testing.T) {
+	url := testsupport.NewAuthedServer(t,
+		func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/managed/v1/tasks" {
+				w.Header().Set("Content-Type", "text/plain")
+				_, _ = w.Write([]byte("ok"))
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(withTask("")))
+		})
+	rt, out, _ := testsupport.NewRuntime(t, "", "text")
+	err := runAuthed(t, rt, out, url, "database", "postgrest", "key",
+		"revoke", testDatabaseID, testKeyID, "--force", "--wait",
+		"--wait-timeout", "30")
+	wantExit(t, err, ExitGeneral, "no readable task list")
+}

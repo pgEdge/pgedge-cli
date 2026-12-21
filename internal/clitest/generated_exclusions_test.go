@@ -58,7 +58,9 @@ func goFilesMatching(t *testing.T, what string, keep func(base string) bool) []s
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == ".git" {
+			// As the go tool does: .git, and .claude/worktrees, whose
+			// checkouts of other branches are not this tree.
+			if fpath != root && strings.HasPrefix(d.Name(), ".") {
 				return filepath.SkipDir
 			}
 			return nil

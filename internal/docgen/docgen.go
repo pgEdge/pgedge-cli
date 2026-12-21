@@ -9,10 +9,10 @@
 //
 // Only the text between the markers is generated (one row cut here):
 //
-//	<!-- BEGIN GENERATED: pgedge starfleet byoc cluster list -->
-//	##### pgedge starfleet byoc cluster list
+//	<!-- BEGIN GENERATED: pgedge starfleet managed database list -->
+//	##### pgedge starfleet managed database list
 //
-//	**Usage:** `pgedge starfleet byoc cluster list [flags]`
+//	**Usage:** `pgedge starfleet managed database list [flags]`
 //
 //	List clusters
 //

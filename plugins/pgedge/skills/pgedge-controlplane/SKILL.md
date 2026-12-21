@@ -10,7 +10,7 @@ description: >-
   controlplane, controlplane cluster, controlplane database,
   controlplane host, controlplane task, self-hosted pgEdge, cluster
   init, cluster join, switchover, failover. For pgEdge Starfleet
-  databases use the pgedge-byoc or pgedge-managed skill.
+  databases use the pgedge-managed skill.
 ---
 
 # pgEdge Control Plane Skill

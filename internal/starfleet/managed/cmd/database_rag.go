@@ -364,8 +364,6 @@ func requireFlags(cmd *cobra.Command, names []string) error {
 // reconfigured service's omitted keys; a write classified as new must
 // still supply both. Verified on 2026-08-06: `rag update --top-n 5`
 // without keys succeeds on a deployed service.
-//
-// byoc decides from its stored services instead.
 func existingRAGConfig(db *api.ManagedDatabase) api.RAGServiceConfig {
 	svc := findService(db, api.Rag)
 	if svc == nil || svc.RagConfig == nil {
@@ -415,7 +413,7 @@ func applyRAGFlags(
 	if f.Changed("pipeline-config") {
 		// Every way this file can be unusable (absent, unreadable,
 		// unparseable, structurally invalid) is ExitUsage, as in
-		// controlplane's spec loader and byoc's structured-flag parsers:
+		// controlplane's spec loader:
 		// nothing was sent and the fix is in what the caller typed. Read
 		// and parse errors share it, so one mistake never gets two codes.
 		data, readErr := os.ReadFile(opts.pipelineConfigPath)

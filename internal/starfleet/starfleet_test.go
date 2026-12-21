@@ -82,7 +82,7 @@ func TestCommandBuilds(t *testing.T) {
 	// reachable from the one root; a missing AddCommand would otherwise
 	// only surface in the generated reference.
 	for _, want := range []string{"auth", "doctor", "tenant", "client",
-		"invite", "membership", "byoc", "managed"} {
+		"invite", "membership", "managed"} {
 		found := false
 		for _, sub := range c.Commands() {
 			if sub.Name() == want {

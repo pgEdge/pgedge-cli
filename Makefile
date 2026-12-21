@@ -16,7 +16,7 @@ CONTROLPLANE_VERSION    ?= dev
 
 LDFLAGS := -ldflags "-X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).BuildDate=$(DATE) -X $(PKG_STARFLEET).Version=$(STARFLEET_VERSION) -X $(PKG_CONTROLPLANE).Version=$(CONTROLPLANE_VERSION)"
 
-.PHONY: build test test-evals test-scripts test-integration test-integration-lifecycle test-inspect-live lint lint-docs clean generate docs docs-check build-all build-one notice vendor-spec vendor-spec-check
+.PHONY: build test test-evals test-scripts test-inspect-live lint lint-docs clean generate docs docs-check build-all build-one notice vendor-spec vendor-spec-check
 
 build:
 	go build $(LDFLAGS) -o $(BINARY) ./cmd/pgedge
@@ -51,12 +51,6 @@ test-scripts:
 	sh test/third_party_licenses_test.sh
 	sh test/doc_sources_entry_test.sh
 
-# Integration tests against a live API. Requires a configured profile
-# (PGEDGE_INTEGRATION_PROFILE, default "dev") in ~/.pgedge/cli/config.yaml.
-# Excluded from `make test` — these hit the network.
-test-integration:
-	PGEDGE_INTEGRATION=1 go test ./test/integration/ -v -count=1
-
 # Every inspect analysis through the built binary against a real
 # Postgres pair from test/inspectlive/compose.yaml, cell values checked
 # against rows the suite creates. The unit tests answer SQL from a
@@ -71,16 +65,6 @@ test-inspect-live:
 	PGEDGE_INSPECT_LIVE=1 PGEDGE_INSPECT_LIVE_PG_VERSION=$(PG_VERSION) \
 	    go test ./test/inspectlive/ -v -count=1 -timeout 15m $(GOTESTFLAGS); \
 	    rc=$$?; docker compose -f test/inspectlive/compose.yaml down -v; exit $$rc
-
-# Build-up/tear-down suite: creates REAL cloud infrastructure, costs
-# money, and takes 40-90 minutes. Needs
-# PGEDGE_INTEGRATION_CLOUD_ACCOUNT_ID set to a cloud account you own.
-# -timeout 3h because the Go default of 10m would kill the run
-# mid-provision and leak the infrastructure it had created.
-test-integration-lifecycle:
-	PGEDGE_INTEGRATION=1 PGEDGE_INTEGRATION_LIFECYCLE=1 \
-		go test ./test/integration/ -run TestBYOCLifecycle \
-		-v -count=1 -timeout 3h
 
 lint:
 	@scripts/lint-version.sh

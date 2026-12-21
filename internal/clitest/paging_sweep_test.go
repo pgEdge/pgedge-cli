@@ -16,8 +16,8 @@ import (
 
 // Per-module fixtures cannot see the modules they are not in. With
 // tests in internal/starfleet/managed/cmd only, deleting the whole
-// validation block from `byoc ingress list`, or inventing a ceiling
-// in `controlplane task list`, left the entire suite green: fifteen of
+// validation block from another module's list verb, or inventing a
+// ceiling in `controlplane task list`, left the entire suite green: fifteen of
 // the twenty-one call sites were unprotected.
 //
 // The gate walks the LIVE command tree, so a list verb added tomorrow
@@ -30,8 +30,7 @@ import (
 // An allowlist rather than a per-verb assertion, because the property
 // being protected is a negative one: a ceiling must exist ONLY where
 // the vendored spec declares a maximum. managed.yaml declares some;
-// byoc.yaml, account.yaml and
-// control-plane.json declare none anywhere.
+// account.yaml and control-plane.json declare none anywhere.
 //
 // This map does not certify itself. TestPagingCeilingsAreSpecDerived
 // (paging_ceiling_spec_test.go) walks all four specs and fails if the
@@ -65,10 +64,10 @@ var pagingCeilings = map[string]pagingCeiling{
 // message match, where an unfilled required flag yields "required
 // flag(s) not set" and refusedTheFlag returns false.
 //
-// Twelve is the tally at the time of writing (7 byoc, 4 managed,
-// 1 cp) -- `database branch list` is the fourth managed one. A new
-// paging verb raises it; nothing may lower it without saying why.
-const pagingFloorVerbs = 12
+// Five is the tally at the time of writing (4 managed, 1 cp); it was
+// twelve until the byoc sub-tree's seven left. A new paging verb
+// raises it; nothing may lower it without saying why.
+const pagingFloorVerbs = 5
 
 // pagingArgOverrides replace the generic argument synthesis for verbs
 // it cannot satisfy.

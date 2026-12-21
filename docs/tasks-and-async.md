@@ -9,12 +9,11 @@ should wait.
 
 ## The wait flags
 
-Four flags appear on every asynchronous command in all three modules:
+Four flags appear on every asynchronous command in both modules:
 
 - `--wait` blocks until the operation's task reaches a terminal state,
-  printing one status line per poll to `stderr`. In byoc and managed
-  it then reads the resource until it reaches the write's end status,
-  except on byoc ingress writes, where the task is all it waits for.
+  printing one status line per poll to `stderr`. In managed it then
+  reads the resource until it reaches the write's end status.
 - `--follow` blocks the same way but streams the task's step messages
   instead of bare status lines, one line per step transition.
 - `--wait-timeout` bounds the wait, in seconds.
@@ -24,7 +23,6 @@ The defaults and the bounds each module applies:
 
 | Module | `--wait-timeout` | `--wait-interval` | Effect on `--follow` |
 |---|---|---|---|
-| byoc | 600 | 5 | Both flags apply, as they do to `--wait` |
 | managed | 600 | 5 | Both flags apply, as they do to `--wait` |
 | controlplane | 600 | 3 | Neither flag applies. See below |
 
@@ -68,13 +66,13 @@ Exit 3 does not mean the command is safe to repeat. The write already
 reached the server, and the task is probably still running. Read the
 resource, or the task, before retrying anything.
 
-Under `-o json`, a byoc or managed mutating command writes either
+Under `-o json`, a managed mutating command writes either
 nothing at all or the resource as it stood when the request was
 accepted. The writes whose API answer carries no body produce nothing,
-in every output format: every `delete`, plus byoc `database restore`
-and `rotate-password` and managed `database resize` and
-`rotate-password`. The rest write the accepted resource and never
-refresh it, so a failed create still shows the status it had on
+in every output format: every `delete`, plus managed `database resize`,
+`rotate-password` and both PostgREST `key revoke` commands. The rest
+write the accepted resource and never refresh it, so a failed create
+still shows the status it had on
 acceptance, carries no error, and prints `stdout` that is
 byte-identical whether the task succeeds or fails. Either way, gate on
 the exit code, or on a separate `task get`, and not on that object.
@@ -86,25 +84,15 @@ which successes print nothing more generally.
 ## Which writes are asynchronous
 
 Every command below spawns a task and accepts `--wait` and `--follow`.
-Every read is synchronous, and so are the byoc metadata resources
-(`ssh-key`, `cloud-account` and `cluster share`) and both Starfleet
-modules' metadata-only `database update`. None of those carries either
-flag. byoc `cluster update` is asynchronous while byoc `database
-update` is not, because the first changes infrastructure and the
-second only changes a record.
+Every read is synchronous, and so is managed's metadata-only
+`database update`. Neither carries either flag.
 
 The asynchronous commands in each module:
 
 | Module | Asynchronous commands |
 |---|---|
-| byoc | `cluster create/update/delete`, `database create/delete/restore/rotate-password`, `database mcp/rag/postgrest deploy` and `update`, `database service remove`, `ingress create/delete`, `backup-store create/delete` |
 | managed | `database create/delete/resize/rotate-password`, `backup create/restore`, `database branch create/delete`, `database allowlist add/remove/set/open/clear`, `database mcp/rag/postgrest deploy` and `update`, `database mcp/rag apply`, `database service remove` |
 | controlplane | `database create/update/delete/restore/upgrade`, `database node backup/switchover/failover`, `database instance start/stop/restart`, `host remove`, `task cancel` |
-
-byoc `backup create` looks asynchronous and is not served by a wait
-flag. It spawns no task the API exposes: the work runs through the
-Control Plane, the response carries no body, and there is nothing to
-poll from this CLI.
 
 managed `backup create` waits on the backup record, not on a task.
 The write does spawn a task, but that task reaches its terminal state
@@ -128,8 +116,8 @@ honestly for each managed write:
 | `backup create` | `--wait`, which reads the backup record, not the task. |
 | `backup restore` | `--wait`, `--follow` or `task get`. |
 
-A succeeded task does not say which status resulted, so a byoc or
-managed `--wait` reads the status after the task. It ends at exit status 1
+A succeeded task does not say which status resulted, so a managed
+`--wait` reads the status after the task. It ends at exit status 1
 unless that status is the end status the write aims for.
 
 A restore is the case where the task carries the answer. The API
@@ -140,38 +128,26 @@ error from the command, so a script sees it only through `--wait`,
 `--follow` or `task get`.
 
 What `--wait` reports first on a services write is that write's task,
-found by subject the way every byoc and managed wait finds one. It
+found by subject the way every managed wait finds one. It
 then waits for the database to be `available`, but that
 status is the wrong question on its own. A failure that touched only
 the service leaves the database `available`, which is the same status
 a clean write produces. On managed a service that
-failed to roll out then reads `state: failed`. On BYOC a failed
-deploy records no `state` at all, so the entry keeps whatever an
-earlier write stored, or none. A failure that reached wider leaves
-the database `degraded`. So `available` after a services write does
-not mean the services came up. Take the task from `--wait`, then read
-the service's own `state`.
+failed to roll out then reads `state: failed`. A failure that reached
+wider leaves the database `degraded`. So `available` after a services
+write does not mean the services came up. Take the task from `--wait`,
+then read the service's own `state`.
 
-A service's `state` field is not a readiness signal in either module.
-It reads `running` as soon as the deploy completes, while the server
-itself is still answering 503. On BYOC the platform records the value
-when a write succeeds and does not refresh it afterward, so it
-reports on the last successful write rather than on the service now. Its one
-useful value is `failed`, and a `running` one proves nothing. To know
-a deployed service is ready, ask the service, and retry until it
-answers.
+A service's `state` field is not a readiness signal. It reads
+`running` as soon as the deploy completes, while the server itself is
+still answering 503. Its one useful value is `failed`, and a `running`
+one proves nothing. To know a deployed service is ready, ask the
+service, and retry until it answers.
 
 `backup create` on managed never moves the database's status, so
 polling the database's status after one proves nothing at all: it
 reads `available` immediately and always. Its `--wait` reads the
 backup record instead.
-
-byoc's `--wait` ends on the resource's status as managed's does: a
-create, update, restore or rotation at `available`, a delete when the
-resource answers not found, and any other settled status at exit
-status 1 naming it. Its ingress `create` and `delete` are the
-exception, where the task is the signal. The one byoc write with no
-task at all is `backup create`, above.
 
 The Control Plane is simpler. Every asynchronous command takes
 `--wait` and `--follow`, and the task is the signal for all of them.
@@ -185,7 +161,7 @@ there is nothing to discover. Two commands word that line differently:
 `host remove` prints `Host removal task <id> accepted (<status>).`
 and `task cancel` prints `Cancellation of task <id> requested.`
 
-No byoc or managed response carries a task identifier at all. Waiting
+No managed response carries a task identifier at all. Waiting
 there discovers the task by subject instead: before sending the write,
 the CLI reads the subject's newest task, and then tracks the first
 task that is not that one. That capture is also why `--wait` on the
@@ -193,14 +169,10 @@ mutating command beats running `task wait` afterward: it is tracking
 the task from before the write, where `task wait` needs an ID that may
 not have appeared yet.
 
-The two modules differ in what happens when that pre-mutation read
-fails:
-
-- byoc refuses the write. The read failed, so the write is not sent.
-- managed sends the write anyway, because you asked to write and not
-  to read a task list, and falls back to an age floor: only a task
-  created at or after the moment of the failed read, less a one-minute
-  margin, is accepted as this write's.
+When that pre-mutation read fails, managed sends the write anyway,
+because you asked to write and not to read a task list, and falls back
+to an age floor: only a task created at or after the moment of the
+failed read, less a one-minute margin, is accepted as this write's.
 
 That margin covers the API's one-second timestamp resolution and any
 clock skew between your machine and the server. If the real task never
@@ -212,20 +184,19 @@ you see it after a write that plainly succeeded.
 ## Inspecting a task afterward
 
 Every module has a `task` group, and tasks are scoped per product: a
-managed task is not visible under `pgedge starfleet byoc task`, and
-neither is visible from `controlplane`. Reach for one of these groups
+managed task is not visible from `controlplane`. Reach for one of these groups
 when no wait flag was passed, when the operation was someone else's,
 or when a wait ended in a timeout.
 
-In byoc and managed the group is `list`, `get` and `wait`:
+In managed the group is `list`, `get` and `wait`:
 
     pgedge starfleet managed task list --subject-id <database-id>
     pgedge starfleet managed task get <task-id>
-    pgedge starfleet byoc task wait <task-id> --follow
+    pgedge starfleet managed task wait <task-id> --follow
 
 `task list` takes `--subject-id`, `--subject-kind`, `--name`,
 `--status`, `--limit` and `--offset`, and returns tasks newest first.
-In both modules the SUBJECT column reads `<kind>/<id>` rather than a
+The SUBJECT column reads `<kind>/<id>` rather than a
 bare ID, and the CREATED column carries a date with no time, so two
 tasks on one subject minutes apart look alike in the list. Use `task
 get` for the full timestamps.
@@ -258,7 +229,7 @@ command writes the resource as it stood on acceptance. When a script
 needs the outcome as data rather than as an exit code, read it from
 `task get` or `task wait`.
 
-`task get` is also where a failed byoc or managed operation explains
+`task get` is also where a failed managed operation explains
 itself. Text output prints the summary row, the full timestamps, the
 newest step with its status and progress, and the failure reason on a
 line of its own. `-o json` carries the whole per-step trace, of which

@@ -9,8 +9,8 @@ profiles:
       client_id: xxxx
       client_secret: xxxx
       # `starfleet:` is the only name for this section: one product,
-      # one credential. The byoc and managed command groups read it
-      # too — they have no credential section of their own.
+      # one credential. The managed command group reads it too — it
+      # has no credential section of its own.
   staging:
     controlplane:
       base_url: https://cp.staging.internal:8443

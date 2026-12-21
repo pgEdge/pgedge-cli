@@ -325,7 +325,8 @@ func TestMutatingVerbCountIsSane(t *testing.T) {
 	// 79 -> 81: managed `database postgrest key create` and `revoke`.
 	// 81 -> 84: managed `database branch postgrest key create`,
 	// `revoke` and `branch postgrest update`.
-	const census = 84
+	// 84 -> 53: the byoc sub-tree's 31 removed.
+	const census = 53
 	if annotated != census {
 		t.Errorf("%d annotated mutating commands, want exactly %d. If "+
 			"you added or removed a verb, update this number in the "+

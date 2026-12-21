@@ -471,7 +471,7 @@ func TestInstallStepsCheckCatchesDrift(t *testing.T) {
 	for _, c := range installHandCommands {
 		handDocs[c.handDoc] += c.command + "\n"
 	}
-	skills := []string{"pgedge", "pgedge-starfleet", "pgedge-byoc",
+	skills := []string{"pgedge", "pgedge-starfleet",
 		"pgedge-managed", "pgedge-controlplane"}
 	ids := []string{"pgedge@pgedge-cli"}
 

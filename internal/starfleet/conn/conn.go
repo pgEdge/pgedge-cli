@@ -38,8 +38,8 @@ import (
 const DefaultAPIURL = apidefaults.StarfleetAPIURL
 
 // moduleName keys the token cache,
-// ~/.pgedge/cli/cache/<profile>-starfleet.json. The account, byoc and
-// managed sub-trees all share this one token.
+// ~/.pgedge/cli/cache/<profile>-starfleet.json. The account commands
+// and the managed sub-tree share this one token.
 const moduleName = "starfleet"
 
 // Flags holds the values of the starfleet module's persistent connection
@@ -99,8 +99,6 @@ type ExitError struct {
 	// rejected: the server refused the credential itself, as opposed to
 	// failing to answer. Both are ExitAuth to an ordinary command.
 	rejected bool
-	// planDenied: the tenant's plan lacks the capability requested.
-	planDenied bool
 }
 
 // NewExitError builds an ExitError with the given message and code.
@@ -123,13 +121,6 @@ func (e *ExitError) Busy() bool { return e.busy }
 func IsCredentialRejected(err error) bool {
 	var ee *ExitError
 	return errors.As(err, &ee) && ee.rejected
-}
-
-// IsPlanDenied reports an error carrying the API's refusal of a
-// capability the tenant's plan lacks.
-func IsPlanDenied(err error) bool {
-	var ee *ExitError
-	return errors.As(err, &ee) && ee.planDenied
 }
 
 // UnrefusedAsGeneral re-codes an exit-5 error that is not a refusal of
@@ -188,10 +179,9 @@ func isRouteMiss(body string) bool {
 }
 
 // planDenialPhrase opens the 400 the API returns when the tenant's plan
-// lacks a byoc or managed capability. The message is "plan does not
-// allow creating <resource>", so the tail
-// varies per resource ("... creating cloud account read") and only this
-// prefix is stable (measured 2026-08-06). The API's other plan refusal,
+// lacks a capability. The message is "plan does not allow creating
+// <resource>", so the tail varies per resource and only this prefix is
+// stable (measured 2026-08-06). The API's other plan refusal,
 // "database limit for plan reached", is left as a plain 400.
 const planDenialPhrase = "plan does not allow"
 
@@ -201,22 +191,8 @@ const planDenialPhrase = "plan does not allow"
 // the writes that take a status reservation answer 409 instead (6 of 6,
 // same day). Matching the shared head rather than a verb catches the
 // next status-gated write too: of the API's 400s
-// only status-gated ones carry it, and none is on a byoc or account path.
+// only status-gated ones carry it, and none is on an account path.
 const busyStatusPhrase = "requires status"
-
-// byocBusyStatusPhrase is byoc rotate-password's refusal when the
-// database is not available. It includes "database" because five of the
-// API's six "not in available status" refusals
-// report the cluster's status, and a failed cluster never becomes
-// available, so "wait and retry" would never end (three of the five also
-// spell it "cluster in not in"). The database check runs before the
-// cluster read, so a broken cluster still gets this wording.
-//
-// The database itself may be `failed`, which never settles either. That
-// is tolerable here because the `get` the message points at reports
-// `failed`; in the cluster case the same `get` would say `available` and
-// contradict the message.
-const byocBusyStatusPhrase = "database is not in available status"
 
 // busyResourceError is the "wait and retry" error for a 400 or 409 that
 // means the resource is mid-operation.
@@ -225,9 +201,8 @@ const byocBusyStatusPhrase = "database is not in available status"
 // sources: a lost status reservation on restore, resize, a services write or
 // rotate-password, and on delete the API's billing teardown, which answers
 // "database provisioning in progress; retry shortly" while a provision
-// is still running (measured 2026-08-18, 3 of 3). byoc and account share
-// this path too, so the server's own message, quoted, says what was
-// refused.
+// is still running (measured 2026-08-18, 3 of 3). account shares this
+// path too, so the server's own message, quoted, says what was refused.
 //
 // The exit code is ExitGeneral: the request was refused, not timed out.
 func busyResourceError(status int, excerpt string) *ExitError {
@@ -296,18 +271,15 @@ func CheckResponse(status int, body string) error {
 					"this tenant's plan does not allow this resource: "+
 						"the active credential authenticates fine, but "+
 						"its tenant's plan doesn't include this "+
-						"capability. An enterprise/BYOC-plan tenant "+
-						"typically has it — run 'pgedge starfleet doctor' to "+
+						"capability. Run 'pgedge starfleet doctor' to "+
 						"check the active tenant's plan, or ask pgEdge "+
 						"about a per-tenant override for this tenant.\n"+
 						"(server said (%d): %s)",
 					status, excerpt),
-				code:       ExitAuth,
-				planDenied: true,
+				code: ExitAuth,
 			}
 		}
-		if strings.Contains(body, busyStatusPhrase) ||
-			strings.Contains(body, byocBusyStatusPhrase) {
+		if strings.Contains(body, busyStatusPhrase) {
 			return busyResourceError(status, excerpt)
 		}
 		return &ExitError{

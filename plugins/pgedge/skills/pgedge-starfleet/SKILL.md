@@ -8,9 +8,9 @@ description: >-
   pgedge starfleet auth login, Starfleet authentication, a rejected
   credential, starfleet doctor, creating an API client, inviting a
   teammate, team membership, or calling a Starfleet API path directly.
-  The byoc and managed sub-trees borrow this skill's one connection;
-  for clusters, databases and services once authenticated, use the
-  pgedge-byoc or pgedge-managed skill.
+  The managed sub-tree borrows this skill's one connection; for
+  databases and services once authenticated, use the pgedge-managed
+  skill.
 ---
 
 # pgEdge Starfleet Skill
@@ -89,7 +89,6 @@ Each page prints with `pgedge llms starfleet <page>`:
 | List team members, or remove one | `membership` |
 | Read or rename the tenant | `tenant` |
 | Call a Starfleet API path that no verb covers | `api` |
-| Manage BYOC clusters, databases or services | the pgedge-byoc skill |
 | Manage Managed databases | the pgedge-managed skill |
 
 ## Rules an agent must not miss

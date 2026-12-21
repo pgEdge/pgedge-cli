@@ -114,8 +114,8 @@ you in under a different identity.
 
 A profile holds one kind of credential: signing in one way removes
 what the other way stored. Run this once per profile. The sign-in
-serves every pgEdge Starfleet module — account, byoc and managed —
-which share one connection and one token. Provide --api-url to
+serves both parts of pgEdge Starfleet — account and managed — which
+share one connection and one token. Provide --api-url to
 target a non-default API endpoint.
 
 login ignores PGEDGE_CLIENT_ID and PGEDGE_CLIENT_SECRET, and warns

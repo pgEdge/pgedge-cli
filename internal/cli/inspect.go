@@ -51,9 +51,8 @@ object per row keyed by column. No rows is exit 0 with a sentence on
 stderr. A database that refuses the connection is exit 1; one that
 accepts it and never answers is exit 3 after 30 seconds.
 
-For a database the API knows, the module verbs resolve the connection
-for you: 'pgedge starfleet managed database inspect' and
-'pgedge starfleet byoc database inspect'. This top-level form takes a
+For a managed database, 'pgedge starfleet managed database inspect'
+resolves the connection for you. This top-level form takes a
 connection string, so it works for a Control Plane database or any
 other Postgres the machine can reach.
 

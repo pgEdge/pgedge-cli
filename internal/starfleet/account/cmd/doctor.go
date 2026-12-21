@@ -15,7 +15,6 @@ import (
 	"github.com/pgEdge/pgedge-cli/internal/module"
 	"github.com/pgEdge/pgedge-cli/internal/output"
 	api "github.com/pgEdge/pgedge-cli/internal/starfleet/account/api"
-	byocapi "github.com/pgEdge/pgedge-cli/internal/starfleet/byoc/api"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/conn"
 	"github.com/pgEdge/pgedge-cli/internal/useragent"
 	"github.com/spf13/cobra"
@@ -68,11 +67,9 @@ type environmentInfo struct {
 // and its plan.
 //
 // The plan is why this row exists. A profile carries one Starfleet
-// credential, which byoc and managed share, so a profile IS a tenant,
-// and the API gates capabilities per plan. A byoc list against a
-// managed-plan tenant answers 200 with an empty array, so without this
-// row the only symptom is an empty list or a "plan does not allow ..."
-// error far from its cause.
+// credential, so a profile IS a tenant, and the API gates
+// capabilities per plan. Without this row the only symptom is a "plan
+// does not allow ..." error far from its cause.
 type tenantInfo struct {
 	// Resolved is false when the tenant could not be read at all, as
 	// when auth is broken, distinct from a tenant with no plan.
@@ -112,8 +109,6 @@ type accountDoctorReport struct {
 	API         apiInfo         `json:"api"`
 	Tenant      tenantInfo      `json:"tenant"`
 	Environment environmentInfo `json:"environment"`
-	// BYOC is one of the byoc* values, set only on a ready verdict.
-	BYOC string `json:"byoc,omitempty"`
 }
 
 // --- command wiring -----------------------------------------------------------
@@ -128,10 +123,9 @@ func NewDoctorCmd(rt *module.Runtime, f *conn.Flags) *cobra.Command {
 		Short: "Diagnose the pgEdge Starfleet connection",
 		Long: `doctor reports which credential source is in effect, whether
 the cached token is still valid, whether the resolved API base URL is
-reachable, which tenant the credential authenticates as, and whether
-that tenant can use BYOC. It never fails on missing
-credentials, so it is safe to run precisely when authentication is
-broken.
+reachable, and which tenant the credential authenticates as. It
+never fails on missing credentials, so it is safe to run precisely
+when authentication is broken.
 
 It changes nothing. Reading the tenant needs a token, so doctor may
 exchange one, but that token is used for doctor's reads and never
@@ -158,15 +152,7 @@ The verdict sums the report up in one word:
 
 doctor exits 0 whatever the verdict. With --strict it exits with the
 code shown when the verdict is not ready. The tenant's plan does not
-affect the verdict; read byoc before byoc work.
-
-On a ready verdict, the BYOC row (JSON byoc) reads:
-
-  entitled      the tenant can use BYOC
-  not-entitled  the tenant cannot use BYOC; a byoc command prints
-                an empty list or exits 5
-  unknown       the check failed for another reason; to see why,
-                run 'pgedge starfleet byoc cloud-account list'
+affect the verdict.
 
 For the install itself — version, config file, shell — run
 'pgedge doctor'.
@@ -295,7 +281,7 @@ func checkAPI(rt *module.Runtime, f *conn.Flags) apiInfo {
 // evict the working token for the profile's own host.
 func checkTenant(
 	rt *module.Runtime, f *conn.Flags,
-) (tenantInfo, *conn.Conn) {
+) tenantInfo {
 	// --timeout 0 unbounds ordinary commands, but a hung token mint
 	// must not hang a diagnostic. A raised --timeout is honoured.
 	timeout := f.Timeout
@@ -306,7 +292,7 @@ func checkTenant(
 	cf.Timeout = timeout
 	client, c, err := newEphemeralAccountClient(rt, cf)
 	if err != nil {
-		return tenantInfo{err: err}, nil
+		return tenantInfo{err: err}
 	}
 
 	ctx, cancel := context.WithTimeout(
@@ -315,10 +301,10 @@ func checkTenant(
 
 	tenants, err := readTenants(ctx, client)
 	if err != nil {
-		return tenantInfo{err: err}, c
+		return tenantInfo{err: err}
 	}
 	if len(tenants) == 0 {
-		return tenantInfo{}, c
+		return tenantInfo{}
 	}
 
 	t := tenants[0]
@@ -338,41 +324,7 @@ func checkTenant(
 	if t.PlanTrial != nil {
 		info.PlanTrial = *t.PlanTrial
 	}
-	return info, c
-}
-
-// BYOC entitlement values.
-const (
-	byocEntitled    = "entitled"
-	byocNotEntitled = "not-entitled"
-	byocUnknown     = "unknown"
-)
-
-// checkBYOC lists cloud accounts, the one byoc read the API refuses
-// outright on a plan without BYOC; the other byoc lists answer 200
-// with an empty array there.
-func checkBYOC(c *conn.Conn) string {
-	client, err := byocapi.NewClient(c.APIURL,
-		byocapi.WithRequestEditorFn(c.BearerEditor),
-		byocapi.WithHTTPClient(c.HTTPClient))
-	if err != nil {
-		return byocUnknown
-	}
-	ctx, cancel := context.WithTimeout(
-		context.Background(), 10*time.Second)
-	defer cancel()
-	resp, err := client.ListCloudAccounts(ctx)
-	if err != nil {
-		return byocUnknown
-	}
-	err = checkEmptyBodyResponse(resp, "cloud account list")
-	switch {
-	case err == nil:
-		return byocEntitled
-	case conn.IsPlanDenied(err):
-		return byocNotEntitled
-	}
-	return byocUnknown
+	return info
 }
 
 // readTenants is the authenticated read doctor and `auth status
@@ -430,7 +382,7 @@ func doctorVerdict(r accountDoctorReport) (verdict string, code int) {
 }
 
 // tenantCheckRow renders the Tenant check. The plan is reported, not
-// judged: the BYOC row measures what the plan allows.
+// judged.
 func tenantCheckRow(info tenantInfo) output.CheckRow {
 	if info.Skipped != "" {
 		return output.CheckRow{
@@ -486,7 +438,6 @@ func runDoctor(rt *module.Runtime, f *conn.Flags) error {
 }
 
 func runDoctorStrict(rt *module.Runtime, f *conn.Flags, strict bool) error {
-	var c *conn.Conn
 	report := accountDoctorReport{
 		Auth:        checkAuth(rt, f),
 		API:         checkAPI(rt, f),
@@ -497,13 +448,10 @@ func runDoctorStrict(rt *module.Runtime, f *conn.Flags, strict bool) error {
 		a.Authenticated && !a.TokenValid {
 		report.Tenant.Skipped = "the browser session renews on next use"
 	} else {
-		report.Tenant, c = checkTenant(rt, f)
+		report.Tenant = checkTenant(rt, f)
 	}
 	verdict, code := doctorVerdict(report)
 	report.Verdict = verdict
-	if verdict == verdictReady && c != nil {
-		report.BYOC = checkBYOC(c)
-	}
 	if err := printDoctor(rt, report); err != nil {
 		return err
 	}
@@ -592,15 +540,6 @@ func printDoctor(rt *module.Runtime, report accountDoctorReport) error {
 			Details: apiDetail,
 		},
 		tenantCheckRow(report.Tenant),
-	}
-	if report.BYOC != "" {
-		status := "warning"
-		if report.BYOC == byocEntitled {
-			status = "ok"
-		}
-		rows = append(rows, output.CheckRow{
-			Check: "BYOC", Status: status, Details: report.BYOC,
-		})
 	}
 	rows = append(rows,
 		output.CheckRow{

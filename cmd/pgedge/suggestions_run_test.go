@@ -32,7 +32,7 @@ func TestUnknownSubcommandSuggestsANearMiss(t *testing.T) {
 		want: "tenant",
 	}, {
 		name: "depth 3",
-		args: []string{"pgedge", "starfleet", "byoc", "databse"},
+		args: []string{"pgedge", "starfleet", "managed", "databse"},
 		want: "database",
 	}, {
 		// Appending --help reaches the unknown-command diagnostic,
@@ -80,7 +80,7 @@ func TestUnknownSubcommandSuggestsANearMiss(t *testing.T) {
 func TestLeafHelpStillWorks(t *testing.T) {
 	for _, args := range [][]string{
 		{"pgedge", "starfleet", "tenant", "get", "--help"},
-		{"pgedge", "starfleet", "byoc", "database", "--help"},
+		{"pgedge", "starfleet", "managed", "database", "--help"},
 		{"pgedge", "controlplane", "database", "restore", "--help"},
 	} {
 		t.Run(strings.Join(args[1:], " "), func(t *testing.T) {

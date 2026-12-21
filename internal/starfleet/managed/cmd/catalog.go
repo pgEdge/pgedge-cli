@@ -36,8 +36,7 @@ import (
 // because it has nothing to send. The warning goes to stderr
 // unconditionally, not only to the ledger, which is read only under
 // --dry-run, so an operator who is not dry-running can still tell a
-// passed check from one that never ran. backupStoreWarning on `byoc
-// cluster create` has the same shape.
+// passed check from one that never ran.
 
 // uncheckable reports a check that could not run, to stderr and to the
 // dry-run ledger, in one wording so the two cannot drift.

@@ -1,6 +1,5 @@
 // Package connstr assembles a libpq connection string from the parts a
-// database GET returns, for the managed and byoc connection-string
-// verbs. The server bytes are carried as they arrived: url.URL
+// database GET returns, for the managed connection-string verb. The server bytes are carried as they arrived: url.URL
 // percent-encodes host, userinfo and path, ShellQuote single-quotes
 // every env value, and encoding/json escapes control characters, so
 // nothing a server string can carry forges a line in any format, and
@@ -24,8 +23,8 @@ import (
 )
 
 // String is what -o json and -o yaml print: the URI text mode prints
-// and the parts it was assembled from. Node is set only by byoc, whose
-// string belongs to one node of the database.
+// and the parts it was assembled from. Node names the database node a
+// string belongs to, when it belongs to one.
 type String struct {
 	URI      string `json:"uri"`
 	Node     string `json:"node,omitempty"`

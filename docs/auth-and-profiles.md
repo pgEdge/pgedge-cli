@@ -3,7 +3,7 @@
 Two questions decide every call the CLI makes: who you are, and where
 it points. One sign-in serves the whole `starfleet` tree: sign in
 once with `pgedge starfleet auth login` and the account-level
-commands, `byoc` and `managed` all share that connection and its
+commands and `managed` share that connection and its
 cached token. The `controlplane` module has no login at all. It
 targets `--base-url` directly, with optional mTLS flags for a Control
 Plane that requires them.
@@ -166,13 +166,13 @@ the file and safe to mix binary versions.
 A profile carries one Starfleet credential, and an API client belongs
 to one tenant, so selecting a profile selects a tenant. A browser
 session stores the tenant it works in, so it selects one too, and
-`--tenant` changes it for one command. The `byoc`
-and `managed` sub-trees borrow that same credential rather than
-holding one of their own, which has two consequences:
+`--tenant` changes it for one command. The `managed`
+sub-tree borrows that same credential rather than
+holding one of its own, which has two consequences:
 
-- The tenant's plan gates the `byoc` and `managed` sub-trees, so a
-  correctly spelled command against the wrong profile can
-  authenticate cleanly and still return nothing.
+- A correctly spelled command against the wrong profile reads
+  another tenant, so it can authenticate cleanly and still return
+  nothing.
 - The same database name can exist under two tenants, so a name
   identifies a resource only within one profile.
 
@@ -198,8 +198,8 @@ reach.
     pgedge starfleet auth whoami -o json
 
 This is the command to reach for when a correctly spelled command
-returns nothing or refuses on the plan, because the plan it prints is
-the one doing the gating. It is also how you tell one profile's
+returns nothing, because it names the tenant you are reading. It is
+also how you tell one profile's
 credential from another's by name rather than by comparing opaque
 IDs.
 

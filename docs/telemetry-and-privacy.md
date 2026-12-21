@@ -38,7 +38,7 @@ The complete outbound set:
 
 | Host | Reached by | What for |
 |---|---|---|
-| The Starfleet API base URL, `https://api.pgedge.com` unless a profile or `--api-url` says otherwise | every `starfleet`, `byoc` and `managed` command | The API call the command exists to make. |
+| The Starfleet API base URL, `https://api.pgedge.com` unless a profile or `--api-url` says otherwise | every `starfleet` command, `managed` included | The API call the command exists to make. |
 | The Control Plane base URL you configured | every `controlplane` command | The API call the command exists to make. |
 | `http://localhost:3000` | every `controlplane` command, when no profile and no `--base-url` supplies one | The same call, against the address the Control Plane serves on by default. |
 | `api.github.com` and `github.com` | `pgedge self update` and `pgedge doctor` (not under `--no-version-check`) | Listing releases, and downloading an archive when an update proceeds. |

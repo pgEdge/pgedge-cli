@@ -42,9 +42,9 @@ const managedDatabaseNameMaxLen = 50
 // accepts. TestPgVersionsMatchTheSpecEnum reads the vendored spec and
 // is the assertion that fails in that direction.
 //
-// This is managed's list alone. byoc takes its versions from the
-// API's own supported_pg_versions catalog, which is a different
-// endpoint with a different vocabulary — do not share this.
+// This is managed's list alone. The API's supported_pg_versions
+// catalog is a different endpoint with a different vocabulary — do
+// not share this.
 var pgVersions = []string{
 	string(api.N18),
 	string(api.N17),

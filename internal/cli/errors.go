@@ -61,8 +61,8 @@ func ExitCode(err error) int {
 // redundant. It is not a string match on "Client.Timeout exceeded",
 // because Go has reworded that text between releases.
 //
-// A caller that reported its own deadline, such as the byoc and managed
-// wait loops, has already returned its code from the coder branch. This
+// A caller that reported its own deadline, such as the managed wait
+// loops, has already returned its code from the coder branch. This
 // mirrors internal/controlplane/cmd.isTimeout.
 func isDeadline(err error) bool {
 	var ne net.Error

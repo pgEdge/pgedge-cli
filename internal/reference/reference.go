@@ -5,8 +5,8 @@
 // The layout is the contract. A package's llms.txt is its index page,
 // and every llms/**/*.txt beneath it is one more page whose scope is
 // the file path with the directory separators and the extension
-// removed: llms/database/mcp.txt under "starfleet byoc" is the page for
-// `pgedge starfleet byoc database mcp`. Nothing declares the set, so
+// removed: llms/database/mcp.txt under "starfleet managed" is the page
+// for `pgedge starfleet managed database mcp`. Nothing declares the set, so
 // no list can fall behind the files.
 package reference
 

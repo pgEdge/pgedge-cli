@@ -232,7 +232,7 @@ cancel` is the exception, because there a canceled task is the outcome
 you asked for. `canceling` is an in-progress status, so a wait keeps
 checking until the task settles. The
 [tasks and async operations guide](../tasks-and-async.md) covers task
-inspection and cancellation for all three modules.
+inspection and cancellation for both modules.
 
 Each mutating command here also takes `--dry-run`. A dry run runs the
 client-side checks, reports the request it would send, and stops

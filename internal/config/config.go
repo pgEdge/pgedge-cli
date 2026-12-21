@@ -17,8 +17,8 @@ import (
 )
 
 // StarfleetProfile holds the Starfleet API connection for a profile. One
-// product means one credential: the account-level commands, byoc and
-// managed all read this section, exactly as they share one token on
+// product means one credential: the account-level commands and managed
+// both read this section, exactly as they share one token on
 // the wire.
 //
 // A profile holds one kind of credential: an API client (ClientID and

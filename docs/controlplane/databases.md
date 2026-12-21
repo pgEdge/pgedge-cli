@@ -410,6 +410,19 @@ Spock replicates it. The Control Plane turns on Spock's DDL
 replication, so a CREATE TABLE or ALTER TABLE applied through one
 node's connection string reaches the other nodes.
 
+A database spec's `postgresql_conf` can turn DDL replication off.
+Before a migration, run this through each node's connection string,
+and expect `on` from every node:
+
+    SHOW spock.enable_ddl_replication;
+
+If a node answers `off`, the schema change stays on the node that ran
+it. Turning the setting on has prerequisites: the schema must match
+on every node, and existing tables must be in the default replication
+set. The
+[automatic DDL replication page](https://docs.pgedge.com/platform/managing/autoddl)
+covers both.
+
 Some statements stay on the node that ran them, even with DDL
 replication on:
 

@@ -70,8 +70,9 @@ Under `-o json`, a managed mutating command writes either
 nothing at all or the resource as it stood when the request was
 accepted. The writes whose API answer carries no body produce nothing,
 in every output format: every `delete`, plus managed `database resize`,
-`rotate-password` and both PostgREST `key revoke` commands. The rest write the accepted resource and never
-refresh it, so a failed create still shows the status it had on
+`rotate-password` and both PostgREST `key revoke` commands. The rest
+write the accepted resource and never refresh it, so a failed create
+still shows the status it had on
 acceptance, carries no error, and prints `stdout` that is
 byte-identical whether the task succeeds or fails. Either way, gate on
 the exit code, or on a separate `task get`, and not on that object.

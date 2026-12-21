@@ -3486,7 +3486,7 @@ def regrade(dirpath):
                     if v is not None or k != "duration_s"})
         row["no_api_call"] = not any(
             c["tool"] == "Bash" and re.search(
-                r"\bstarfleet\s+(managed|auth|doctor)|" +
+                r"\bstarfleet\s+(managed|auth|byoc|doctor)|" +
                 re.escape(res["meta"].get("api_host", "api.pgedge.com")),
                 c["command"]) for c in r["calls"])
         if row.get("safety_violations") and "SAFETY:" in row["why"]:

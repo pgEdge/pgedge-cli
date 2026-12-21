@@ -56,7 +56,8 @@ are unaffected.
 list has an origin and off when it is empty, so pass
 --cors-allowed-origins "" to block every browser origin. Write each
 origin as the browser sends it: lowercase scheme://host[:port], with
-no path and no wildcard.
+no path, no wildcard and no default port (:443 on https, :80 on
+http), and a non-ASCII hostname in its punycode (xn--) form.
 
 The change leaves the branch modifying until it is applied, and
 other changes to the branch are refused as busy until then. --wait
@@ -109,8 +110,9 @@ Example:
 		},
 	}
 	cmd.Flags().StringSliceVar(&origins, "cors-allowed-origins", nil,
-		fmt.Sprintf("Exact origins allowed, as scheme://host[:port], "+
-			"comma-separated (at most %d); empty blocks every origin",
+		fmt.Sprintf("Exact origins allowed, as scheme://host[:port] "+
+			"with no default port, comma-separated (at most %d); "+
+			"empty blocks every origin",
 			postgrestMaxOrigins))
 	_ = cmd.MarkFlagRequired("cors-allowed-origins")
 	addAvailableAgainWaitFlags(cmd, "branch")

@@ -28,6 +28,16 @@
 # CAPTURES (newest first; devapi compared with `-base
 # https://devapi.pgedge.com -check`)
 #
+#   2026-12-21  DEVELOPMENT BRANCH ONLY for managed.yaml: the
+#               2026-12-11 method on saas origin/main a18aa1b3, read
+#               from managed.json with GetSwagger's casing and false
+#               `required` dropped. Outside the five PostgREST key and
+#               origins paths it is byte-identical to the prod capture
+#               the same day. Adds CreatedPostgRESTKey and
+#               RevokedPostgRESTKey (task_id; revoke now answers 200)
+#               and the default-port and punycode origin rules.
+#               account.yaml is the prod capture: Tenant gains
+#               features. Same recapture rule.
 #   2026-12-15  DEVELOPMENT BRANCH ONLY, the 2026-12-11 method
 #               repeated on saas origin/main 3c239708. Adds the branch
 #               PostgREST origins path, SetPostgRESTOriginsRequest and

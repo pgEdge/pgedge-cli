@@ -221,6 +221,13 @@ components:
       required:
         - backup_id
       type: object
+    CreatedPostgRESTKey:
+      allOf:
+        - $ref: '#/components/schemas/PostgRESTKey'
+        - properties:
+            task_id:
+              $ref: '#/components/schemas/PostgRESTKeyTaskID'
+          type: object
     DatabaseLogsResponse:
       properties:
         logs:
@@ -502,7 +509,7 @@ components:
     PostgRESTCorsConfig:
       properties:
         allowed_origins:
-          description: Exact origins allowed when CORS is enabled, as scheme://host[:port] (e.g. "https://app.example.com"). Wildcards and paths are not accepted.
+          description: Exact origins allowed when CORS is enabled, as scheme://host[:port] (e.g. "https://app.example.com"). Wildcards and paths are not accepted. Leave out a default port (:443 on https, :80 on http) and give a non-ASCII hostname in its punycode (xn--) form, as browsers send them.
           items:
             maxLength: 255
             type: string
@@ -559,6 +566,9 @@ components:
         - pending
         - active
         - refused
+      type: string
+    PostgRESTKeyTaskID:
+      description: 'The task delivering the change to PostgREST; follow it with /managed/v1/tasks?id=. Once it succeeds, the key set has reached PostgREST, and each key''s status says whether it can act as its role. Absent when no job was queued: usually because another operation holds the database or branch, and the change goes out when it finishes; rarely because queuing failed, and the change goes out with the next operation on the database or branch.'
       type: string
     PostgRESTServiceConfig:
       description: PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
@@ -737,6 +747,11 @@ components:
       required:
         - size
       type: object
+    RevokedPostgRESTKey:
+      properties:
+        task_id:
+          $ref: '#/components/schemas/PostgRESTKeyTaskID'
+      type: object
     ServiceConfig:
       properties:
         host_ids:
@@ -800,7 +815,7 @@ components:
       additionalProperties: false
       properties:
         allowed_origins:
-          description: 'Origins exactly as a browser sends them, such as https://app.example.com: lowercase, with no path and no wildcard.'
+          description: 'Origins exactly as a browser sends them, such as https://app.example.com: lowercase, with no path, no wildcard and no default port (:443 on https, :80 on http), and with a non-ASCII hostname in its punycode (xn--) form.'
           items:
             maxLength: 255
             type: string
@@ -2005,7 +2020,7 @@ paths:
       tags:
         - postgrest
     post:
-      description: 'Create a named key for the branch''s PostgREST API. It works the same way as a database key, but only on this branch: the parent''s keys don''t work here, and this key doesn''t work on the parent.'
+      description: 'Create a named key for the branch''s PostgREST API. It works the same way as a database key, but only on this branch: the parent''s keys don''t work here, and this key doesn''t work on the parent. While the key is delivered to PostgREST, the branch refuses other changes.'
       operationId: CreateBranchPostgRESTKey
       parameters:
         - description: ID of the managed database.
@@ -2034,7 +2049,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PostgRESTKey'
+                $ref: '#/components/schemas/CreatedPostgRESTKey'
           description: The new key, including its token.
         "400":
           content:
@@ -2073,7 +2088,10 @@ paths:
         - postgrest
   /managed/v1/databases/{id}/branches/{branch_id}/postgrest/keys/{key_id}:
     delete:
-      description: Revoke the key. Other keys are unaffected. A revoked key can't be restored; create a new one instead.
+      description: |-
+        Revoke the key. Other keys are unaffected. A revoked key can't be restored; create a new one instead.
+
+        The key keeps working until the revoke reaches PostgREST. While the revoke is delivered, the database or branch refuses other changes, so wait for the task in task_id before making one.
       operationId: RevokeBranchPostgRESTKey
       parameters:
         - description: ID of the managed database.
@@ -2097,8 +2115,12 @@ paths:
           schema:
             type: string
       responses:
-        "204":
-          description: Empty response indicating the key was revoked.
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokedPostgRESTKey'
+          description: The key was revoked.
         "401":
           content:
             application/json:
@@ -2373,6 +2395,8 @@ paths:
         Create a named key for the database's PostgREST API. A publishable key acts as anon and is meant for browsers; a secret key acts as the role you choose and is meant for your own servers. The response includes the key's token. A secret key's token is never shown again, so store it now.
 
         PostgREST must be enabled on the database. A database can have up to 100 keys, and each key's name must be unique among them.
+
+        The key works once it reaches PostgREST. While it is delivered, the database refuses other changes, so wait for the task in task_id before making one. The key's status doesn't show delivery.
       operationId: CreatePostgRESTKey
       parameters:
         - description: ID of the managed database.
@@ -2394,7 +2418,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PostgRESTKey'
+                $ref: '#/components/schemas/CreatedPostgRESTKey'
           description: The new key, including its token.
         "400":
           content:
@@ -2433,7 +2457,10 @@ paths:
         - postgrest
   /managed/v1/databases/{id}/postgrest/keys/{key_id}:
     delete:
-      description: Revoke the key. Other keys are unaffected. A revoked key can't be restored; create a new one instead.
+      description: |-
+        Revoke the key. Other keys are unaffected. A revoked key can't be restored; create a new one instead.
+
+        The key keeps working until the revoke reaches PostgREST. While the revoke is delivered, the database or branch refuses other changes, so wait for the task in task_id before making one.
       operationId: RevokePostgRESTKey
       parameters:
         - description: ID of the managed database.
@@ -2450,8 +2477,12 @@ paths:
           schema:
             type: string
       responses:
-        "204":
-          description: Empty response indicating the key was revoked.
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokedPostgRESTKey'
+          description: The key was revoked.
         "401":
           content:
             application/json:

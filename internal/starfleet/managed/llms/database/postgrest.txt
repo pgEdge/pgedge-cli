@@ -61,10 +61,12 @@ first served one with the `Accept-Profile` header.
 **Pass `--wait` on every key change.** A key create or a key revoke
 leaves the database `modifying` for a short while. In that window
 `deploy`, `update`, an allowlist write and `service remove` are refused
-as busy. Further key creates and revokes are not. `--wait` returns
-once the database is `available` again. A key's own status does not
-show this: a publishable key is `active` while the database is still
-`modifying`.
+as busy. Further key creates and revokes are not. `--wait` follows
+the task that delivers the change, then returns once the database is
+`available` again. A key's own status does not show this: a
+publishable key is `active` while the database is still `modifying`.
+Without `--wait`, stderr names the task to pass to `managed task
+wait`.
 
 **Removing the service revokes every key.** `database service remove
 <database_id> postgrest` makes the endpoint answer 404. A later
@@ -88,7 +90,7 @@ Deploy PostgREST on a database
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--cors` | No |  | Let browser-hosted clients on other origins call the API; --cors=false turns it off |
-| `--cors-allowed-origins strings` | No |  | Exact origins allowed while CORS is on, as scheme://host[:port], comma-separated (at most 32) |
+| `--cors-allowed-origins strings` | No |  | Exact origins allowed while CORS is on, as scheme://host[:port] with no default port, comma-separated (at most 32) |
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--served-schemas strings` | No |  | Schemas to expose as REST, comma-separated (1-16; the first is served when a request names none; defaults to public) |
@@ -114,7 +116,10 @@ limits, timeouts and rate limits follow from the database's size.
 `--cors` lets browser-hosted clients on other origins call the API,
 and is off by default. `--cors-allowed-origins` lists the exact
 origins allowed while it is on, each as `scheme://host[:port]`, such
-as `https://app.example.com`. Wildcards and paths are not accepted.
+as `https://app.example.com`. Write each origin as a browser sends
+it: lowercase, with no path or wildcard, no default port (`:443` on
+https, `:80` on http), and a non-ASCII hostname in its punycode
+(`xn--`) form.
 
 `--served-schemas` takes 1 to 16 names, each lowercase letters, digits
 and underscores, not starting with a digit, and at most 63 characters.
@@ -159,7 +164,7 @@ Update PostgREST on a database
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--cors` | No |  | Let browser-hosted clients on other origins call the API; --cors=false turns it off |
-| `--cors-allowed-origins strings` | No |  | Exact origins allowed while CORS is on, as scheme://host[:port], comma-separated (at most 32) |
+| `--cors-allowed-origins strings` | No |  | Exact origins allowed while CORS is on, as scheme://host[:port] with no default port, comma-separated (at most 32) |
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
 | `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--served-schemas strings` | No |  | Schemas to expose as REST, comma-separated (1-16; the first is served when a request names none; defaults to public) |
@@ -231,11 +236,11 @@ Create a PostgREST API key
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
-| `--follow` | No |  | Same as --wait |
+| `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--kind string` | Yes |  | Key kind: publishable (acts as anon) or secret (acts as --role) |
 | `--name string` | Yes |  | Name for the key, unique among the database's keys (1-64 characters) |
 | `--role string` | No |  | Role a secret key acts as; not accepted for a publishable key |
-| `--wait` | No |  | Wait until the database is available again |
+| `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
 
@@ -341,9 +346,9 @@ Revoke a PostgREST API key
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--dry-run string[="checks"]` | No |  | Run every client-side check, then stop before sending the write and report the request that would have been sent. Checks that read the API do run, so this needs credentials; the server validates nothing until the real write |
-| `--follow` | No |  | Same as --wait |
+| `--follow` | No |  | Wait as --wait does, streaming the task's step messages |
 | `--force` | No |  | Skip the confirmation prompt |
-| `--wait` | No |  | Wait until the database is available again |
+| `--wait` | No |  | Wait for the task, then for the resource's end status |
 | `--wait-interval int` | No | `5` | Polling interval in seconds when --wait/--follow is set |
 | `--wait-timeout int` | No | `600` | Max seconds to wait when --wait/--follow is set |
 

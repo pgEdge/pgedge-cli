@@ -254,13 +254,38 @@ func waitForSubjectTask(
 	timeout, interval int,
 	follow bool,
 ) error {
+	return pollTask(rt, client, subjectID, "", base,
+		timeout, interval, follow)
+}
+
+// waitForTaskID is waitForSubjectTask for a mutation whose response
+// named its task, so there is nothing to discover.
+func waitForTaskID(
+	rt *module.Runtime,
+	client *api.ClientWithResponses,
+	subjectID, taskID string,
+	timeout, interval int,
+	follow bool,
+) error {
+	fmt.Fprintf(rt.Stderr, "Tracking task %s...\n", output.Sanitize(taskID))
+	return pollTask(rt, client, subjectID, taskID, taskBaseline{},
+		timeout, interval, follow)
+}
+
+func pollTask(
+	rt *module.Runtime,
+	client *api.ClientWithResponses,
+	subjectID, taskID string, base taskBaseline,
+	timeout, interval int,
+	follow bool,
+) error {
 	deadline := time.Now().Add(time.Duration(timeout) * time.Second)
 	if interval < 1 {
 		interval = 1
 	}
 	iv := time.Duration(interval) * time.Second
 
-	taskID := ""
+	named := taskID != ""
 	seen := 0
 	// Once per wait, not once per poll: discovery re-reads every
 	// interval and the same task would otherwise repeat the warning
@@ -297,6 +322,11 @@ func waitForSubjectTask(
 		} else {
 			t, err := getTaskByID(ctx, client, taskID)
 			stepErr = err
+			// A task named by the response may not be listed yet.
+			var ee *ExitError
+			if named && errors.As(err, &ee) && ee.Code() == ExitNotFound {
+				stepErr = nil
+			}
 			if err == nil {
 				if follow {
 					seen = printNewMessages(rt, t.Messages, seen)

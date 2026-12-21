@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"net/http"
 
 	"github.com/pgEdge/pgedge-cli/internal/module"
 	"github.com/pgEdge/pgedge-cli/internal/starfleet/managed/api"
@@ -69,9 +68,13 @@ keys. A key works on this database only, never on its branches.
 
 Creating a key leaves the database modifying until the key reaches
 it, and other changes to the database are refused as busy until
-then. --wait (or --follow, which reports the same) prints the token,
-then polls until the database is available again: exit 0, exit 1 if
-it settles on another status, exit 3 if --wait-timeout passes first.
+then. --wait prints the token, then follows the task delivering the
+key until the database is available again: exit 0, exit 1 if the
+task fails or the database settles on another status, exit 3 if
+--wait-timeout passes first. --follow also streams the task's steps.
+Without --wait, stderr names the task. When another operation holds
+the database, the API queues no task, and --wait waits on the
+database alone.
 
 The argument takes a full UUID.
 
@@ -89,10 +92,12 @@ created. A revoked key cannot be restored; create a new one instead.
 The API accepts the revoke at once, and requests carrying the key
 are refused once the change reaches the database. Until then the
 database is modifying, and other changes to it are refused as busy.
---wait (or --follow, which reports the same) polls until the
-database is available again, when the key no longer works: exit 0,
-exit 1 if it settles on another status, exit 3 if --wait-timeout
-passes first.
+--wait follows the task delivering the revoke until the database is
+available again, when the key no longer works: exit 0, exit 1 if the
+task fails or the database settles on another status, exit 3 if
+--wait-timeout passes first. --follow also streams the task's steps.
+Without --wait, stderr names the task, and -o json prints it as
+task_id.
 
 Revoking is destructive, so it prompts for confirmation unless
 --force is given. The database ID takes a full UUID, and the key ID
@@ -116,7 +121,7 @@ Example:
 	},
 	create: func(ctx context.Context, c *api.ClientWithResponses,
 		t keyTarget, body api.CreatePostgRESTKeyRequest,
-	) (int, []byte, *api.PostgRESTKey, error) {
+	) (int, []byte, *api.CreatedPostgRESTKey, error) {
 		resp, err := c.CreatePostgRESTKeyWithResponse(ctx, t.database, body)
 		if err != nil {
 			return 0, nil, nil, err
@@ -124,8 +129,12 @@ Example:
 		return resp.StatusCode(), resp.Body, resp.JSON201, nil
 	},
 	revoke: func(ctx context.Context, c *api.ClientWithResponses,
-		t keyTarget, keyID string) (*http.Response, error) {
-		return c.RevokePostgRESTKey(ctx, t.database, keyID)
+		t keyTarget, keyID string) (int, []byte, *api.RevokedPostgRESTKey, error) {
+		resp, err := c.RevokePostgRESTKey(ctx, t.database, keyID)
+		if err != nil {
+			return 0, nil, nil, err
+		}
+		return readRevokeResponse(resp)
 	},
 	settle: func(c *api.ClientWithResponses, t keyTarget) settleTarget {
 		return databaseSettle(c, t.database.String(), "available")
@@ -198,9 +207,12 @@ among a branch's keys, and a branch holds at most 100 keys.
 
 Creating a key leaves the branch modifying until the key reaches it,
 and other changes to the branch are refused as busy until then.
---wait (or --follow, which reports the same) prints the token, then
-polls until the branch is available again: exit 0, exit 1 if it
-settles on another status, exit 3 if --wait-timeout passes first.
+--wait prints the token, then follows the task delivering the key
+until the branch is available again: exit 0, exit 1 if the task fails
+or the branch settles on another status, exit 3 if --wait-timeout
+passes first. --follow also streams the task's steps. Without --wait,
+stderr names the task. When another operation holds the branch, the
+API queues no task, and --wait waits on the branch alone.
 
 Both arguments take a full UUID.
 
@@ -218,9 +230,12 @@ revoked key cannot be restored; create a new one instead.
 The API accepts the revoke at once, and requests carrying the key
 are refused once the change reaches the branch. Until then the
 branch is modifying, and other changes to it are refused as busy.
---wait (or --follow, which reports the same) polls until the branch
-is available again, when the key no longer works: exit 0, exit 1 if
-it settles on another status, exit 3 if --wait-timeout passes first.
+--wait follows the task delivering the revoke until the branch is
+available again, when the key no longer works: exit 0, exit 1 if the
+task fails or the branch settles on another status, exit 3 if
+--wait-timeout passes first. --follow also streams the task's steps.
+Without --wait, stderr names the task, and -o json prints it as
+task_id.
 
 Revoking is destructive, so it prompts for confirmation unless
 --force is given. Both IDs take a full UUID, and the key ID is the
@@ -241,7 +256,7 @@ Example:
 	},
 	create: func(ctx context.Context, c *api.ClientWithResponses,
 		t keyTarget, body api.CreatePostgRESTKeyRequest,
-	) (int, []byte, *api.PostgRESTKey, error) {
+	) (int, []byte, *api.CreatedPostgRESTKey, error) {
 		resp, err := c.CreateBranchPostgRESTKeyWithResponse(
 			ctx, t.database, t.branch, body)
 		if err != nil {
@@ -250,8 +265,13 @@ Example:
 		return resp.StatusCode(), resp.Body, resp.JSON201, nil
 	},
 	revoke: func(ctx context.Context, c *api.ClientWithResponses,
-		t keyTarget, keyID string) (*http.Response, error) {
-		return c.RevokeBranchPostgRESTKey(ctx, t.database, t.branch, keyID)
+		t keyTarget, keyID string) (int, []byte, *api.RevokedPostgRESTKey, error) {
+		resp, err := c.RevokeBranchPostgRESTKey(
+			ctx, t.database, t.branch, keyID)
+		if err != nil {
+			return 0, nil, nil, err
+		}
+		return readRevokeResponse(resp)
 	},
 	settle: func(c *api.ClientWithResponses, t keyTarget) settleTarget {
 		return branchSettle(c, t.database.String(), t.branch.String(),

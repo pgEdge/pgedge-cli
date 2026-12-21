@@ -333,7 +333,9 @@ every value to keep:
 
 `--cors` lets a web page on another origin call the API, from the
 origins `--cors-allowed-origins` lists. Each origin is
-`scheme://host[:port]`, with no wildcard or path:
+`scheme://host[:port]` as a browser sends it, with no wildcard or
+path, no default port (`:443` on https, `:80` on http), and a
+non-ASCII hostname in its punycode (`xn--`) form:
 
     pgedge starfleet managed database postgrest update <database-id> \
         --cors --cors-allowed-origins https://app.example.com --wait

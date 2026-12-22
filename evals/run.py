@@ -1363,6 +1363,11 @@ class Codex:
     def use_calls(parsed, calls):
         parsed["metrics"]["model_calls"] = len(calls) if calls else None
 
+    @staticmethod
+    def saved_calls(transcripts, rid):
+        f = Codex.calls_file(transcripts / f"{rid}.jsonl")
+        return json.loads(f.read_text()) if f.exists() else None
+
     def keep_calls(self, run, parsed):
         """The stream records no model calls; the rollout does. Only its
         usage counts are kept, since it holds the conversation unscrubbed."""
@@ -1371,7 +1376,6 @@ class Codex:
         found = list(sessions.rglob(f"rollout-*-{tid}.jsonl")) if tid else []
         calls = rollout_calls(found[0].read_text().splitlines()) \
             if len(found) == 1 else None
-        shutil.rmtree(sessions, ignore_errors=True)
         if calls is not None:
             write_private(self.calls_file(run.transcript), json.dumps(calls))
         self.use_calls(parsed, calls)
@@ -1490,7 +1494,16 @@ def drain(p, wait=30):
         return out.decode(errors="replace") if isinstance(out, bytes) else out
 
 
-def run_agent(h, run, prompt, secrets, creds, max_turns=MAX_TURNS):
+def run_agent(h, run, *args, **kw):
+    try:
+        return agent_once(h, run, *args, **kw)
+    finally:
+        if h.name == "codex":
+            # Unscrubbed, so gone even when the run or keep_calls fails.
+            shutil.rmtree(h.codex_home(run) / "sessions", ignore_errors=True)
+
+
+def agent_once(h, run, prompt, secrets, creds, max_turns=MAX_TURNS):
     if hasattr(h, "start"):
         h.start(run)
     t0 = time.time()
@@ -3497,9 +3510,7 @@ def regrade(dirpath):
             (d / "transcripts" / f"{row['id']}.jsonl").read_text()
             .splitlines())
         if row.get("harness") == "codex":
-            f = Codex.calls_file(d / "transcripts" / f"{row['id']}.jsonl")
-            Codex.use_calls(r, json.loads(f.read_text())
-                            if f.exists() else None)
+            Codex.use_calls(r, Codex.saved_calls(d / "transcripts", row["id"]))
         r["extra"] = {}
         row["final_answer"] = r["final"][:4000]
         metrics_from_calls(r)
@@ -3628,6 +3639,15 @@ def versions_now():
     return {"skills_sha": tree_sha(PLUGIN), "pgedge_src": pgedge_src()}
 
 
+def recount_codex(rows, transcripts):
+    """A batch saved before the runner kept rollout counts holds an
+    estimate; it must not reach the calls sign test."""
+    for r in rows:
+        if r.get("harness") == "codex":
+            calls = Codex.saved_calls(transcripts, r["id"])
+            r["model_calls"] = len(calls) if calls else None
+
+
 def resume_rows(path, redo, planned, batch, redo_arms=()):
     """The graded rows of an earlier run that this plan still holds, with
     their transcripts copied into this batch. An infra row ran nothing,
@@ -3651,6 +3671,7 @@ def resume_rows(path, redo, planned, batch, redo_arms=()):
     for r in keep:
         for f in (d / "transcripts").glob(f"{r['id']}.*"):
             shutil.copy2(f, batch / "transcripts" / f.name)
+    recount_codex(keep, batch / "transcripts")
     fixtures = [f for f in res["meta"].get("fixtures", [])]
     return keep, fixtures, {"path": str(d), "kept": len(keep),
                             "versions": res["meta"].get("versions")}
@@ -3770,6 +3791,7 @@ def combine(dirs, expected=None):
             planned[k] = max(planned.get(k, 0), c["planned"])
         for f in (d / "transcripts").glob("*"):
             shutil.copy2(f, out / "transcripts" / f.name)
+    recount_codex(rows, out / "transcripts")
     meta = dict(metas[0])
     meta.update(
         timestamp=out.name, combined_from=[str(d) for d in dirs],

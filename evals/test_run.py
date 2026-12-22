@@ -428,12 +428,24 @@ class Harnesses(unittest.TestCase):
             parsed = run.Codex.parse(self.STREAM)
             run.Codex.__new__(run.Codex).keep_calls(r, parsed)
             self.assertEqual(parsed["metrics"]["model_calls"], 3)
+            self.assertEqual(run.Codex.saved_calls(Path(d), "r1"), [use] * 3)
+            # A resumed or combined row takes the sidecar's count, and an
+            # estimate saved before sidecars existed is dropped.
+            rows = [{"id": "r1", "harness": "codex", "model_calls": 9},
+                    {"id": "r0", "harness": "codex", "model_calls": 9},
+                    {"id": "r1", "harness": "claude", "model_calls": 9}]
+            run.recount_codex(rows, Path(d))
+            self.assertEqual([x["model_calls"] for x in rows], [3, None, 9])
+            # The rollout goes even when the run fails after writing it.
+            h = run.Codex.__new__(run.Codex)
+            with mock.patch.object(run, "agent_once",
+                                   side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    run.run_agent(h, r, "p", [""], None)
             self.assertFalse((run.Codex.codex_home(r) / "sessions").exists())
-            self.assertEqual(json.loads(
-                run.Codex.calls_file(r.transcript).read_text()), [use] * 3)
             # No rollout: no count, rather than a guess.
             parsed = run.Codex.parse(self.STREAM)
-            run.Codex.__new__(run.Codex).keep_calls(r, parsed)
+            h.keep_calls(r, parsed)
             self.assertIsNone(parsed["metrics"]["model_calls"])
 
     def test_cursor_answer_is_the_text_after_the_last_tool_call(self):

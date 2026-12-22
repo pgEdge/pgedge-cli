@@ -501,6 +501,36 @@ type CreateRestoreRequest struct {
 	BackupId string `json:"backup_id"`
 }
 
+// CreatedPostgRESTKey defines model for CreatedPostgRESTKey.
+type CreatedPostgRESTKey struct {
+	// CreatedAt When the key was created.
+	CreatedAt time.Time `json:"created_at"`
+
+	// Id The key's ID.
+	Id string `json:"id"`
+
+	// Kind publishable keys act as anon and are meant for browsers; secret keys act as a role you choose and are meant for your own servers.
+	Kind PostgRESTKeyKind `json:"kind"`
+
+	// Name The key's name.
+	Name string `json:"name"`
+
+	// Role The role the key acts as.
+	Role string `json:"role"`
+
+	// Status Whether the database lets the key act as its role: "active" once the role is accepted, "refused" when it isn't (status_message says why), and "pending" until the role has been checked. A publishable key is active before its first check. When a refused setup takes the API down, every key is refused with that reason. Fix what a refusal names, then create a new key for its role to have it checked again.
+	Status PostgRESTKeyStatus `json:"status"`
+
+	// StatusMessage Why the database refused the key's role, or PostgREST's setup. Present only when status is "refused".
+	StatusMessage *string `json:"status_message,omitempty"`
+
+	// TaskId The task delivering the change to PostgREST; follow it with /managed/v1/tasks?id=. Once it succeeds, the key set has reached PostgREST, and each key's status says whether it can act as its role. Absent when no job was queued: usually because another operation holds the database or branch, and the change goes out when it finishes; rarely because queuing failed, and the change goes out with the next operation on the database or branch.
+	TaskId *PostgRESTKeyTaskID `json:"task_id,omitempty"`
+
+	// Token The key itself, sent in the apikey or Authorization header. Always present for a publishable key; for a secret key, present only in the response that creates it.
+	Token *string `json:"token,omitempty"`
+}
+
 // DatabaseLogsResponse defines model for DatabaseLogsResponse.
 type DatabaseLogsResponse struct {
 	Logs []map[string]interface{} `json:"logs"`
@@ -679,7 +709,7 @@ type OpenApiSpec = map[string]interface{}
 
 // PostgRESTCorsConfig defines model for PostgRESTCorsConfig.
 type PostgRESTCorsConfig struct {
-	// AllowedOrigins Exact origins allowed when CORS is enabled, as scheme://host[:port] (e.g. "https://app.example.com"). Wildcards and paths are not accepted.
+	// AllowedOrigins Exact origins allowed when CORS is enabled, as scheme://host[:port] (e.g. "https://app.example.com"). Wildcards and paths are not accepted. Leave out a default port (:443 on https, :80 on http) and give a non-ASCII hostname in its punycode (xn--) form, as browsers send them.
 	AllowedOrigins *[]string `json:"allowed_origins,omitempty"`
 
 	// Enabled Whether CORS is enabled.
@@ -718,6 +748,9 @@ type PostgRESTKeyKind string
 
 // PostgRESTKeyStatus Whether the database lets the key act as its role: "active" once the role is accepted, "refused" when it isn't (status_message says why), and "pending" until the role has been checked. A publishable key is active before its first check. When a refused setup takes the API down, every key is refused with that reason. Fix what a refusal names, then create a new key for its role to have it checked again.
 type PostgRESTKeyStatus string
+
+// PostgRESTKeyTaskID The task delivering the change to PostgREST; follow it with /managed/v1/tasks?id=. Once it succeeds, the key set has reached PostgREST, and each key's status says whether it can act as its role. Absent when no job was queued: usually because another operation holds the database or branch, and the change goes out when it finishes; rarely because queuing failed, and the change goes out with the next operation on the database or branch.
+type PostgRESTKeyTaskID = string
 
 // PostgRESTServiceConfig PostgREST service configuration. Connection pool, row limits, timeouts and rate limits follow from the database's size, and requests are authenticated with the database's API keys.
 type PostgRESTServiceConfig struct {
@@ -844,6 +877,12 @@ type ResizeManagedDatabaseInput struct {
 	Size string `json:"size"`
 }
 
+// RevokedPostgRESTKey defines model for RevokedPostgRESTKey.
+type RevokedPostgRESTKey struct {
+	// TaskId The task delivering the change to PostgREST; follow it with /managed/v1/tasks?id=. Once it succeeds, the key set has reached PostgREST, and each key's status says whether it can act as its role. Absent when no job was queued: usually because another operation holds the database or branch, and the change goes out when it finishes; rarely because queuing failed, and the change goes out with the next operation on the database or branch.
+	TaskId *PostgRESTKeyTaskID `json:"task_id,omitempty"`
+}
+
 // ServiceConfig defines model for ServiceConfig.
 type ServiceConfig struct {
 	// HostIds Cluster host IDs to deploy this service on. Omit to deploy on all database node hosts.
@@ -890,7 +929,7 @@ type ServiceConfigServiceType string
 
 // SetPostgRESTOriginsRequest defines model for SetPostgRESTOriginsRequest.
 type SetPostgRESTOriginsRequest struct {
-	// AllowedOrigins Origins exactly as a browser sends them, such as https://app.example.com: lowercase, with no path and no wildcard.
+	// AllowedOrigins Origins exactly as a browser sends them, such as https://app.example.com: lowercase, with no path, no wildcard and no default port (:443 on https, :80 on http), and with a non-ASCII hostname in its punycode (xn--) form.
 	AllowedOrigins []string `json:"allowed_origins"`
 }
 
@@ -4606,7 +4645,7 @@ func (r ListBranchPostgRESTKeysResponse) ContentType() string {
 type CreateBranchPostgRESTKeyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON201      *PostgRESTKey
+	JSON201      *CreatedPostgRESTKey
 	JSON400      *Error
 	JSON401      *Error
 	JSON404      *Error
@@ -4641,6 +4680,7 @@ func (r CreateBranchPostgRESTKeyResponse) ContentType() string {
 type RevokeBranchPostgRESTKeyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON200      *RevokedPostgRESTKey
 	JSON401      *Error
 	JSON404      *Error
 	JSONDefault  *Error
@@ -4809,7 +4849,7 @@ func (r ListPostgRESTKeysResponse) ContentType() string {
 type CreatePostgRESTKeyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON201      *PostgRESTKey
+	JSON201      *CreatedPostgRESTKey
 	JSON400      *Error
 	JSON401      *Error
 	JSON404      *Error
@@ -4844,6 +4884,7 @@ func (r CreatePostgRESTKeyResponse) ContentType() string {
 type RevokePostgRESTKeyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON200      *RevokedPostgRESTKey
 	JSON401      *Error
 	JSON404      *Error
 	JSONDefault  *Error
@@ -6409,7 +6450,7 @@ func ParseCreateBranchPostgRESTKeyResponse(rsp *http.Response) (*CreateBranchPos
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest PostgRESTKey
+		var dest CreatedPostgRESTKey
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -6469,6 +6510,13 @@ func ParseRevokeBranchPostgRESTKeyResponse(rsp *http.Response) (*RevokeBranchPos
 	}
 
 	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RevokedPostgRESTKey
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -6726,7 +6774,7 @@ func ParseCreatePostgRESTKeyResponse(rsp *http.Response) (*CreatePostgRESTKeyRes
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest PostgRESTKey
+		var dest CreatedPostgRESTKey
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -6786,6 +6834,13 @@ func ParseRevokePostgRESTKeyResponse(rsp *http.Response) (*RevokePostgRESTKeyRes
 	}
 
 	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RevokedPostgRESTKey
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {

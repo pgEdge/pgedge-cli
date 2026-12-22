@@ -52,10 +52,9 @@ That covers all three kinds of payload the CLI emits:
 A success that carries no usable response body prints nothing to
 stdout, in text, JSON and YAML alike. The acknowledgment is exit 0,
 and the human sentence goes to stderr, which is what keeps a `jq`
-pipe clean. Ten commands behave this way. Five are deletes, and the
+pipe clean. Eight commands behave this way. Five are deletes, and the
 rest are `managed database rotate-password`, `managed database
-resize`, both PostgREST `key revoke` commands and
-`controlplane cluster join`.
+resize` and `controlplane cluster join`.
 
 The rule follows the response, not the command name, so do not infer
 it from the spelling. `controlplane database delete`, `controlplane

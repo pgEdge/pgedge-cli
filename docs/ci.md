@@ -71,10 +71,9 @@ deliberate exceptions. These are the ones that matter for scripts:
 
 - A success carrying no response body prints nothing to stdout, in
   text, json and yaml alike. The acknowledgment is exit status 0 and a
-  sentence on stderr. Ten commands behave this way. Five are deletes.
-  The rest are `managed database rotate-password`,
-  `managed database resize`, both PostgREST `key revoke` commands and
-  `controlplane cluster join`.
+  sentence on stderr. Eight commands behave this way. Five are
+  deletes. The rest are `managed database rotate-password`,
+  `managed database resize` and `controlplane cluster join`.
   The rule follows the response, whatever the command's name:
   `controlplane database delete`, `controlplane host remove` and
   `managed database service remove` do print an object. Branch on

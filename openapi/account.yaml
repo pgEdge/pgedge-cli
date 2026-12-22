@@ -164,6 +164,11 @@ components:
           type: string
         external_id:
           type: string
+        features:
+          description: Preview features enabled for the tenant.
+          items:
+            type: string
+          type: array
         id:
           type: string
         name:
@@ -181,6 +186,7 @@ components:
         - created_at
         - updated_at
         - name
+        - features
       type: object
     UpdateApiClientInput:
       properties:

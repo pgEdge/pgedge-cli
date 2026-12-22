@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -60,9 +62,9 @@ type postgrestKeyScope struct {
 	list func(context.Context, *api.ClientWithResponses, keyTarget) (
 		int, []byte, *[]api.PostgRESTKey, error)
 	create func(context.Context, *api.ClientWithResponses, keyTarget,
-		api.CreatePostgRESTKeyRequest) (int, []byte, *api.PostgRESTKey, error)
+		api.CreatePostgRESTKeyRequest) (int, []byte, *api.CreatedPostgRESTKey, error)
 	revoke func(context.Context, *api.ClientWithResponses, keyTarget,
-		string) (*http.Response, error)
+		string) (int, []byte, *api.RevokedPostgRESTKey, error)
 	settle func(*api.ClientWithResponses, keyTarget) settleTarget
 }
 
@@ -225,7 +227,8 @@ func newPostgRESTKeyCreateCmd(
 			if err := printCreatedPostgRESTKey(rt, key); err != nil {
 				return err
 			}
-			return awaitAvailableAgain(rt, scope.settle(client, t))
+			return awaitKeyChange(rt, client, scope.settle(client, t),
+				key.TaskId)
 		},
 	}
 	f := cmd.Flags()
@@ -238,7 +241,7 @@ func newPostgRESTKeyCreateCmd(
 		"Role a secret key acts as; not accepted for a publishable key")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("kind")
-	addAvailableAgainWaitFlags(cmd, scope.noun)
+	addWaitFlags(cmd)
 	cli.MarkMutating(cmd)
 	return cmd
 }
@@ -281,7 +284,9 @@ func postgrestKeyRequest(
 
 // printCreatedPostgRESTKey puts the token alone on stdout in text mode,
 // so `> file` captures exactly the key, and the description on stderr.
-func printCreatedPostgRESTKey(rt *module.Runtime, k *api.PostgRESTKey) error {
+func printCreatedPostgRESTKey(
+	rt *module.Runtime, k *api.CreatedPostgRESTKey,
+) error {
 	if k.Kind == api.Secret && connstr.StdoutIsTerminal(rt) {
 		fmt.Fprintln(rt.Stderr, "Warning: this output carries a "+
 			"secret key's token, which is shown only once.")
@@ -332,24 +337,53 @@ func newPostgRESTKeyRevokeCmd(
 			if err != nil {
 				return err
 			}
-			resp, err := scope.revoke(context.Background(), client, t, keyID)
+			status, body, revoked, err := scope.revoke(
+				context.Background(), client, t, keyID)
 			if err != nil {
 				return fmt.Errorf("revoke PostgREST key: %w", err)
 			}
-			if err := checkEmptyBodyResponse(
-				resp, "revoke PostgREST key"); err != nil {
+			if err := checkResponse(status, string(body)); err != nil {
 				return err
+			}
+			if rt.Output.Structured() && revoked != nil {
+				if err := rt.Output.Print(revoked, nil); err != nil {
+					return err
+				}
 			}
 			fmt.Fprintf(rt.Stderr, "PostgREST key %s revoked.\n",
 				output.Sanitize(keyID))
-			return awaitAvailableAgain(rt, scope.settle(client, t))
+			var taskID *string
+			if revoked != nil {
+				taskID = revoked.TaskId
+			}
+			return awaitKeyChange(rt, client, scope.settle(client, t), taskID)
 		},
 	}
 	cmd.Flags().BoolVar(&force, "force", false,
 		"Skip the confirmation prompt")
-	addAvailableAgainWaitFlags(cmd, scope.noun)
+	addWaitFlags(cmd)
 	cli.MarkMutating(cmd)
 	return cmd
+}
+
+// readRevokeResponse reads revoke's 200, which names a task, and an
+// empty 204 alike; the generated parser fails the second (see
+// checkEmptyBodyResponse). A body it cannot read names no task, since
+// the revoke itself succeeded.
+func readRevokeResponse(resp *http.Response) (
+	status int, body []byte, revoked *api.RevokedPostgRESTKey, err error,
+) {
+	defer func() { _ = resp.Body.Close() }()
+	body, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return 0, nil, nil, fmt.Errorf("read the response: %w", err)
+	}
+	var r api.RevokedPostgRESTKey
+	if resp.StatusCode/100 != 2 || json.Unmarshal(body, &r) != nil ||
+		r.TaskId == nil {
+		return resp.StatusCode, body, nil, nil
+	}
+	return resp.StatusCode, body, &r, nil
 }
 
 // --- wait ---
@@ -361,10 +395,39 @@ func addAvailableAgainWaitFlags(cmd *cobra.Command, noun string) {
 	cmd.Flags().Lookup("follow").Usage = "Same as --wait"
 }
 
-// awaitAvailableAgain waits on the database or branch, not on a key or
-// a task: the request marks the target modifying before it answers,
-// returns no task, and a publishable key reads active while delivery
-// is still running.
+// awaitKeyChange follows the task delivering a key change, then waits
+// for the target to be available again. The API names no task when
+// another operation holds the target; the change goes out after it,
+// so the target's status is all there is to wait on.
+func awaitKeyChange(rt *module.Runtime, client *api.ClientWithResponses,
+	target settleTarget, taskID *string,
+) error {
+	named := taskID != nil && *taskID != ""
+	if !waitFlag && !followFlag {
+		if named && !rt.Output.Structured() {
+			fmt.Fprintf(rt.Stderr, "Monitor with: pgedge starfleet "+
+				"managed task wait %s\n", output.Sanitize(*taskID))
+		}
+		return nil
+	}
+	if !named {
+		fmt.Fprintf(rt.Stderr, "No task was queued for this change; it "+
+			"is delivered after the operation holding the %s. Waiting "+
+			"for the %s to be available again.\n",
+			output.Sanitize(target.Noun), output.Sanitize(target.Noun))
+		return awaitAvailableAgain(rt, target)
+	}
+	deadline := time.Now().Add(time.Duration(waitTimeoutFlag) * time.Second)
+	if err := waitForTaskID(rt, client, target.ID, *taskID,
+		waitTimeoutFlag, waitIntervalFlag, followFlag); err != nil {
+		return err
+	}
+	return awaitSettled(rt, target, deadline, waitTimeoutFlag,
+		time.Duration(max(waitIntervalFlag, 1))*time.Second)
+}
+
+// awaitAvailableAgain waits on the database or branch alone, for a
+// change the API answers without a task.
 func awaitAvailableAgain(rt *module.Runtime, target settleTarget) error {
 	if !waitFlag && !followFlag {
 		return nil

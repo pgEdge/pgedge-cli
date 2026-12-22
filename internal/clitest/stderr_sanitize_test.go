@@ -305,7 +305,7 @@ var stderrComposedMessages = map[string]struct {
 // 266 -> 267: managed `branch postgrest update`'s confirmation.
 // 267 -> 209 and 24 -> 19: the byoc sub-tree removed.
 const (
-	stderrArgSites      = 209
+	stderrArgSites      = 213
 	stderrComposedSites = 19
 )
 

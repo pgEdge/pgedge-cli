@@ -153,15 +153,18 @@ type OpenApiSpec = map[string]interface{}
 
 // Tenant defines model for Tenant.
 type Tenant struct {
-	CreatedAt     string  `json:"created_at"`
-	Domain        *string `json:"domain,omitempty"`
-	ExternalId    *string `json:"external_id,omitempty"`
-	Id            string  `json:"id"`
-	Name          string  `json:"name"`
-	Plan          *string `json:"plan,omitempty"`
-	PlanExpiresAt *string `json:"plan_expires_at,omitempty"`
-	PlanTrial     *bool   `json:"plan_trial,omitempty"`
-	UpdatedAt     string  `json:"updated_at"`
+	CreatedAt  string  `json:"created_at"`
+	Domain     *string `json:"domain,omitempty"`
+	ExternalId *string `json:"external_id,omitempty"`
+
+	// Features Preview features enabled for the tenant.
+	Features      []string `json:"features"`
+	Id            string   `json:"id"`
+	Name          string   `json:"name"`
+	Plan          *string  `json:"plan,omitempty"`
+	PlanExpiresAt *string  `json:"plan_expires_at,omitempty"`
+	PlanTrial     *bool    `json:"plan_trial,omitempty"`
+	UpdatedAt     string   `json:"updated_at"`
 }
 
 // UpdateApiClientInput defines model for UpdateApiClientInput.

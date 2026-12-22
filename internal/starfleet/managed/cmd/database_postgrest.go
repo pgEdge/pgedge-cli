@@ -163,7 +163,8 @@ func bindPostgRESTFlags(
 			"--cors=false turns it off")
 	f.StringSliceVar(&opts.corsAllowedOrigins, "cors-allowed-origins",
 		nil, fmt.Sprintf("Exact origins allowed while CORS is on, "+
-			"as scheme://host[:port], comma-separated (at most %d)",
+			"as scheme://host[:port] with no default port, "+
+			"comma-separated (at most %d)",
 			postgrestMaxOrigins))
 }
 

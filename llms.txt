@@ -449,8 +449,8 @@ so no struct-field scan can find it -->
 
 **A success carrying no body prints nothing to stdout**, under `-o
 json` and `-o yaml` as well as text: most deletes,
-`managed database rotate-password`, `managed database resize`, both
-PostgREST `key revoke` commands and `controlplane cluster join`. The
+`managed database rotate-password`, `managed database resize` and
+`controlplane cluster join`. The
 acknowledgment is **exit 0**, and the sentence for a person goes to
 stderr, which keeps `<cmd> -o json | jq` clean. The rule follows what
 the API returns, not the verb name: `controlplane database delete`,

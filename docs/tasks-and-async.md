@@ -66,16 +66,19 @@ Exit 3 does not mean the command is safe to repeat. The write already
 reached the server, and the task is probably still running. Read the
 resource, or the task, before retrying anything.
 
-Under `-o json`, a managed mutating command writes either
-nothing at all or the resource as it stood when the request was
-accepted. The writes whose API answer carries no body produce nothing,
-in every output format: every `delete`, plus managed `database resize`,
-`rotate-password` and both PostgREST `key revoke` commands. The rest
-write the accepted resource and never refresh it, so a failed create
-still shows the status it had on
-acceptance, carries no error, and prints `stdout` that is
-byte-identical whether the task succeeds or fails. Either way, gate on
-the exit code, or on a separate `task get`, and not on that object.
+Under `-o json`, a managed mutating command writes nothing, a task
+ID, or the resource as it stood when the request was accepted. The
+writes whose API answer carries no body produce nothing, in every
+output format: every `delete`, plus managed `database resize` and
+`rotate-password`. Under `-o json` or `-o yaml`, both PostgREST `key
+revoke` commands write only the revoke's `task_id`, or nothing when
+the API names no task.
+<!-- doc-gate: correct-for managed task_id — key revoke's response names the task delivering it -->
+The rest write the accepted resource and never refresh it, so a
+failed create still shows the status it had on acceptance, carries no
+error, and prints `stdout` that is byte-identical whether the task
+succeeds or fails. Either way, gate on the exit code, or on a separate
+`task get`, and not on that object.
 Control Plane mutating commands write their accepted-response object
 in every wait mode, which is the same caution in a different shape.
 The [output formats and paging guide](output-and-paging.md) covers

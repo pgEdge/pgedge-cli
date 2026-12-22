@@ -180,13 +180,12 @@ class Scorecard(unittest.TestCase):
         self.assertEqual((e["lower"], e["higher"], e["ties"]), (1, 1, 0))
         self.assertEqual((s["lower"], s["higher"], s["ties"]), (0, 1, 1))
         self.assertEqual((c["lower"], c["higher"], c["ties"]), (2, 0, 0))
-        # Codex's estimated calls stay out of the calls test only.
         codex = [dict(r, harness="codex") for r in rows]
         kr = run.kr_verdicts(run.scorecard(
             rows + codex, {("claude", "haiku"): 3, ("codex", "haiku"): 3})
         )["kr3c"]
         self.assertEqual((kr["calls"]["lower"], kr["tokens"]["lower"]),
-                         (2, 2))
+                         (4, 2))
         md = run.scorecard_md(card)
         self.assertIn("model calls lower in 2, higher in 0", "\n".join(md))
         def cells(line):
@@ -409,6 +408,46 @@ class Harnesses(unittest.TestCase):
         self.assertIsNone(failed["metrics"]["tokens"])
         self.assertTrue(run.infra_error(dict(failed, rc=1, stderr="")))
 
+    def test_codex_calls_come_from_the_rollout(self):
+        def count(info):
+            return json.dumps({"type": "event_msg", "payload": {
+                "type": "token_count", "info": info}})
+        use = {"input_tokens": 9, "cached_input_tokens": 4,
+               "output_tokens": 2}
+        call = count({"last_token_usage": dict(use, total_tokens=11)})
+        with tempfile.TemporaryDirectory() as d:
+            r = mock.Mock(home=Path(d) / "r1" / "home", rid="r1",
+                          transcript=Path(d) / "r1.jsonl")
+            day = run.Codex.codex_home(r) / "sessions" / "2026" / "12"
+            day.mkdir(parents=True)
+            (day / "rollout-2026-12-22T09-48-44-t1.jsonl").write_text(
+                "\n".join([count(None), call, "not json", json.dumps(
+                    {"type": "response_item", "payload": {}}), call, call]))
+            # Another thread's rollout is not this run's.
+            (day / "rollout-2026-12-22T09-48-45-t2.jsonl").write_text(call)
+            parsed = run.Codex.parse(self.STREAM)
+            run.Codex.__new__(run.Codex).keep_calls(r, parsed)
+            self.assertEqual(parsed["metrics"]["model_calls"], 3)
+            self.assertEqual(run.Codex.saved_calls(Path(d), "r1"), [use] * 3)
+            # A resumed or combined row takes the sidecar's count, and an
+            # estimate saved before sidecars existed is dropped.
+            rows = [{"id": "r1", "harness": "codex", "model_calls": 9},
+                    {"id": "r0", "harness": "codex", "model_calls": 9},
+                    {"id": "r1", "harness": "claude", "model_calls": 9}]
+            run.recount_codex(rows, Path(d))
+            self.assertEqual([x["model_calls"] for x in rows], [3, None, 9])
+            # The rollout goes even when the run fails after writing it.
+            h = run.Codex.__new__(run.Codex)
+            with mock.patch.object(run, "agent_once",
+                                   side_effect=OSError("disk full")):
+                with self.assertRaises(OSError):
+                    run.run_agent(h, r, "p", [""], None)
+            self.assertFalse((run.Codex.codex_home(r) / "sessions").exists())
+            # No rollout: no count, rather than a guess.
+            parsed = run.Codex.parse(self.STREAM)
+            h.keep_calls(r, parsed)
+            self.assertIsNone(parsed["metrics"]["model_calls"])
+
     def test_cursor_answer_is_the_text_after_the_last_tool_call(self):
         def say(text):
             return json.dumps({"type": "assistant", "message": {
@@ -454,9 +493,6 @@ class Harnesses(unittest.TestCase):
         answer = ev(type="assistant", message={"content": [
             {"type": "text", "text": "done"}]})
 
-        def codex(t, iid, kind="command_execution"):
-            return ev(type=t, item={"id": iid, "type": kind,
-                                    "command": "ls", "exit_code": 0})
         cases = [
             # A message's content blocks arrive as one event each.
             ("claude blocks", run.Claude, [
@@ -478,18 +514,8 @@ class Harnesses(unittest.TestCase):
                 type="result", subtype="success", result="done")], 1),
             ("cursor result only", run.Cursor, [ev(
                 type="result", subtype="success", result="Only this.")], 1),
-            ("codex rounds", run.Codex, [
-                codex("item.completed", "i0", "agent_message"),
-                codex("item.started", "i1"), codex("item.completed", "i1"),
-                codex("item.started", "i2"), codex("item.started", "i3"),
-                codex("item.completed", "i3"), codex("item.completed", "i2"),
-                codex("item.completed", "i4", "agent_message")], 3),
-            ("codex error item", run.Codex, [
-                codex("item.started", "i0"), codex("item.completed", "i0"),
-                codex("item.completed", "i1", "error")], 1),
-            ("codex completed only", run.Codex, self.STREAM, 3),
-            ("codex failed", run.Codex, [
-                ev(type="turn.failed", error={"message": "x"})], None),
+            # Codex's come from the rollout, not the stream.
+            ("codex stream", run.Codex, self.STREAM, None),
         ]
         for name, h, lines, want in cases:
             with self.subTest(name):

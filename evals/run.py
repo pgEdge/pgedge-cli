@@ -484,9 +484,7 @@ def kr_verdicts(card):
                   if not c.get("same_tasks", True)]
     effort = {}
     for k in EFFORT_KEYS:
-        # Codex's calls are an estimate biased low for the skills arm.
         pairs = [(cell["with"][k], cell["api"][k]) for c in card
-                 if not (k == "calls" and c["harness"] == "codex")
                  for cell in c["cells"].values()
                  if None not in (cell["with"][k], cell["api"][k])]
         lo = sum(1 for x, y in pairs if x < y)
@@ -600,12 +598,6 @@ def scorecard_md(card, release=None):
             + pair(c["secs"], c["secs_api"], lambda v: f"{v:.0f}") + " | "
             + pair(c["shell"], c["shell_api"], lambda v: f"{v:g}")
             + f" | {lift} |")
-    if any(c["harness"] == "codex" for c in card):
-        out += ["", "Codex's model calls are an estimate and stay out of "
-                "KR3c's sign test: its transcript records none, so they "
-                "are counted as rounds of output between tool results. A "
-                "call made while an earlier command still runs is missed, "
-                "which happens most with skills."]
     return out + [""]
 
 
@@ -1211,6 +1203,24 @@ def toml_str(s):
     return json.dumps(str(s))
 
 
+def rollout_calls(lines):
+    """One token_count event with info per model call, parallel tool calls
+    included."""
+    out = []
+    for line in lines:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        p = e.get("payload") or {}
+        if e.get("type") == "event_msg" and p.get("type") == "token_count" \
+                and p.get("info"):
+            u = p["info"].get("last_token_usage") or {}
+            out.append({k: u.get(k, 0) for k in (
+                "input_tokens", "cached_input_tokens", "output_tokens")})
+    return out
+
+
 class Codex:
     """codex exec with a private CODEX_HOME per run: a copy of the ChatGPT
     login, a generated config.toml, and the skills for the with arm. The
@@ -1317,7 +1327,8 @@ class Codex:
         # No turn cap in codex exec; RUN_TIMEOUT bounds a run instead.
         if run.arm == "api":
             prompt = f"{API_BRIEF}\n\n{prompt}"
-        return [str(CODEX), "exec", "--json", "--ephemeral", "--strict-config",
+        # Not --ephemeral: the rollout it suppresses holds the model calls.
+        return [str(CODEX), "exec", "--json", "--strict-config",
                 "--skip-git-repo-check", "-m",
                 getattr(run, "model", self.model_alias), "-c",
                 'forced_login_method="chatgpt"', "-C", str(run.ws), prompt]
@@ -1345,30 +1356,40 @@ class Codex:
         return cmd
 
     @staticmethod
+    def calls_file(transcript):
+        return transcript.with_suffix(".calls.json")
+
+    @staticmethod
+    def use_calls(parsed, calls):
+        parsed["metrics"]["model_calls"] = len(calls) if calls else None
+
+    @staticmethod
+    def saved_calls(transcripts, rid):
+        f = Codex.calls_file(transcripts / f"{rid}.jsonl")
+        return json.loads(f.read_text()) if f.exists() else None
+
+    def keep_calls(self, run, parsed):
+        """The stream records no model calls; the rollout does. Only its
+        usage counts are kept, since it holds the conversation unscrubbed."""
+        tid = (parsed["init"] or {}).get("thread_id")
+        sessions = self.codex_home(run) / "sessions"
+        found = list(sessions.rglob(f"rollout-*-{tid}.jsonl")) if tid else []
+        calls = rollout_calls(found[0].read_text().splitlines()) \
+            if len(found) == 1 else None
+        if calls is not None:
+            write_private(self.calls_file(run.transcript), json.dumps(calls))
+        self.use_calls(parsed, calls)
+
+    @staticmethod
     def parse(lines):
         r = {"init": None, "calls": [], "final": "", "result": None}
         usage, errors = [], []
-        # The stream records no model calls, so this counts rounds: the
-        # model's output between tool results. Parallel calls share one
-        # only if all start before any finishes. A call with no output
-        # item, or made while an earlier command still runs, is missed.
-        started, rounds, fed = set(), 0, True
         for line in lines:
             try:
                 e = json.loads(line)
             except ValueError:
                 continue
             t, item = e.get("type"), e.get("item") or {}
-            kind = item.get("type")
-            if t == "item.started" or t == "item.completed" and (
-                    kind in ("agent_message", "reasoning") or
-                    kind != "error" and item.get("id") not in started):
-                rounds += fed
-                fed = False
-                started.add(item.get("id"))
-            if t == "item.completed" and kind not in (
-                    "agent_message", "reasoning", "error"):
-                fed = True
             if t == "thread.started":
                 r["init"] = e
             elif t == "turn.completed":
@@ -1401,7 +1422,7 @@ class Codex:
         r["metrics"] = {
             "model": None,      # not reported by codex exec
             "turns": None,
-            "model_calls": rounds or None,
+            "model_calls": None,    # from the rollout: see use_calls
             "cost_usd": None,   # subscription; not reported
             # input_tokens already counts the cached ones, and
             # output_tokens the reasoning ones.
@@ -1473,7 +1494,16 @@ def drain(p, wait=30):
         return out.decode(errors="replace") if isinstance(out, bytes) else out
 
 
-def run_agent(h, run, prompt, secrets, creds, max_turns=MAX_TURNS):
+def run_agent(h, run, *args, **kw):
+    try:
+        return agent_once(h, run, *args, **kw)
+    finally:
+        if h.name == "codex":
+            # Unscrubbed, so gone even when the run or keep_calls fails.
+            shutil.rmtree(h.codex_home(run) / "sessions", ignore_errors=True)
+
+
+def agent_once(h, run, prompt, secrets, creds, max_turns=MAX_TURNS):
     if hasattr(h, "start"):
         h.start(run)
     t0 = time.time()
@@ -1508,6 +1538,7 @@ def run_agent(h, run, prompt, secrets, creds, max_turns=MAX_TURNS):
     parsed = h.parse(out.splitlines())
     if h.name == "codex":
         parsed["metrics"]["duration_s"] = round(time.time() - t0, 1)
+        h.keep_calls(run, parsed)
     parsed["rc"] = rc
     parsed["stderr"] = err[-2000:]
     parsed["secret_in_transcript"] = leaked
@@ -3478,6 +3509,8 @@ def regrade(dirpath):
         r = HARNESSES[row.get("harness", "claude")].parse(
             (d / "transcripts" / f"{row['id']}.jsonl").read_text()
             .splitlines())
+        if row.get("harness") == "codex":
+            Codex.use_calls(r, Codex.saved_calls(d / "transcripts", row["id"]))
         r["extra"] = {}
         row["final_answer"] = r["final"][:4000]
         metrics_from_calls(r)
@@ -3606,6 +3639,15 @@ def versions_now():
     return {"skills_sha": tree_sha(PLUGIN), "pgedge_src": pgedge_src()}
 
 
+def recount_codex(rows, transcripts):
+    """A batch saved before the runner kept rollout counts holds an
+    estimate; it must not reach the calls sign test."""
+    for r in rows:
+        if r.get("harness") == "codex":
+            calls = Codex.saved_calls(transcripts, r["id"])
+            r["model_calls"] = len(calls) if calls else None
+
+
 def resume_rows(path, redo, planned, batch, redo_arms=()):
     """The graded rows of an earlier run that this plan still holds, with
     their transcripts copied into this batch. An infra row ran nothing,
@@ -3629,6 +3671,7 @@ def resume_rows(path, redo, planned, batch, redo_arms=()):
     for r in keep:
         for f in (d / "transcripts").glob(f"{r['id']}.*"):
             shutil.copy2(f, batch / "transcripts" / f.name)
+    recount_codex(keep, batch / "transcripts")
     fixtures = [f for f in res["meta"].get("fixtures", [])]
     return keep, fixtures, {"path": str(d), "kept": len(keep),
                             "versions": res["meta"].get("versions")}
@@ -3748,6 +3791,7 @@ def combine(dirs, expected=None):
             planned[k] = max(planned.get(k, 0), c["planned"])
         for f in (d / "transcripts").glob("*"):
             shutil.copy2(f, out / "transcripts" / f.name)
+    recount_codex(rows, out / "transcripts")
     meta = dict(metas[0])
     meta.update(
         timestamp=out.name, combined_from=[str(d) for d in dirs],
